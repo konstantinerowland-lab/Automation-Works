@@ -13,15 +13,16 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Clock, CreditCard, Mail, ShieldCheck, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
 
 export const SERVICE_OPTIONS = [
-  { value: 'Social Media Automation', param: 'social-media' },
-  { value: 'Website Automation & Revamps', param: 'website' },
-  { value: 'Workflow Automation & Portals', param: 'workflow' },
-  { value: 'Not sure yet', param: 'not-sure' },
+  { value: 'Marketing & Instagram automation', param: 'marketing', aliases: ['social-media'] },
+  { value: 'Website redesign & lead capture', param: 'website', aliases: [] },
+  { value: 'Operations & workflow automation', param: 'operations', aliases: ['workflow'] },
+  { value: 'Not sure yet', param: 'not-sure', aliases: [] },
 ];
 const INDUSTRY_OPTIONS = [
-  ['construction', 'Construction'], ['real-estate', 'Real estate'], ['home-services', 'Home services'],
-  ['auto-detailing', 'Auto detailing'], ['salons', 'Salons & beauty'], ['fitness', 'Fitness studios'],
-  ['accounting', 'Accounting firms'], ['property-management', 'Property management'], ['other', 'Another industry'],
+  ['restaurants', 'Restaurant or takeout'], ['real-estate', 'Real estate'], ['engineering', 'Engineering'],
+  ['logistics', 'Shipping & logistics'], ['construction', 'Construction or contracting'],
+  ['home-services', 'Home services'], ['property-management', 'Property management'], ['accounting', 'Accounting'],
+  ['salons', 'Salon or beauty'], ['fitness', 'Fitness studio'], ['auto-detailing', 'Auto detailing'], ['other', 'Another industry'],
 ] as const;
 const BUDGET_OPTIONS = ['Not sure yet', 'Under $2,500', '$2,500–$5,000', '$5,000–$10,000', '$10,000–$25,000', '$25,000+'];
 
@@ -32,7 +33,7 @@ type Status = { kind: 'idle' } | { kind: 'sending' } | { kind: 'success'; refere
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const inputClass =
-  'block w-full rounded-lg border border-[#c9d1d8] bg-white px-3.5 py-2.5 text-[16px] text-ink shadow-sm placeholder:text-[#7a838b] focus-visible:border-brand focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/20 aria-[invalid=true]:border-danger aria-[invalid=true]:ring-danger/15';
+  'block w-full rounded-xl border-2 border-line bg-white px-4 py-3 text-[16px] text-ink placeholder:text-[#7b7468] focus-visible:border-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/30 aria-[invalid=true]:border-danger';
 
 function Label({ htmlFor, children, optional }: { htmlFor: string; children: string; optional?: boolean }) {
   return (
@@ -62,7 +63,8 @@ export default function ConsultationForm() {
   // Pre-select service (and industry, when linked from an industry page) from the URL.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const s = SERVICE_OPTIONS.find((o) => o.param === params.get('service'));
+    const sp = params.get('service');
+    const s = SERVICE_OPTIONS.find((o) => o.param === sp || o.aliases.includes(sp ?? ''));
     if (s) setService(s.value);
     const i = INDUSTRY_OPTIONS.find(([slug]) => slug === params.get('industry'));
     if (i) setIndustry(i[1]);
@@ -126,7 +128,7 @@ export default function ConsultationForm() {
 
   if (status.kind === 'success') {
     return (
-      <div ref={successRef} tabIndex={-1} role="status" className="rounded-2xl border border-line bg-white p-6 text-center shadow-sm shadow-black/5 outline-none sm:p-10">
+      <div ref={successRef} tabIndex={-1} role="status" className="rounded-[28px] bg-paper p-6 text-center shadow-2xl shadow-black/10 outline-none sm:p-12">
         <span className="mx-auto grid size-14 place-items-center rounded-full bg-ok-soft text-ok"><CheckCircle2 aria-hidden="true" className="size-7" /></span>
         <h2 className="mt-5 text-2xl font-semibold">Thanks{status.name ? `, ${status.name}` : ''}. Your request is in.</h2>
         <p className="mx-auto mt-3 max-w-md text-[16px] leading-relaxed text-muted">
@@ -145,7 +147,7 @@ export default function ConsultationForm() {
   const sending = status.kind === 'sending';
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-5 shadow-sm shadow-black/5 sm:p-8" aria-describedby="form-intro">
+    <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-6 rounded-[28px] bg-paper p-5 shadow-2xl shadow-black/10 sm:p-9" aria-describedby="form-intro">
       <p id="form-intro" className="text-sm text-muted">All fields are required unless marked optional.</p>
 
       <div className="grid gap-5 sm:grid-cols-2">
@@ -181,8 +183,8 @@ export default function ConsultationForm() {
         <legend className="mb-2 text-sm font-semibold text-ink">Service you’re interested in</legend>
         <div className="grid gap-2.5 sm:grid-cols-2">
           {SERVICE_OPTIONS.map((o) => (
-            <label key={o.value} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-[#c9d1d8] bg-white px-3.5 py-2.5 text-[15px] transition has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-brand/20">
-              <input type="radio" name="package" value={o.value} checked={service === o.value} onChange={() => setService(o.value)} className="size-4 accent-[#2b6487]" />
+            <label key={o.value} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 border-line bg-white px-4 py-3 text-[15px] font-medium transition has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-ivory has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-orange/30">
+              <input type="radio" name="package" value={o.value} checked={service === o.value} onChange={() => setService(o.value)} className="size-4 accent-[#ff5b1f]" />
               {o.value}
             </label>
           ))}
@@ -217,7 +219,7 @@ export default function ConsultationForm() {
 
       <div>
         <label className="flex cursor-pointer items-start gap-3 text-[15px] text-ink">
-          <input type="checkbox" name="consent" className="mt-1 size-4 shrink-0 accent-[#2b6487]" aria-invalid={!!errors.consent} aria-describedby={describedBy('consent')} />
+          <input type="checkbox" name="consent" className="mt-1 size-4 shrink-0 accent-[#ff5b1f]" aria-invalid={!!errors.consent} aria-describedby={describedBy('consent')} />
           You can use these details to contact me about this consultation.
         </label>
         <FieldError id="consent-error" message={errors.consent} />

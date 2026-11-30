@@ -1,12 +1,10 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import WorkflowDemo from '../components/WorkflowDemo.astro';
-import IndustriesGrid from '../components/IndustriesGrid.astro';
-import ProcessSteps from '../components/ProcessSteps';
-import CtaBanner from '../components/CtaBanner';
+import Photo from '../components/Photo.astro';
 import Faq from '../components/Faq.astro';
-import Icon from '../components/Icon';
-import { INDUSTRIES, type Industry } from '../data/industries';
+import ClosingCta from '../components/ClosingCta.astro';
+import { INDUSTRIES, PRIMARY_INDUSTRIES, type Industry } from '../data/industries';
+import { PILLARS } from '../data/pillars';
 import { PRICING_ANSWER } from '../data/faq';
 import { SITE_URL } from '../data/site';
 
@@ -14,84 +12,110 @@ export function getStaticPaths() {
   return INDUSTRIES.map((industry) => ({ params: { industry: industry.slug }, props: { industry } }));
 }
 
-const { industry } = Astro.props as { industry: Industry };
-const path = `/${industry.slug}/`;
-
-const steps = [
-  { icon: 'messages' as const, title: 'Free consultation', body: 'A 20-minute call about how inquiries and jobs move through your business today.' },
-  { icon: 'clipboard' as const, title: 'Custom proposal & quote', body: 'A written proposal with scope, timing and cost. Only the work that will actually help.' },
-  { icon: 'wrench' as const, title: 'Build, test, maintain', body: 'We build it with your team, test it with real scenarios, and keep it working.' },
-];
-
+const { industry: ind } = Astro.props as { industry: Industry };
+const path = `/${ind.slug}/`;
+const cta = `/consultation/?industry=${ind.slug}`;
+const others = PRIMARY_INDUSTRIES.filter((i) => i.slug !== ind.slug);
 const faq = [
   { q: 'How much does this cost?', a: PRICING_ANSWER },
   { q: 'Do I have to replace the tools I use now?', a: 'Usually not. We start with the software you already use and only suggest a change when it clearly helps. Any third-party costs are listed separately in your proposal.' },
-  { q: 'Is the example above a real system?', a: 'It’s a working demonstration with sample data. Your real workflow, approval steps and permissions are agreed with you during setup. Nothing in the example is sent anywhere.' },
+  { q: 'Are these examples real client projects?', a: 'They are examples of what we can build for a business like yours. Your actual workflow, approvals and tools are agreed with you during the consultation and proposal.' },
 ];
-
-const schema = [
-  {
-    '@type': 'Service',
-    name: industry.title.replace(' | AutomationWorks', ''),
-    serviceType: 'Website design and business automation',
-    description: industry.description,
-    url: `${SITE_URL}${path}`,
-    provider: { '@id': `${SITE_URL}/#organization` },
-    areaServed: 'CA',
-  },
-];
+const schema = [{
+  '@type': 'Service', name: ind.title.replace(' | AutomationWorks', ''), serviceType: 'Marketing, website and workflow automation',
+  description: ind.description, url: `${SITE_URL}${path}`, provider: { '@id': `${SITE_URL}/#organization` }, areaServed: 'CA',
+}];
 ---
-<BaseLayout title={industry.title} description={industry.description} path={path} schema={schema} breadcrumb={[{ name: 'Home', path: '/' }, { name: industry.name, path }]}>
-  <section class="wrap" aria-labelledby="hero-heading">
-    <nav class="pt-8 text-sm text-subtle" aria-label="Breadcrumb">
-      <a href="/" class="hover:text-ink">Home</a><span aria-hidden="true" class="mx-2">/</span><a href="/#industries" class="hover:text-ink">Industries</a><span aria-hidden="true" class="mx-2">/</span><span aria-current="page">{industry.name}</span>
-    </nav>
-    <div class="grid items-center gap-12 pb-16 pt-10 sm:pb-20 lg:grid-cols-[0.9fr_1.1fr] lg:pt-14">
-      <div class="fade-up">
-        <span class="eyebrow">{industry.name}</span>
-        <h1 id="hero-heading" class="mt-4 text-[clamp(2.4rem,4.6vw,3.9rem)] font-semibold leading-[1.08] tracking-[-0.045em]">
-          {industry.h1[0]}<br />{industry.h1[1]}
-        </h1>
-        <p class="mt-6 max-w-xl text-lg leading-relaxed text-muted">{industry.lead}</p>
-        <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
-          <a href={`/consultation/?service=workflow&industry=${industry.slug}`} class="button button-lg">
-            Book a free consultation
-            <Icon name="arrow-right" className="size-4" />
-          </a>
-          <a href="#systems" class="text-link px-1 py-2 text-base">See what we build</a>
+<BaseLayout title={ind.title} description={ind.description} path={path} schema={schema} breadcrumb={[{ name: 'Home', path: '/' }, { name: ind.name, path }]}>
+  <section class="on-ink relative isolate overflow-hidden" aria-labelledby="hero-heading">
+    {ind.image && (
+      <div class="photo grain hero-settle absolute inset-0 -z-20"><Photo name={ind.image} alt="" priority sizes="100vw" /></div>
+    )}
+    <div aria-hidden="true" class:list={['absolute inset-0 -z-10', ind.image ? 'bg-gradient-to-r from-ink via-ink/85 to-ink/30' : 'bg-ink']}></div>
+    <div class="wrap pb-24 pt-14 sm:pt-20 lg:pb-32 lg:pt-24">
+      <div class="hero-lift max-w-3xl">
+        <nav aria-label="Breadcrumb" class="text-sm text-fog"><a href="/" class="no-underline hover:text-orange">Home</a><span class="mx-2" aria-hidden="true">/</span><a href="/#industries" class="no-underline hover:text-orange">Industries</a><span class="mx-2" aria-hidden="true">/</span><span aria-current="page">{ind.name}</span></nav>
+        <p class="eyebrow mt-8 text-orange">{ind.name}</p>
+        <h1 id="hero-heading" class="display-xl mt-6">{ind.h1[0]}<br /><span class="serif-accent text-orange">{ind.h1[1]}</span></h1>
+        <p class="lead mt-8 max-w-[36rem] text-ivory/85">{ind.lead}</p>
+        <div class="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center">
+          <a href={cta} class="button button-lg">Book a consultation <span class="arrow" aria-hidden="true">→</span></a>
+          <a href="#opportunities" class="button button-lg button-ghost">What we could build</a>
         </div>
-        <p class="mt-5 text-sm text-subtle">A free 20-minute call. No charge. No obligation.</p>
-      </div>
-      <div class="min-w-0">
-        <WorkflowDemo showScenarios={false} />
       </div>
     </div>
   </section>
 
-  <section class="section wrap pt-4" id="systems" aria-labelledby="industry-heading">
-    <span class="eyebrow">Built around your day</span>
-    <h2 id="industry-heading" class="section-title">{industry.heading}</h2>
-    <div class="mt-12 grid gap-6 md:grid-cols-3">
-      {industry.cards.map((card) => (
-        <article class="card p-6 sm:p-7">
-          <h3 class="text-xl font-semibold leading-snug">{card.title}</h3>
-          <p class="mt-3 text-[15px] leading-relaxed text-muted">{card.body}</p>
-        </article>
+  <section class="section wrap" id="opportunities" aria-labelledby="opp-heading">
+    <div class="grid gap-14 lg:grid-cols-12 lg:gap-16">
+      <div class="lg:col-span-5">
+        <p class="eyebrow text-orange-deep" data-reveal>What we could build</p>
+        <h2 id="opp-heading" class="mt-6 font-display text-[clamp(1.9rem,3vw,2.7rem)] font-semibold leading-[1.05] tracking-[-0.04em]" data-reveal>{ind.summary}</h2>
+        {ind.example && (
+          <div class="relative mt-10" data-reveal>
+            {ind.image2 && <div class="photo grain aspect-[4/3] rounded-[24px]"><Photo name={ind.image2} alt="" sizes="(min-width: 1024px) 36vw, 100vw" /></div>}
+            <div class:list={['rounded-[22px] bg-ink p-5 text-ivory shadow-2xl shadow-black/20', ind.image2 ? 'relative -mt-16 ml-6 mr-[-0.5rem] sm:ml-10' : '']}>
+              <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-orange">Concept workflow · sample</span>
+              <ol class="mt-3 space-y-2.5">
+                {ind.example.map((s, n) => (
+                  <li class="flex items-start gap-3 text-[15px]"><span class:list={['grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold', n === ind.example!.length - 1 ? 'bg-orange text-ink' : 'bg-white/10']}>{n + 1}</span>{s}</li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        )}
+      </div>
+      <ol class="lg:col-span-7">
+        {ind.opportunities.map((op, i) => (
+          <li class="grid gap-4 border-t-2 border-ink py-9 sm:grid-cols-[88px_1fr]" data-reveal style={`--d:${i * 0.08}s`}>
+            <span class="serif-accent text-[56px] leading-none text-orange-deep">0{i + 1}</span>
+            <div>
+              <h3 class="font-display text-[clamp(1.6rem,2.6vw,2.2rem)] font-semibold tracking-[-0.04em]">{op.title}</h3>
+              <p class="mt-3 max-w-xl text-[17px] leading-relaxed text-muted">{op.body}</p>
+            </div>
+          </li>
+        ))}
+        {ind.start && (
+          <li class="border-t-2 border-ink py-9" data-reveal><p class="text-[17px] leading-relaxed"><strong>Where to start.</strong> {ind.start}</p></li>
+        )}
+      </ol>
+    </div>
+  </section>
+
+  <section class="on-ink section" aria-labelledby="pillars-heading">
+    <div class="wrap">
+      <p class="eyebrow text-orange" data-reveal>How we help</p>
+      <h2 id="pillars-heading" class="display-md mt-6 max-w-[18ch]" data-reveal>Marketing. Websites. <span class="serif-accent text-orange">Operations.</span></h2>
+      <ul class="mt-12 grid gap-px overflow-hidden rounded-[24px] bg-white/10 md:grid-cols-3">
+        {PILLARS.map((p, i) => (
+          <li class="bg-ink" data-reveal style={`--d:${i * 0.08}s`}>
+            <a href={p.href} class="group flex h-full flex-col p-7 no-underline transition-colors hover:bg-ink-2 sm:p-9">
+              <span class="font-display text-[15px] font-semibold text-orange">{p.number} — {p.name}</span>
+              <span class="mt-4 font-display text-[26px] font-semibold leading-tight tracking-[-0.035em]">{p.tagline}</span>
+              <span class="mt-3 text-[15px] text-fog">{p.summary}</span>
+              <span class="mt-6 text-[15px] font-semibold">Learn more <span aria-hidden="true" class="text-orange transition-transform group-hover:translate-x-1">→</span></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section wrap" aria-labelledby="other-heading">
+    <h2 id="other-heading" class="display-md max-w-[18ch]" data-reveal>Other industries <span class="serif-accent">we focus on.</span></h2>
+    <ul class="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      {others.slice(0, 4).map((o, i) => (
+        <li data-reveal style={`--d:${i * 0.06}s`}>
+          <a href={`/${o.slug}/`} class="group relative block aspect-[4/5] overflow-hidden rounded-[22px] no-underline">
+            <span class="photo absolute inset-0"><Photo name={o.image!} alt="" sizes="(min-width: 1024px) 22vw, 45vw" imgClass="transition-transform duration-700 group-hover:scale-105" /></span>
+            <span class="absolute inset-0 bg-gradient-to-t from-ink via-ink/25 to-transparent"></span>
+            <span class="absolute inset-x-4 bottom-4 font-display text-[19px] font-semibold leading-tight tracking-[-0.03em] text-ivory">{o.name} <span aria-hidden="true" class="text-orange">→</span></span>
+          </a>
+        </li>
       ))}
-    </div>
-    <div class="mt-10 rounded-2xl border border-line bg-mist-2 p-6 sm:p-8 lg:flex lg:items-center lg:justify-between lg:gap-10">
-      <p class="max-w-3xl text-[17px] leading-relaxed text-ink"><strong>Where to start.</strong> {industry.start}</p>
-      <a href={`/consultation/?service=workflow&industry=${industry.slug}`} class="button mt-6 shrink-0 lg:mt-0">Get a custom quote</a>
-    </div>
+    </ul>
   </section>
 
-  <section class="section wrap pt-0" aria-labelledby="how-heading">
-    <span class="eyebrow">How we work</span>
-    <h2 id="how-heading" class="section-title">Consultation. Proposal. Build.</h2>
-    <ProcessSteps steps={steps} />
-  </section>
-
-  <IndustriesGrid exclude={industry.slug} title="Other industries we work with." />
   <Faq items={faq} title="Common questions." />
-  <CtaBanner title="Let’s look at how your business runs." body="Tell us how inquiries and jobs come in today. We’ll suggest one practical starting point and send a written quote." href={`/consultation/?service=workflow&industry=${industry.slug}`} />
+  <ClosingCta href={cta} line1="Let’s look at" line2="your workflow." />
 </BaseLayout>

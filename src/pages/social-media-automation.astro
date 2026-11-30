@@ -1,110 +1,15 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import PageHero from '../components/PageHero';
-import FeatureGrid from '../components/FeatureGrid';
-import ProcessSteps from '../components/ProcessSteps';
-import CtaBanner from '../components/CtaBanner';
-import Faq from '../components/Faq.astro';
-import SocialDemo from '../components/SocialDemo.astro';
-import Icon from '../components/Icon';
-import { PRICING_ANSWER } from '../data/faq';
-import { SITE_URL } from '../data/site';
-
-const title = 'Social Media Automation for Small Businesses | AutomationWorks';
-const description =
-  'Consistent posting without the daily grind. Content calendars, cross-posting, AI-drafted captions you approve, auto-replies, review requests and monthly reports. Free consultation.';
-const path = '/social-media-automation/';
-const cta = '/consultation/?service=social-media';
-
-const automate = [
-  { icon: 'calendar' as const, title: 'Content calendars & scheduling', body: 'A shared calendar of upcoming posts, queued at the times your audience is online. Plan a month in one sitting.' },
-  { icon: 'share' as const, title: 'Cross-posting everywhere', body: 'One approved post goes out to Instagram, Facebook, LinkedIn, TikTok and your Google Business Profile, formatted for each.' },
-  { icon: 'pen' as const, title: 'AI-drafted captions, human-approved', body: 'Drafts in your tone of voice, written for you. Nothing is published until a person on your team approves it.' },
-  { icon: 'messages' as const, title: 'DM & comment replies', body: 'Instant replies to common questions, and new inquiries captured as leads for your team to follow up.' },
-  { icon: 'star' as const, title: 'Review requests', body: 'A friendly request sent after a finished job or visit, so happy customers remember to leave a review.' },
-  { icon: 'chart' as const, title: 'Monthly performance reports', body: 'A plain-language summary each month: what went out, what people responded to, and what to try next.' },
-];
-
-const audiences = [
-  { icon: 'store' as const, title: 'Small businesses', body: 'You know you should post more. You just don’t have the hours. We set up a system that keeps you consistent.' },
-  { icon: 'users' as const, title: 'Local service companies', body: 'Trades, salons, studios and clinics that win work from reviews, local search and word of mouth.' },
-  { icon: 'handshake' as const, title: 'Agencies (white-label)', body: 'Offer social media automation under your own brand. We build and maintain the workflows behind the scenes.' },
-];
-
-const steps = [
-  { icon: 'messages' as const, title: 'Free consultation', body: 'We look at your channels, how often you post now, and who needs to approve what.' },
-  { icon: 'clipboard' as const, title: 'Custom proposal & quote', body: 'A written plan: channels, workflow, approval steps, reporting, and a quote for your business.' },
-  { icon: 'wrench' as const, title: 'Build, test, maintain', body: 'We connect your accounts, test every step with you, then keep it running and improving.' },
-];
-
-const faq = [
-  { q: 'How much does social media automation cost?', a: PRICING_ANSWER },
-  { q: 'Will AI post things without my approval?', a: 'No. AI drafts captions to save you time, but every post waits for a person on your team to approve it. You can edit or reject anything.' },
-  { q: 'Which platforms do you support?', a: 'Instagram, Facebook, LinkedIn, TikTok and Google Business Profile are the common ones. We confirm your exact channels and any platform limits during the consultation.' },
-  { q: 'Do I still need to create photos and videos?', a: 'Usually yes. You know your work best. We make it easy to send us photos from your phone and turn them into scheduled posts. If you need content created, we’ll talk about options.' },
-  { q: 'Can my agency resell this?', a: 'Yes. We offer white-label setups for agencies. Tell us about your clients on a call and we’ll explain how it would work.' },
-  { q: 'Do I keep my accounts?', a: 'Always. Your social accounts stay registered to your business. We work with the access you give us, and you can remove it at any time.' },
-];
-
-const schema = [
-  { '@type': 'Service', name: 'Social Media Automation', serviceType: 'Social media automation', description, url: `${SITE_URL}${path}`, provider: { '@id': `${SITE_URL}/#organization` }, areaServed: 'CA' },
-];
+import PillarPage from '../components/PillarPage.astro';
+import { pillarByKey } from '../data/pillars';
+const days = [['Mon', 'Menu feature'], ['Wed', 'Behind the line'], ['Fri', 'Weekend special'], ['Sun', 'Customer review']];
 ---
-<BaseLayout title={title} description={description} path={path} schema={schema} breadcrumb={[{ name: 'Home', path: '/' }, { name: 'Social Media Automation', path }]}>
-  <PageHero
-    badge="Social Media Automation"
-    title={['Consistent posting.', 'Without the daily grind.']}
-    lead="We set up the system that plans, drafts, schedules and reports on your social media, so you show up every week without losing an hour every day."
-    primary={{ label: 'Book a free consultation', href: cta }}
-    secondary={{ label: 'See what we automate', href: '#automate' }}
-    note="A free 20-minute call. No charge. No obligation."
-  />
-
-  <section class="section wrap pt-4" id="automate" aria-labelledby="automate-heading">
-    <div class="max-w-3xl">
-      <span class="eyebrow">What we automate</span>
-      <h2 id="automate-heading" class="section-title">The repetitive parts, handled.</h2>
-      <p class="section-lead">You keep the voice and the final say. The system takes care of the rest.</p>
-    </div>
-    <div class="mt-12"><FeatureGrid items={automate} /></div>
-  </section>
-
-  <section class="bg-[#f3f6f8]" id="example" aria-labelledby="example-heading">
-    <div class="wrap section grid gap-12 lg:grid-cols-[0.75fr_1.25fr] lg:items-start">
-      <div class="lg:sticky lg:top-32">
-        <span class="eyebrow">Example</span>
-        <h2 id="example-heading" class="section-title">A post, from draft to scheduled.</h2>
-        <p class="section-lead">A caption is drafted, you approve it, and it’s scheduled across your channels. Press “Try it yourself” to edit the caption.</p>
-        <p class="mt-6 text-sm text-subtle">Sample business and sample data. Nothing is posted.</p>
-      </div>
-      <div class="min-w-0"><SocialDemo /></div>
-    </div>
-  </section>
-
-  <section class="section wrap" aria-labelledby="for-heading">
-    <span class="eyebrow">Who it’s for</span>
-    <h2 id="for-heading" class="section-title">Built for businesses with better things to do.</h2>
-    <div class="mt-12 grid gap-6 md:grid-cols-3">
-      {audiences.map((a) => (
-        <article class="card p-6 sm:p-7">
-          <span class="grid size-11 place-items-center rounded-lg bg-brand-soft text-brand"><Icon name={a.icon} /></span>
-          <h3 class="mt-5 text-xl font-semibold">{a.title}</h3>
-          <p class="mt-2 text-[15px] leading-relaxed text-muted">{a.body}</p>
-        </article>
+<PillarPage pillar={pillarByKey('marketing')}>
+  <div slot="hero-overlay" class="hero-chip absolute -bottom-6 left-4 w-[min(320px,86%)] rounded-[22px] bg-ivory p-5 text-ink shadow-2xl shadow-black/40 sm:-left-8" style="animation-delay:.5s" aria-label="Concept example: a weekly content calendar" role="img">
+    <div class="flex items-center justify-between"><span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-orange-deep">Content calendar</span><span class="text-[11px] text-subtle">Concept</span></div>
+    <ul class="mt-3 space-y-2">
+      {days.map(([d, t], i) => (
+        <li class="flex items-center gap-3 rounded-xl bg-ink/[0.04] px-3 py-2 text-[14px]"><span class="w-9 font-semibold">{d}</span><span class="flex-1">{t}</span><span class={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${i < 2 ? 'bg-ok-soft text-ok' : 'bg-ink text-ivory'}`}>{i < 2 ? 'Posted' : 'Approved'}</span></li>
       ))}
-    </div>
-    <figure class="mt-10 rounded-2xl border border-dashed border-[#9ea8b1] bg-white p-6 sm:p-8">
-      <blockquote class="text-lg text-muted">[CLIENT QUOTE] Add an approved quote from a real social media client here.</blockquote>
-      <figcaption class="mt-3 text-sm text-subtle">[CLIENT NAME, BUSINESS]</figcaption>
-    </figure>
-  </section>
-
-  <section class="section wrap pt-0" aria-labelledby="how-heading">
-    <span class="eyebrow">How we work</span>
-    <h2 id="how-heading" class="section-title">Set up once. Looked after every month.</h2>
-    <ProcessSteps steps={steps} />
-  </section>
-
-  <Faq items={faq} title="Social media questions." />
-  <CtaBanner eyebrow="Social Media Automation" title="Post consistently without thinking about it." body="Tell us which channels you use and how often you’d like to show up. We’ll send you a clear written quote." href={cta} />
-</BaseLayout>
+    </ul>
+  </div>
+</PillarPage>

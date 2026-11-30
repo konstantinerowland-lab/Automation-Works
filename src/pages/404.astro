@@ -2,13 +2,13 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 <BaseLayout title="Page not found | AutomationWorks" description="This page doesn’t exist. Explore AutomationWorks or book a free consultation." path="/404/" noindex>
-  <section class="wrap py-24 text-center sm:py-32" aria-labelledby="nf-heading">
-    <span class="eyebrow">404</span>
-    <h1 id="nf-heading" class="mt-4 text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">This page doesn’t exist.</h1>
-    <p class="mx-auto mt-5 max-w-md text-lg text-muted">It may have moved. Our prices are now quoted individually, so you won’t find a pricing page here.</p>
+  <section class="on-ink"><div class="wrap py-24 text-center sm:py-36" aria-labelledby="nf-heading">
+    <p class="eyebrow justify-center text-orange">404</p>
+    <h1 id="nf-heading" class="display-lg mt-6">This page doesn’t exist.</h1>
+    <p class="lead mx-auto mt-6 max-w-md text-fog">It may have moved. Our prices are now quoted individually, so you won’t find a pricing page here.</p>
     <div class="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
-      <a href="/" class="button button-outline">Back to the homepage</a>
+      <a href="/" class="button button-ghost">Back to the homepage</a>
       <a href="/consultation/" class="button">Book a free consultation</a>
     </div>
-  </section>
+  </div></section>
 </BaseLayout>
