@@ -16,7 +16,25 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Fonts
 
-DM Sans and Manrope (Latin and Latin Extended subsets) are self-hosted in `public/fonts/`, downloaded from Google Fonts. Both are licensed under the SIL Open Font License 1.1: DM Sans (https://github.com/googlefonts/dm-fonts), Manrope (https://github.com/sharanda/manrope).
+Bricolage Grotesque, Instrument Serif and DM Sans (Latin and Latin Extended subsets) are self-hosted in `public/fonts/`, downloaded from Google Fonts. All are licensed under the SIL Open Font License 1.1.
+
+## Photography
+
+Photos in `src/assets/photos/` are from Unsplash (images.unsplash.com) and used under the Unsplash License (https://unsplash.com/license), which permits free commercial use without attribution. They were colour-graded for consistency. Source keys:
+
+| `restaurant-flame.jpg` | `photo-1600565193348-f74bd3c7ccdf` |
+| `restaurant-plating.jpg` | `photo-1577219491135-ce391730fb2c` |
+| `restaurant-dish.jpg` | `photo-1414235077428-338989a2e8c0` |
+| `realestate-house.jpg` | `photo-1600585154340-be6161a56a0c` |
+| `engineering-drawing.jpg` | `photo-1503387762-592deb58ef4e` |
+| `engineering-overhead.jpg` | `photo-1581092160562-40aa08e78837` |
+| `logistics-port.jpg` | `photo-1578575437130-527eed3abbec` |
+| `logistics-aisle.jpg` | `photo-1553413077-190dd305871c` |
+| `logistics-floor.jpg` | `photo-1586528116311-ad8dd3c8310d` |
+| `construction-crew.jpg` | `photo-1504307651254-35680f356dfd` |
+| `construction-site.jpg` | `photo-1541888946425-d81bb19240f5` |
+| `websites-laptop.jpg` | `photo-1460925895917-afdab827c52f` |
+| `process-workshop.jpg` | `photo-1552664730-d307ca884978` |
 
 ## 21st.dev components
 

@@ -1,6 +1,6 @@
 # AutomationWorks
 
-Production website for AutomationWorks, a small-business automation company with three departments: Social Media Automation, Website Automation & Revamps, and Business Workflow Automation & Client Portals.
+Production website for AutomationWorks: marketing, website and operations automation for restaurants, real estate, engineering, logistics and construction businesses.
 
 **Live:** https://www.automationworks.ca/
 
@@ -9,7 +9,7 @@ Production website for AutomationWorks, a small-business automation company with
 ## Stack
 
 - [Astro](https://astro.build) (static output) + React + Tailwind CSS v4. Pages are plain HTML; only the consultation form and the before/after slider load React in the browser.
-- 12 pages: homepage, two department pages, `/consultation/`, and eight industry pages.
+- 16 pages: homepage, three pillar pages (Marketing, Websites, Operations), `/consultation/`, five primary and six legacy industry pages.
 - Node.js 24 Vercel Function at `api/consultations.js` + private Vercel Blob storage for consultation requests.
 - No public pricing: every project is quoted individually after a free consultation.
 
@@ -38,14 +38,14 @@ npm run lint       # astro check (types) + pricing lint (fails on prices, tiers,
 | Path | Purpose |
 | --- | --- |
 | `src/pages/index.astro` | Homepage |
-| `src/pages/social-media-automation.astro` | Social Media Automation department |
-| `src/pages/website-automation.astro` | Website Automation & Revamps department |
+| `src/pages/social-media-automation.astro`, `website-automation.astro`, `operations-automation.astro` + `src/components/PillarPage.astro` + `src/data/pillars.ts` | Marketing, Websites and Operations pillar pages |
+| `src/components/home/` | Homepage sections |
+| `src/assets/photos/` + `src/components/Photo.astro` | Graded Unsplash photography, responsive delivery |
 | `src/pages/consultation.astro` + `src/components/ConsultationForm.tsx` | Consultation page and form |
-| `src/pages/[industry].astro` + `src/data/industries.ts` | Eight industry pages |
+| `src/pages/[industry].astro` + `src/data/industries.ts` | Industry pages (5 primary + 6 legacy) |
 | `src/layouts/BaseLayout.astro` | Shared head (SEO, OG, JSON-LD), header, footer |
 | `src/components/` | Sections, many adapted from 21st.dev (credited in each file) |
-| `src/scripts/workflow-demo.js` | Interactive inquiry-workflow demo |
-| `src/styles/` | Design tokens (`global.css`), demo styles, self-hosted fonts |
+| `src/styles/` | Design tokens (`global.css`) and self-hosted fonts |
 | `api/consultations.js`, `lib/consultation-handler.js` | Consultation backend (unchanged) |
 | `public/` | Logo, icons, fonts, robots.txt, sitemap.xml, social preview image |
 
