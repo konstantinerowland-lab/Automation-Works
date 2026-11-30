@@ -1,0 +1,170 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import FeatureGrid from '../components/FeatureGrid';
+import ProcessSteps from '../components/ProcessSteps';
+import CtaBanner from '../components/CtaBanner';
+import WorkflowDemo from '../components/WorkflowDemo.astro';
+import IndustriesGrid from '../components/IndustriesGrid.astro';
+import Faq from '../components/Faq.astro';
+import Icon from '../components/Icon';
+import { DEPARTMENTS } from '../data/site';
+import { HOME_FAQ } from '../data/faq';
+
+const title = 'Small Business Automation: Social Media, Websites & Workflows | AutomationWorks';
+const description =
+  'AutomationWorks automates the busywork in small businesses: social media, websites, workflows and client portals. Every project is quoted individually after a free consultation.';
+
+const departments = DEPARTMENTS.map((d) => ({
+  icon: d.icon,
+  eyebrow: d.eyebrow,
+  title: d.title,
+  body: d.body,
+  href: d.href,
+  cta: d.cta,
+  featured: d.key === 'workflow',
+}));
+
+const steps = [
+  { icon: 'messages' as const, title: 'Free consultation', body: 'A 20-minute call about your business, your tools and the work that keeps piling up. No charge. No obligation.' },
+  { icon: 'clipboard' as const, title: 'Custom proposal & quote', body: 'A clear written proposal: what we’ll build, what it costs, how long it takes and what ongoing care looks like.' },
+  { icon: 'wrench' as const, title: 'Build, test, maintain', body: 'We build it, test it with you, launch it, and keep it working as your business changes.' },
+];
+
+const reasons = [
+  { title: 'You pay for what you need', body: 'No bundled extras. If one form fixes the problem, we’ll say so.' },
+  { title: 'Your tools, not ours', body: 'We work with the software you already use wherever it makes sense.' },
+  { title: 'A clear written quote', body: 'Scope, timeline and cost in writing before any work starts.' },
+];
+
+const schema = [
+  {
+    '@type': 'ItemList',
+    name: 'AutomationWorks departments',
+    itemListElement: DEPARTMENTS.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: d.title, url: `https://www.automationworks.ca${d.href.startsWith('/#') ? '/' : d.href}` })),
+  },
+];
+---
+<BaseLayout title={title} description={description} path="/" schema={schema} intro>
+  <!-- 1. Hero -->
+  <section class="wrap" aria-labelledby="hero-heading">
+    <div class="grid items-center gap-14 py-16 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:py-28">
+      <div class="aw-hero-copy fade-up">
+        <span class="w-fit rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-brand">Automation for small business</span>
+        <h1 id="hero-heading" class="mt-7 max-w-[13ch] text-[clamp(2.6rem,5.6vw,4.4rem)] font-semibold leading-[1.04] tracking-[-0.05em]">
+          Less busywork. More business.
+        </h1>
+        <p class="mt-7 max-w-xl text-lg leading-relaxed text-muted md:text-xl">
+          We automate the repetitive work that eats your week: posting on social media, chasing website inquiries, and the follow-ups in between. You get the time back.
+        </p>
+        <div class="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+          <a href="/consultation/" class="button button-lg" data-cta="hero">
+            Book a free consultation
+            <Icon name="arrow-right" className="size-4" />
+          </a>
+          <a href="#departments" class="text-link px-1 py-2 text-base">Explore our services</a>
+        </div>
+        <p class="mt-5 text-sm text-subtle">A free 20-minute call. No charge. No obligation.</p>
+      </div>
+
+      <!-- Decorative sample activity (labelled as an example; no real data). -->
+      <div class="aw-preview relative" aria-label="Example of automated tasks, sample data" role="img">
+        <div class="card overflow-hidden shadow-[var(--shadow-card)]">
+          <div class="flex items-center justify-between border-b border-line bg-[#fafbfc] px-5 py-4">
+            <span class="flex items-center gap-2 text-sm font-semibold"><img src="/logo.svg" alt="" width="24" height="24" class="rounded-[5px]" /> This week, handled</span>
+            <span class="rounded-md bg-brand-soft px-2 py-1 text-[11px] font-medium text-brand-ink">Example</span>
+          </div>
+          <ul class="divide-y divide-line">
+            {[
+              { icon: 'megaphone', dept: 'Social media', text: '5 posts approved and scheduled', state: 'Scheduled' },
+              { icon: 'globe', dept: 'Website', text: 'New quote request routed to the right person', state: 'Routed' },
+              { icon: 'workflow', dept: 'Workflow', text: 'Follow-up sent and task created', state: 'Done' },
+              { icon: 'star', dept: 'Reviews', text: 'Review request sent after a finished job', state: 'Sent' },
+            ].map((row, i) => (
+              <li class="flex items-center gap-4 px-5 py-4" style={`animation: aw-rise .7s cubic-bezier(.2,.7,.3,1) ${0.35 + i * 0.12}s both`}>
+                <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-[#f2f6fa] text-brand"><Icon name={row.icon as any} /></span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-xs font-semibold uppercase tracking-[0.1em] text-subtle">{row.dept}</span>
+                  <span class="block text-[15px] text-ink">{row.text}</span>
+                </span>
+                <span class="hidden shrink-0 items-center gap-1.5 rounded-md bg-ok-soft px-2 py-1 text-xs font-medium text-ok sm:inline-flex"><Icon name="check" className="size-3.5" />{row.state}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="flex items-center gap-6 pb-14 text-[#515860] sm:gap-9">
+      <span class="h-px flex-1 bg-[#c7ccd0]"></span>
+      <p class="text-center text-base sm:text-lg">Social media. Websites. Workflows &amp; portals.</p>
+      <span class="h-px flex-1 bg-[#c7ccd0]"></span>
+    </div>
+  </section>
+
+  <!-- 2. Departments -->
+  <section class="section wrap pt-6 sm:pt-8" id="departments" aria-labelledby="departments-heading">
+    <div class="max-w-3xl">
+      <span class="eyebrow">Our departments</span>
+      <h2 id="departments-heading" class="section-title">One company. Three specialist teams.</h2>
+      <p class="section-lead">AutomationWorks is the parent company. Each department focuses on one kind of busywork, and they all share the same way of working.</p>
+    </div>
+    <div class="mt-12">
+      <FeatureGrid items={departments} />
+    </div>
+  </section>
+
+  <!-- 3. Interactive workflow demo (carried over, polished) -->
+  <section class="bg-[#f3f6f8]" id="demo" aria-labelledby="demo-heading">
+    <div class="wrap section grid gap-12 lg:grid-cols-[0.75fr_1.25fr] lg:items-start">
+      <div class="lg:sticky lg:top-32">
+        <span class="eyebrow">See the work connect</span>
+        <h2 id="demo-heading" class="section-title">Watch an inquiry handle itself.</h2>
+        <p class="section-lead">A new request arrives, gets organized, and lands with the right person as a clear next step. Press “Try it yourself” to change the details.</p>
+        <p class="mt-6 text-sm text-subtle">This is a working example with sample data. Nothing is sent.</p>
+      </div>
+      <div class="min-w-0">
+        <WorkflowDemo />
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Industries -->
+  <IndustriesGrid />
+
+  <!-- 5. How we work -->
+  <section class="section wrap" id="how-we-work" aria-labelledby="how-heading">
+    <div class="max-w-3xl">
+      <span class="eyebrow">How we work</span>
+      <h2 id="how-heading" class="section-title">Three steps. No surprises.</h2>
+      <p class="section-lead">Every project follows the same path, whichever department it starts with.</p>
+    </div>
+    <ProcessSteps steps={steps} />
+  </section>
+
+  <!-- 6. Why custom quotes -->
+  <section class="bg-night text-white" id="custom-quotes" aria-labelledby="quotes-heading">
+    <div class="wrap section grid gap-12 lg:grid-cols-[1fr_1fr] lg:items-center">
+      <div>
+        <span class="eyebrow text-[#9cc3dd]">Why custom quotes</span>
+        <h2 id="quotes-heading" class="section-title text-white">Your business isn’t a package.</h2>
+        <p class="mt-5 max-w-xl text-lg leading-relaxed text-[#c9d3db]">
+          A salon and a contractor don’t need the same thing, so we don’t make them pick from the same list. We learn how you work, then price only what will actually help.
+        </p>
+        <a href="/consultation/" class="button button-light mt-8">Get your custom quote</a>
+      </div>
+      <ul class="grid gap-4">
+        {reasons.map((r) => (
+          <li class="rounded-xl border border-white/15 bg-white/5 p-5">
+            <h3 class="flex items-center gap-2.5 text-lg font-semibold text-white"><Icon name="check" className="size-5 text-[#9cc3dd]" />{r.title}</h3>
+            <p class="mt-1.5 pl-[30px] text-[15px] leading-relaxed text-[#c9d3db]">{r.body}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- 7. FAQ -->
+  <Faq items={HOME_FAQ} />
+
+  <!-- 8. Closing CTA -->
+  <CtaBanner title="Got something you want to fix?" body="Bring your website, a recurring task, or just a question. We’ll talk it through together and send you a written quote." />
+</BaseLayout>

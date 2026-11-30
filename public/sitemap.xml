@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://www.automationworks.ca/</loc></url>
-<url><loc>https://www.automationworks.ca/construction/</loc></url>
-<url><loc>https://www.automationworks.ca/real-estate/</loc></url>
-<url><loc>https://www.automationworks.ca/home-services/</loc></url>
-<url><loc>https://www.automationworks.ca/auto-detailing/</loc></url>
-<url><loc>https://www.automationworks.ca/salons/</loc></url>
-<url><loc>https://www.automationworks.ca/fitness/</loc></url>
-<url><loc>https://www.automationworks.ca/accounting/</loc></url>
-<url><loc>https://www.automationworks.ca/property-management/</loc></url>
+  <url><loc>https://www.automationworks.ca/</loc><lastmod>2026-11-30</lastmod><priority>1.0</priority></url>
+  <url><loc>https://www.automationworks.ca/social-media-automation/</loc><lastmod>2026-11-30</lastmod><priority>0.9</priority></url>
+  <url><loc>https://www.automationworks.ca/website-automation/</loc><lastmod>2026-11-30</lastmod><priority>0.9</priority></url>
+  <url><loc>https://www.automationworks.ca/consultation/</loc><lastmod>2026-11-30</lastmod><priority>0.9</priority></url>
+  <url><loc>https://www.automationworks.ca/construction/</loc><lastmod>2026-11-30</lastmod><priority>0.7</priority></url>
+  <url><loc>https://www.automationworks.ca/real-estate/</loc><lastmod>2026-11-30</lastmod><priority>0.7</priority></url>
+  <url><loc>https://www.automationworks.ca/home-services/</loc><lastmod>2026-11-30</lastmod><priority>0.7</priority></url>
+  <url><loc>https://www.automationworks.ca/auto-detailing/</loc><lastmod>2026-11-30</lastmod><priority>0.7</priority></url>
+  <url><loc>https://www.automationworks.ca/salons/</loc><lastmod>2026-11-30</lastmod><priority>0.7</priority></url>
+  <url><loc>https://www.automationworks.ca/fitness/</loc><lastmod>2026-11-30</lastmod><priority>0.7</priority></url>
+  <url><loc>https://www.automationworks.ca/accounting/</loc><lastmod>2026-11-30</lastmod><priority>0.7</priority></url>
+  <url><loc>https://www.automationworks.ca/property-management/</loc><lastmod>2026-11-30</lastmod><priority>0.7</priority></url>
 </urlset>

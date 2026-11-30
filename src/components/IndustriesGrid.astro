@@ -1,0 +1,39 @@
+---
+import { INDUSTRIES } from '../data/industries';
+interface Props { exclude?: string; title?: string }
+const { exclude, title = 'Different businesses. Practical solutions.' } = Astro.props;
+const list = INDUSTRIES.filter((i) => i.slug !== exclude);
+---
+<section class="bg-mist" id="industries" aria-labelledby="industries-heading">
+  <div class="wrap section">
+    <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+      <div>
+        <span class="eyebrow">Who we help</span>
+        <h2 id="industries-heading" class="section-title max-w-xl">{title}</h2>
+      </div>
+      <p class="max-w-md text-lg leading-relaxed text-muted">Explore a workflow built for your industry. Then tell us how your business works.</p>
+    </div>
+    <div class="mt-12 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+      {list.map((i) => (
+        <a href={`/${i.slug}/`} class="group flex min-h-40 flex-col gap-2 bg-white p-6 no-underline transition-colors hover:bg-[#f6f9fb]">
+          <h3 class="text-lg font-semibold">{i.name}</h3>
+          <p class="text-[15px] leading-relaxed text-muted">{i.short}</p>
+          <span class="mt-auto inline-flex items-center gap-1.5 pt-3 text-sm font-medium text-brand-ink">
+            Explore the workflow
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+          </span>
+        </a>
+      ))}
+      <a href={`/consultation/?service=not-sure`} class:list={['group flex flex-col gap-2 bg-[#f6f9fb] p-6 no-underline transition-colors hover:bg-brand-soft sm:flex-row sm:items-center sm:justify-between sm:gap-6', list.length % 2 === 0 ? 'sm:col-span-2' : '', list.length % 4 === 0 ? 'lg:col-span-4' : list.length % 4 === 3 ? '' : 'lg:col-span-4']}>
+        <div>
+          <h3 class="text-lg font-semibold">Not listed?</h3>
+          <p class="text-[15px] leading-relaxed text-muted">Every business is different. Tell us how yours works.</p>
+        </div>
+        <span class="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-brand-ink">
+          Talk to us about your business
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+        </span>
+      </a>
+    </div>
+  </div>
+</section>

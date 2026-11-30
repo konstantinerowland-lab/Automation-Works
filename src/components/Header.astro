@@ -1,0 +1,79 @@
+---
+/**
+ * Adapted from 21st.dev "Classic Header with Sheet Menu" (ln-dev7/header-17).
+ * Desktop: centered nav + pill CTA. Mobile: slide-in sheet. The Radix Sheet is
+ * replaced by a small inline script so the header ships no React runtime.
+ */
+import { NAV_LINKS } from '../data/site';
+interface Props { currentPath: string }
+const { currentPath } = Astro.props;
+const isActive = (href: string) => (href === '/' ? currentPath === '/' : !href.includes('#') && currentPath.startsWith(href));
+---
+<header class="site-header sticky top-0 z-50 border-b border-[#e2e4e6] bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
+  <div class="wrap flex h-[72px] items-center justify-between gap-4 lg:h-[84px]">
+    <a href="/" class="flex items-center gap-2.5 font-display text-[21px] font-semibold tracking-[-0.04em] text-ink no-underline lg:text-[23px]" aria-label="AutomationWorks home">
+      <svg viewBox="0 0 36 32" aria-hidden="true" class="h-[26px] w-[30px] fill-brand lg:h-[30px] lg:w-[34px]"><path d="M1 29 13 3h7L8 29z" /><path d="m13 18 5 11h7L36 3h-8l-7 17-4-9z" /></svg>
+      <span>AutomationWorks</span>
+    </a>
+
+    <nav class="hidden items-center gap-1 md:flex" aria-label="Main navigation">
+      {NAV_LINKS.map((link) => (
+        <a
+          href={link.href}
+          aria-current={isActive(link.href) ? 'page' : undefined}
+          class="rounded-md px-3 py-2 text-[15px] text-[#3d4651] no-underline transition-colors hover:bg-mist hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink"
+        >{link.label}</a>
+      ))}
+    </nav>
+
+    <div class="hidden md:flex">
+      <a href="/consultation/" class="button rounded-full px-5 py-2.5 text-[15px]" data-cta="header">
+        Book a consultation
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+      </a>
+    </div>
+
+    <button type="button" class="grid size-11 place-items-center rounded-full border border-line text-ink transition-colors hover:bg-mist md:hidden" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-sheet" data-menu-open>
+      <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+    </button>
+  </div>
+
+  <div id="mobile-sheet" class="fixed inset-0 z-[60] hidden md:hidden" data-sheet>
+    <div class="absolute inset-0 bg-ink/30" data-menu-close></div>
+    <div class="absolute inset-y-0 right-0 flex w-[min(20rem,86vw)] flex-col bg-white p-6 shadow-xl" role="dialog" aria-modal="true" aria-label="Site menu">
+      <div class="mb-6 flex items-center justify-between">
+        <span class="font-display text-lg font-semibold">Menu</span>
+        <button type="button" class="grid size-11 place-items-center rounded-full border border-line" aria-label="Close menu" data-menu-close>
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <nav class="flex flex-col gap-1" aria-label="Mobile navigation">
+        {NAV_LINKS.map((link) => (
+          <a href={link.href} aria-current={isActive(link.href) ? 'page' : undefined} class="rounded-md px-3 py-3 text-base font-medium text-ink no-underline hover:bg-mist aria-[current=page]:bg-brand-soft">{link.label}</a>
+        ))}
+      </nav>
+      <div class="mt-auto border-t border-line pt-6">
+        <a href="/consultation/" class="button w-full rounded-full">Book a consultation</a>
+        <p class="mt-3 text-center text-xs text-muted">Free. 20 minutes. No obligation.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<script>
+  const sheet = document.querySelector<HTMLElement>('[data-sheet]');
+  const opener = document.querySelector<HTMLButtonElement>('[data-menu-open]');
+  if (sheet && opener) {
+    const setOpen = (open: boolean) => {
+      sheet.classList.toggle('hidden', !open);
+      opener.setAttribute('aria-expanded', String(open));
+      document.documentElement.style.overflow = open ? 'hidden' : '';
+      if (open) sheet.querySelector<HTMLElement>('[data-menu-close]:not(.absolute)')?.focus();
+      else opener.focus();
+    };
+    opener.addEventListener('click', () => setOpen(true));
+    sheet.querySelectorAll('[data-menu-close]').forEach((el) => el.addEventListener('click', () => setOpen(false)));
+    sheet.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.classList.contains('hidden')) setOpen(false); });
+  }
+</script>

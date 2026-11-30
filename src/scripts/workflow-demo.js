@@ -1,9 +1,8 @@
+// Workflow demo, carried over from the previous public/app.js (behaviour unchanged).
+// Navigation, footer year and the removed pricing toggle now live elsewhere.
+(()=>{
 const industryNames={'construction':'Construction','real-estate':'Real estate','home-services':'Home services','auto-detailing':'Auto detailing','salons':'Salons & beauty','fitness':'Fitness studios','accounting':'Accounting firms','property-management':'Property management'};
 const pathKey=Object.keys(industryNames).find(key=>location.pathname.split('/').includes(key));
-document.getElementById('year').textContent=new Date().getFullYear();
-const menu=document.querySelector('.menu-toggle'),nav=document.querySelector('.header nav');
-menu.addEventListener('click',()=>{const open=menu.getAttribute('aria-expanded')!=='true';menu.setAttribute('aria-expanded',String(open));nav.classList.toggle('open',open)});
-nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{menu.setAttribute('aria-expanded','false');nav.classList.remove('open')}));
 const scenarios={
  website:{title:'Website inquiry',description:'A new project request, straight from your website.',label:'Project type',options:['Website redesign','Automation setup','Client portal'],detail:'We’d like a clearer website and an easier way to handle inquiries.',action:'Organize request',stages:['Inquiry arrives','Request organized','Team notified'],task:'Follow-up task',next:'Review the inquiry and arrange a discovery call.',state:'Task created'},
  construction:{title:'Project change request',description:'Capture a change before it gets lost in a phone call.',label:'Change type',options:['Additional electrical work','Material change','Scope adjustment'],detail:'Add two exterior outlets by the patio.',action:'Send for review',stages:['Change submitted','Scope reviewed','Client approval'],task:'Approval request',next:'The owner reviews scope, cost and schedule before asking the client to approve.',state:'Ready for approval'},
@@ -15,7 +14,8 @@ const scenarios={
  fitness:{title:'Trial session request',description:'Send the new member to the right person.',label:'Training interest',options:['Personal training','Small-group classes','Studio membership'],detail:'I’m new to training and would like to discuss an introductory session.',action:'Assign request',stages:['Trial requested','Trainer assigned','Introduction task'],task:'Trainer introduction',next:'A trainer receives the request and follows up about goals and suitable sessions.',state:'Introduction queued'},
  accounting:{title:'New client intake',description:'Collect the basics for a more useful first call.',label:'Service interest',options:['Bookkeeping','Payroll coordination','Monthly reporting'],detail:'A small incorporated business looking for monthly bookkeeping support.',action:'Prepare discovery',stages:['Intake received','Needs organized','Discovery checklist'],task:'Discovery checklist',next:'Your team reviews the business and software needs before agreeing on service scope.',state:'Checklist prepared'}
 };
-const demo=document.getElementById('live-workflow'),demoForm=document.getElementById('aw-demo-form'),type=document.getElementById('aw-project-type'),detail=document.getElementById('aw-request-detail'),organize=demoForm.querySelector('[type=submit]'),cursor=demo.querySelector('.aw-demo-cursor'),followup=document.getElementById('aw-followup'),takeover=document.getElementById('aw-takeover'),pause=document.getElementById('aw-pause');
+const demo=document.getElementById('live-workflow');if(!demo)return;
+const demoForm=document.getElementById('aw-demo-form'),type=document.getElementById('aw-project-type'),detail=document.getElementById('aw-request-detail'),organize=demoForm.querySelector('[type=submit]'),cursor=demo.querySelector('.aw-demo-cursor'),followup=document.getElementById('aw-followup'),takeover=document.getElementById('aw-takeover'),pause=document.getElementById('aw-pause');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');let key=pathKey||'website',manual=false,paused=reduced.matches,generation=0,cycleTimer=null,stage=0,completed=false;
 function setStage(value,announce=false){stage=value;demo.querySelectorAll('[data-stage]').forEach((li,i)=>{li.classList.toggle('current',i===value);li.classList.toggle('done',i<value);if(i===value)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current')});followup.classList.toggle('arrived',value===2);if(announce)document.getElementById('aw-demo-announcement').textContent=scenarios[key].stages[value];}
 function cancel(){generation++;clearTimeout(cycleTimer);cursor.classList.remove('visible');organize.classList.remove('cursor-click');}
@@ -38,4 +38,6 @@ reduced.addEventListener('change',event=>{if(event.matches){paused=true;cancel()
 const observer=new IntersectionObserver(entries=>{for(const entry of entries){if(!entry.isIntersecting)cancel();else if(!manual&&!paused)run()}},{threshold:.2});
 pause.textContent=paused?'Start animation':'Pause animation';renderScenario(key);observer.observe(demo);
 document.querySelectorAll('[role="tablist"]').forEach(list=>list.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;const tabs=Array.from(list.querySelectorAll('[role="tab"]')),index=tabs.indexOf(document.activeElement);if(index<0)return;event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[next].focus();tabs[next].click()}));
-document.getElementById('show-year-cost').addEventListener('change',event=>{document.querySelectorAll('.annual-cost').forEach(cost=>cost.hidden=!event.target.checked)});
+document.querySelectorAll('[data-scenario]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-scenario]').forEach(o=>o.setAttribute('aria-pressed',String(o===b)))}));
+if(pathKey)document.querySelector(`[data-scenario="${pathKey}"]`)?.setAttribute("aria-pressed","true");
+})();

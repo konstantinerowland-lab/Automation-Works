@@ -1,0 +1,60 @@
+---
+/**
+ * Adapted from 21st.dev "Footer with Navigation Grid" (shadcnui-blocks/footer-01):
+ * multi-column link grid, divider, copyright line with logo. next/link → <a>.
+ */
+import { INDUSTRIES } from '../data/industries';
+
+const sections = [
+  {
+    title: 'Company',
+    links: [
+      { title: 'Home', href: '/' },
+      { title: 'How we work', href: '/#how-we-work' },
+      { title: 'FAQ', href: '/#faq' },
+      { title: 'Book a consultation', href: '/consultation/' },
+    ],
+  },
+  {
+    title: 'Departments',
+    links: [
+      { title: 'Social Media Automation', href: '/social-media-automation/' },
+      { title: 'Website Automation & Revamps', href: '/website-automation/' },
+      { title: 'Workflow Automation & Portals', href: '/#departments' },
+    ],
+  },
+  {
+    title: 'Industries',
+    links: INDUSTRIES.map((i) => ({ title: i.name, href: `/${i.slug}/` })),
+  },
+];
+const year = new Date().getFullYear();
+---
+<footer class="border-t border-line bg-paper">
+  <div class="wrap py-14 lg:py-16">
+    <div class="grid gap-10 md:grid-cols-[1.2fr_repeat(3,minmax(0,1fr))]">
+      <div>
+        <a href="/" class="flex items-center gap-2.5 font-display text-xl font-semibold tracking-[-0.04em] text-ink no-underline">
+          <svg viewBox="0 0 36 32" aria-hidden="true" class="h-6 w-7 fill-brand"><path d="M1 29 13 3h7L8 29z" /><path d="m13 18 5 11h7L36 3h-8l-7 17-4-9z" /></svg>
+          AutomationWorks
+        </a>
+        <p class="mt-4 max-w-xs text-[15px] leading-relaxed text-muted">Better systems. Better working days. Every project is quoted individually after a free consultation.</p>
+        <a href="/consultation/" class="button mt-6">Book a free consultation</a>
+      </div>
+      {sections.map((section) => (
+        <div>
+          <h2 class="font-sans text-sm font-semibold tracking-normal text-ink">{section.title}</h2>
+          <ul class="mt-4 space-y-2.5">
+            {section.links.map((link) => (
+              <li><a href={link.href} class="text-[15px] text-muted no-underline hover:text-ink hover:underline">{link.title}</a></li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+    <div class="mt-12 flex flex-col gap-2 border-t border-line pt-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
+      <span>© {year} AutomationWorks</span>
+      <span>Free consultation. Individual quotes. No obligation.</span>
+    </div>
+  </div>
+</footer>
