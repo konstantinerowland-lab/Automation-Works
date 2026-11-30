@@ -16,7 +16,7 @@ export default function PageHero({
   aside,
 }: {
   badge: string;
-  title: ReactNode;
+  title: string[];
   lead: string;
   primary: { label: string; href: string };
   secondary: { label: string; href: string };
@@ -29,7 +29,9 @@ export default function PageHero({
         <div className="fade-up flex flex-col gap-7">
           <span className="w-fit rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-brand">{badge}</span>
           <h1 id="hero-heading" className="max-w-3xl text-[clamp(2.4rem,5.2vw,4.1rem)] font-semibold leading-[1.06] tracking-[-0.045em]">
-            {title}
+            {title.map((line, i) => (
+              <span key={line}>{i > 0 && <br />}{line}</span>
+            ))}
           </h1>
           <p className="max-w-2xl text-lg leading-relaxed text-muted md:text-xl">{lead}</p>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

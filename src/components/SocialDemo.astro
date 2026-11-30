@@ -1,0 +1,132 @@
+---
+/**
+ * Sample "post approval workflow" for /social-media-automation/, built in the same
+ * style and with the same behaviour rules as the homepage inquiry demo:
+ * auto-start, animated cursor, pause/resume, "Try it yourself" takeover,
+ * reduced-motion support. Sample data only. Nothing is posted anywhere.
+ */
+const platforms = ['Instagram', 'Facebook', 'LinkedIn', 'TikTok', 'Google Business Profile'];
+---
+<div class="aw-preview sm-demo">
+  <div class="aw-window" id="sm-workflow">
+    <div class="aw-window-header">
+      <span class="aw-mini-brand"><img src="/logo.svg" width="29" height="29" alt="" /><strong>Content calendar</strong></span>
+      <span class="rounded-md bg-brand-soft px-2 py-1 text-[11px] font-medium text-brand-ink">Example · sample data</span>
+    </div>
+    <div class="aw-window-body">
+      <div class="aw-demo-eyebrow">Post approval workflow</div>
+      <ol class="aw-stages">
+        <li data-sm-stage="0" class="current"><span>1</span>Draft written</li>
+        <li data-sm-stage="1"><span>2</span>You approve</li>
+        <li data-sm-stage="2"><span>3</span>Scheduled</li>
+      </ol>
+      <div class="aw-request-grid">
+        <form class="aw-request" id="sm-form">
+          <div class="aw-request-heading">
+            <img class="ui-icon" src="/icons/file-text.svg" alt="" width="24" height="24" />
+            <h3 class="font-display text-[19px] font-semibold tracking-[-0.02em]">Thursday post</h3>
+          </div>
+          <p>AI-assisted draft. Nothing goes out until you approve it.</p>
+          <label for="sm-caption">Caption</label>
+          <textarea id="sm-caption" rows="3" maxlength="220" class="mb-2 w-full rounded-[5px] border border-[#d7e0e7] bg-[#f9fbfd] p-2 text-[13px] leading-relaxed text-[#283b4a]" readonly>Spring clean-up slots are open for April. Book a free estimate this week and we’ll send a crew within 5 days.</textarea>
+          <button class="button aw-organize" type="submit" id="sm-approve">Approve post</button>
+          <p class="aw-request-status" id="sm-status">Draft ready for review.</p>
+        </form>
+        <div class="aw-followup" id="sm-result">
+          <div class="aw-followup-heading">
+            <img class="ui-icon" src="/icons/calendar.svg" alt="" width="24" height="24" />
+            <h3>Publishing plan</h3>
+          </div>
+          <ul class="space-y-1.5 text-[12px] text-[#626c76] lg:text-[13px]" id="sm-platforms">
+            {platforms.map((p, i) => (
+              <li class="flex items-center justify-between gap-3"><span>{p}</span><span class="tabular-nums text-subtle" data-sm-time>{['Thu 9:00', 'Thu 9:00', 'Thu 12:30', 'Thu 18:00', 'Thu 9:15'][i]}</span></li>
+            ))}
+          </ul>
+          <span class="aw-task-state"><img class="ui-icon" src="/icons/check.svg" alt="" width="24" height="24" /><span>Scheduled on 5 channels</span></span>
+        </div>
+      </div>
+    </div>
+    <img src="/icons/mouse-pointer.svg" alt="" width="28" height="28" class="aw-demo-cursor" aria-hidden="true" />
+  </div>
+  <div class="aw-demo-controls">
+    <span>Example with sample data · nothing is posted</span>
+    <div><button id="sm-pause" class="aw-text-button" type="button">Pause animation</button><button id="sm-takeover" class="aw-try" type="button">Try it yourself</button></div>
+  </div>
+  <p class="aw-screen-reader" id="sm-announcement" role="status" aria-live="polite"></p>
+</div>
+
+<script>
+  const demo = document.getElementById('sm-workflow');
+  if (demo) {
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const form = $<HTMLFormElement>('sm-form');
+    const caption = $<HTMLTextAreaElement>('sm-caption');
+    const approve = $<HTMLButtonElement>('sm-approve');
+    const status = $('sm-status');
+    const result = $('sm-result');
+    const pause = $<HTMLButtonElement>('sm-pause');
+    const takeover = $<HTMLButtonElement>('sm-takeover');
+    const cursor = demo.querySelector<HTMLElement>('.aw-demo-cursor')!;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const original = caption.value;
+    let manual = false, paused = reduced.matches, generation = 0, timer: number | undefined;
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    const setStage = (n: number, announce = false) => {
+      demo.querySelectorAll<HTMLElement>('[data-sm-stage]').forEach((li, i) => {
+        li.classList.toggle('current', i === n);
+        li.classList.toggle('done', i < n);
+        if (i === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+      });
+      result.classList.toggle('arrived', n === 2);
+      if (announce) $('sm-announcement').textContent = ['Draft written', 'Waiting for your approval', 'Post scheduled on 5 channels'][n];
+    };
+    const cancel = () => { generation++; clearTimeout(timer); cursor.classList.remove('visible'); approve.classList.remove('cursor-click'); };
+    const movePointer = (target: HTMLElement) => {
+      const box = demo.getBoundingClientRect(), r = target.getBoundingClientRect();
+      cursor.style.transform = `translate(${r.left - box.left + r.width * 0.78}px,${r.top - box.top + r.height * 0.62}px)`;
+      cursor.classList.add('visible');
+    };
+    const finish = (announce: boolean) => {
+      setStage(2, announce);
+      status.textContent = 'Example complete. Nothing has been posted.';
+      approve.textContent = manual ? 'Approve another' : 'Approve post';
+    };
+    async function run() {
+      if (manual || paused || document.hidden) return;
+      cancel();
+      const token = generation;
+      const active = () => token === generation && !manual && !paused && !document.hidden;
+      setStage(0); caption.value = original; status.textContent = 'Draft ready for review.';
+      movePointer(caption); await sleep(1500); if (!active()) return;
+      setStage(1); status.textContent = 'Waiting for your approval…';
+      movePointer(approve); await sleep(1300); if (!active()) return;
+      approve.classList.add('cursor-click'); await sleep(500); if (!active()) return;
+      approve.classList.remove('cursor-click'); finish(false);
+      await sleep(800); if (!active()) return;
+      cursor.classList.remove('visible');
+      timer = window.setTimeout(() => { if (active()) run(); }, 6500);
+    }
+    const takeControl = () => {
+      cancel(); manual = true; paused = true; pause.hidden = true;
+      caption.readOnly = false; takeover.textContent = 'Reset animation';
+      setStage(1); status.textContent = 'Edit the caption, then approve it.'; caption.focus();
+    };
+    takeover.addEventListener('click', () => {
+      if (!manual) return takeControl();
+      manual = false; paused = reduced.matches; pause.hidden = false; caption.readOnly = true;
+      pause.textContent = paused ? 'Start animation' : 'Pause animation'; takeover.textContent = 'Try it yourself';
+      setStage(0); caption.value = original; status.textContent = 'Draft ready for review.';
+      if (!paused) timer = window.setTimeout(run, 800);
+    });
+    pause.addEventListener('click', () => { paused = !paused; pause.textContent = paused ? 'Resume animation' : 'Pause animation'; if (paused) cancel(); else run(); });
+    caption.addEventListener('pointerdown', () => { if (!manual) takeControl(); });
+    caption.addEventListener('keydown', () => { if (!manual) takeControl(); });
+    form.addEventListener('submit', (e) => { e.preventDefault(); if (!manual) takeControl(); if (!caption.value.trim()) { status.textContent = 'Add a caption first.'; return; } finish(true); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); else if (!manual && !paused) run(); });
+    reduced.addEventListener('change', (e) => { if (e.matches) { paused = true; cancel(); pause.textContent = 'Start animation'; } });
+    new IntersectionObserver((entries) => { for (const en of entries) { if (!en.isIntersecting) cancel(); else if (!manual && !paused) run(); } }, { threshold: 0.2 }).observe(demo);
+    pause.textContent = paused ? 'Start animation' : 'Pause animation';
+    setStage(0);
+  }
+</script>
