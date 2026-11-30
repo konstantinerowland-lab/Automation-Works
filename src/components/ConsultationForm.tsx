@@ -104,7 +104,7 @@ export default function ConsultationForm() {
 
     setStatus({ kind: 'sending' });
     try {
-      const response = await fetch('/api/consultations', {
+      const response = await fetch('/api/consultations/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
