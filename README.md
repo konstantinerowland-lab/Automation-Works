@@ -1,6 +1,6 @@
 # AutomationWorks
 
-Production website for AutomationWorks, a small-business website, automation and client-portal studio.
+Production website for AutomationWorks, a small-business automation company with three departments: Social Media Automation, Website Automation & Revamps, and Business Workflow Automation & Client Portals.
 
 **Live:** https://www.automationworks.ca/
 
@@ -8,52 +8,45 @@ Production website for AutomationWorks, a small-business website, automation and
 
 ## Stack
 
-- Plain HTML, CSS and browser JavaScript. No frontend framework or compilation step.
-- Nine static pages in `public/`: homepage plus eight industry landing pages.
-- Node.js 24 Vercel Function at `api/consultations.js`.
-- Private Vercel Blob storage for consultation submissions.
-- CAD setup fees plus monthly managed service plans.
+- [Astro](https://astro.build) (static output) + React + Tailwind CSS v4. Pages are plain HTML; only the consultation form and the before/after slider load React in the browser.
+- 12 pages: homepage, two department pages, `/consultation/`, and eight industry pages.
+- Node.js 24 Vercel Function at `api/consultations.js` + private Vercel Blob storage for consultation requests.
+- No public pricing: every project is quoted individually after a free consultation.
 
-## Local preview
-
-With Python 3 installed, run from the repository root:
+## Local development
 
 ```sh
-python3 -m http.server 8771 --directory public
+npm ci
+npm run dev        # http://localhost:4321
 ```
 
-Open `http://localhost:8771/`. This previews the UI and animated demo. Python's static server cannot run the consultation API.
+The consultation API only runs on Vercel (or `vercel dev` with an authorized, linked project and a test environment). Never commit the Blob token.
 
-To run the API locally with Vercel CLI:
+## Checks
 
 ```sh
-npm install
-vercel link
-vercel env pull .env.local
-vercel dev
+npm run build      # builds dist/ and verifies pages, unique metadata, JSON-LD, duplicate ids
+npm run lint       # astro check (types) + pricing lint (fails on prices, tiers, price fields)
 ```
 
-Use an authorized Vercel account and a test environment for real submissions. The private Blob token stays in environment variables. Never commit it.
+## Deployment
 
-## Production
-
-`vercel.json` sets `npm run build`, `public` as the output directory, clean URLs, trailing slashes, and the consultation function's 15-second duration limit. `npm run build` verifies required source files; the static site is already authored in `public`.
-
-The current Vercel project is `kosta-x-george/automationworks`. Production was uploaded through Vercel Drop. Creating this repository does **not** automatically link it to Vercel or activate Git deployments. Connect this existing repository to the existing project in Vercel Git settings before relying on pushes to deploy.
+`vercel.json` installs with `npm ci`, runs `npm run build`, serves `dist/`, enables clean URLs and trailing slashes, and keeps the consultation function's 15-second limit. The Vercel project is `kosta-x-george/automationworks`.
 
 ## Important files
 
-| File | Purpose |
+| Path | Purpose |
 | --- | --- |
-| `public/index.html` | Homepage and shared marketing sections |
-| `public/*/index.html` | Eight static industry pages with unique SEO content |
-| `public/redesign.css` | Current visual design, entry reveal, responsive layouts |
-| `public/style.css` | Original base styles and lower-page components |
-| `public/app.js` | Animated demo, editable scenarios, tabs, navigation, cost toggle |
-| `public/consultation.js` | Consultation dialog/submission and pricing tabs |
-| `api/consultations.js` | Vercel/Blob adapter |
-| `lib/consultation-handler.js` | Input validation, rate cap, private storage behavior |
-| `public/robots.txt`, `public/sitemap.xml` | Crawl discovery |
-| `HANDOFF.md` | Full project decisions and known limitations |
+| `src/pages/index.astro` | Homepage |
+| `src/pages/social-media-automation.astro` | Social Media Automation department |
+| `src/pages/website-automation.astro` | Website Automation & Revamps department |
+| `src/pages/consultation.astro` + `src/components/ConsultationForm.tsx` | Consultation page and form |
+| `src/pages/[industry].astro` + `src/data/industries.ts` | Eight industry pages |
+| `src/layouts/BaseLayout.astro` | Shared head (SEO, OG, JSON-LD), header, footer |
+| `src/components/` | Sections, many adapted from 21st.dev (credited in each file) |
+| `src/scripts/workflow-demo.js` | Interactive inquiry-workflow demo |
+| `src/styles/` | Design tokens (`global.css`), demo styles, self-hosted fonts |
+| `api/consultations.js`, `lib/consultation-handler.js` | Consultation backend (unchanged) |
+| `public/` | Logo, icons, fonts, robots.txt, sitemap.xml, social preview image |
 
-Feather interface icons are included in `public/icons/`; see `THIRD_PARTY_NOTICES.md`.
+Feather interface icons are in `public/icons/`; see `THIRD_PARTY_NOTICES.md`.

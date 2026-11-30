@@ -10,7 +10,7 @@
 .aw-window-body{padding:22px}
 .aw-demo-eyebrow{color:#2c6385;font-size:13px;font-weight:650;margin-bottom:21px}
 .aw-stages{display:flex;gap:10px;list-style:none;margin:0 0 24px;padding:0;justify-content:space-between}
-.aw-stages li{font-size:11px;color:#79838b;display:flex;align-items:center;gap:7px;transition:color .4s;white-space:nowrap}
+.aw-stages li{font-size:11px;color:#5d6770;display:flex;align-items:center;gap:7px;transition:color .4s;white-space:nowrap}
 .aw-stages li>span{display:grid;place-items:center;flex-shrink:0;border:1px solid #c1cbd3;border-radius:50%;height:22px;width:22px;font-size:10px;transition:background .4s,color .4s,border-color .4s}
 .aw-stages li.current{color:#202d37}
 .aw-stages li.current>span,.aw-stages li.done>span{background:#3b769e;border-color:#3b769e;color:#fff}
@@ -34,7 +34,7 @@
 .aw-task-state{display:none;align-items:center;gap:7px;background:#e5f3e9;color:#29633e;padding:5px 8px;font-size:10px;border-radius:5px;margin-top:13px}
 .aw-task-state .ui-icon{height:14px;width:14px}
 .aw-followup.arrived .aw-task-state{display:inline-flex}
-.aw-demo-controls{display:flex;gap:16px;justify-content:flex-end;align-items:center;margin-top:20px;font-size:11px;color:#737c83;flex-wrap:wrap}
+.aw-demo-controls{display:flex;gap:16px;justify-content:flex-end;align-items:center;margin-top:20px;font-size:11px;color:#5d656d;flex-wrap:wrap}
 .aw-demo-controls>div{display:flex;align-items:center;gap:16px}
 .aw-text-button{padding:0;background:transparent;border:0;font-size:11px;color:#596b7c;text-decoration:underline;text-underline-offset:3px}
 .aw-try{background:#fff;border:1px solid #9ea8b1;border-radius:6px;padding:8px 13px;font-size:12px;color:#27323c}

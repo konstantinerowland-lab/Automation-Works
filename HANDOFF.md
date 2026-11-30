@@ -1,5 +1,21 @@
 # AutomationWorks — project handoff
 
+## November 30, 2026 update: consultation model, departments, Astro
+
+This supersedes anything below that conflicts with it.
+
+- **Public pricing removed.** No prices, tiers, monthly/setup fees, annual-total toggle or "Pricing" nav anywhere. Every project is quoted individually after a free consultation, with a written proposal and no obligation. `npm run lint` fails if pricing reappears. `/pricing` and `/packages` redirect to `/consultation/`.
+- **Parent company + departments.** Homepage positions AutomationWorks as the parent company with three departments: Social Media Automation (`/social-media-automation/`), Website Automation & Revamps (`/website-automation/`), Business Workflow Automation & Client Portals (homepage + industry pages).
+- **New pages:** `/social-media-automation/`, `/website-automation/`, `/consultation/`. The eight industry pages keep their unique titles, descriptions, headlines and cards; their "Where to start" text no longer names packages.
+- **Consultation:** the modal dialog is retired. All CTAs link to `/consultation/`, a full-page React form that posts the same JSON keys to the unchanged `/api/consultations` handler. `?service=social-media|website|workflow|not-sure` pre-selects the service; `&industry=<slug>` pre-selects the industry. Service values stored in `package`/`service`: "Social Media Automation", "Website Automation & Revamps", "Workflow Automation & Portals", "Not sure yet". Budget options are the visitor's own range, in Canadian dollars.
+- **Stack:** Astro 7 static output (`dist/`) + React 19 + Tailwind CSS 4. `vercel.json` uses `framework: null`, `npm ci`, `npm run build`, output `dist`, so the root `api/` function keeps working. Fonts are self-hosted in `public/fonts/`.
+- **21st.dev components adapted:** header (Classic Header with Sheet Menu), department/feature cards (Feature Grid Spotlight Cards), process steps (Vertical How It Works Timeline), closing CTA (Gradient CTA Banner), department heroes (Hero with text and two buttons), consultation form layout (Centered Contact Form), before/after slider (Compare Slider), FAQ (Base UI accordion anatomy on native `<details>`), footer (Footer with Navigation Grid).
+- **Placeholders to replace:** before/after mock-ups and `[CLIENT / INDUSTRY]`, `[CLIENT QUOTE]` cards on `/website-automation/`; `[CLIENT QUOTE]` block on `/social-media-automation/`. Only publish real, approved work.
+- **Still not configured:** email alerts when a consultation request arrives, calendar booking, CRM sync, admin dashboard. Requests are stored privately in Blob only.
+
+---
+
+
 Updated November 25, 2026. This file records the website's current production implementation and the decisions behind it.
 
 ## Business and user goals
@@ -81,33 +97,9 @@ These use a shared three-stage demonstration framework. They are illustrative ha
 
 The previous fence, cleaning, detailing, salon, fitness and bookkeeping calculators were removed from the public interactive sections during the redesign. Some industry prose still describes estimate-related services that the business can scope; don't confuse that with a currently working pricing engine.
 
-## Current pricing — CAD
+## Pricing (retired November 30, 2026)
 
-All packages have a setup fee **and** monthly service. Monthly service begins at launch. Applicable taxes and third-party costs are extra. Prices are proposed selling prices, not actual active subscriptions or a payment checkout.
-
-| Package | Setup | Monthly | Setup + first 12 monthly payments |
-| --- | ---: | ---: | ---: |
-| Smart Form | $395 | $59 | $1,103 |
-| Quick Automation | $995 | $179 | $3,143 |
-| Business Workflow | $2,495 | $349 | $6,683 |
-| Website Refresh | $1,495 | $129 | $3,043 |
-| Website Relaunch | $3,495 | $199 | $5,883 |
-| Portal Starter | $2,495 | $249 | $5,483 |
-| Connected Portal | $5,995 | $499 | $11,983 |
-
-Initial scope and monthly allowances are defined in the actual package cards. Preserve those details when editing prices:
-
-- Smart Form: one form, up to 12 fields; monthly submission/delivery test, summary and up to 15 minutes of edits/fixes.
-- Quick Automation: one trigger, up to three actions, two supported tools, one straightforward rule; monthly run/connection review, summary and up to 30 minutes of work.
-- Business Workflow: one workflow up to five steps, one form up to 12 fields, up to two supported integrations and follow-up/approval logic; monthly tests/report and up to 90 minutes of work.
-- Website Refresh: refresh up to three existing pages, typography/spacing/layout cleanup, mobile fixes and existing inquiry-form improvements, with one consolidated revision. Keeps the existing platform, structure, branding and content. Monthly website/form checks, supported platform updates and up to 30 minutes of small edits/fixes.
-- Website Relaunch: full design/rebuild up to five standard pages with supplied branding/content and light editing; one inquiry form, basic SEO/redirect map/analytics setup, two revisions and launch handoff. Monthly site/form/platform checks, site-health/traffic summary and up to 60 minutes of edits/fixes. Ecommerce, branding, full copywriting and complex migrations are separate.
-- Portal Starter: branded established-platform template, client/admin roles, one supported data source, up to two viewing screens for status/files. One-way viewing; not a custom application. Monthly checks/summary and up to 60 minutes of changes.
-- Connected Portal: branded established-platform portal, up to three views, two supported integrations, one request/approval workflow; monthly integration checks/summary and up to two hours of changes.
-
-Contract positioning: month-to-month after launch, 30 days' cancellation notice, separately paid setup, no financed-build balance or early-cancellation penalty. Unused support time does not roll over. No unlimited work, 24/7 monitoring or emergency SLA. Third-party hosting, domains, licences, seats and usage charges are identified separately. Agreed business assets/data/accounts remain the customer's, with a standard handoff; complex migrations are separately scoped.
-
-Pricing category tabs and first-year total toggle work. This first-year total is a comparison, not an annual commitment. Keep calculations and all repeated price copy consistent across nine pages.
+Fixed public packages were removed. Projects are quoted individually after the free consultation. Do not reintroduce public prices without the founders' explicit decision.
 
 ## Free consultation and backend
 
@@ -189,4 +181,4 @@ No public business email, telephone number or office address has been finalized 
 
 ## A useful first prompt for Claude
 
-> Read CLAUDE.md and HANDOFF.md first. This repository is the deployed AutomationWorks website. Preserve the selected design, automatic non-video workflow demo, real private consultation backend, CAD setup-plus-monthly pricing, and static SEO. Inspect the current implementation before changing it. Tell me what you understand and then work on the specific change I request. Do not replace it with a generic template or invent social proof.
+> Read CLAUDE.md and HANDOFF.md first. This repository is the deployed AutomationWorks website. Preserve the selected design, automatic non-video workflow demos, real private consultation backend, the no-public-pricing consultation model, and static SEO. Inspect the current implementation before changing it. Tell me what you understand and then work on the specific change I request. Do not replace it with a generic template or invent social proof.

@@ -16,7 +16,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Fonts
 
-DM Sans, Manrope and Instrument Serif are loaded from Google Fonts. Their font licences and source information are available through the respective Google Fonts family pages. No font binaries are bundled in this repository.
+DM Sans and Manrope (Latin and Latin Extended subsets) are self-hosted in `public/fonts/`, downloaded from Google Fonts. Both are licensed under the SIL Open Font License 1.1: DM Sans (https://github.com/googlefonts/dm-fonts), Manrope (https://github.com/sharanda/manrope).
+
+## 21st.dev components
+
+Several React components in `src/components/` are adapted from components published on 21st.dev (authors credited in a comment at the top of each file), including Feature Grid Spotlight Cards by Mohammad Shehadeh (MIT, Hirael blocks).
+
+## Lucide icons
+
+`lucide-react` (ISC License, https://lucide.dev) supplies icons rendered at build time.
 
 ## Visual references
 
