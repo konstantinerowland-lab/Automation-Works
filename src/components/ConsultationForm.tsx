@@ -69,7 +69,11 @@ export default function ConsultationForm() {
   }, []);
 
   useEffect(() => {
-    if (status.kind === 'success') successRef.current?.focus();
+    if (status.kind !== 'success' || !successRef.current) return;
+    // The form is replaced by a shorter message, so bring it into view explicitly.
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    successRef.current.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    successRef.current.focus({ preventScroll: true });
   }, [status.kind]);
 
   function validate(data: FormData): Errors {
