@@ -1,0 +1,51 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ConsultationForm from '../components/ConsultationForm';
+import Icon from '../components/Icon';
+
+const title = 'Book a Free 20-Minute Consultation | AutomationWorks';
+const description =
+  'Request a free 20-minute consultation about social media, website or workflow automation. No payment details, no obligation. We confirm a call time by email and send a written quote.';
+
+const agenda = [
+  { icon: 'search' as const, title: 'Your current setup', body: 'Your website, channels and tools, and the steps that slow you down.' },
+  { icon: 'sparkles' as const, title: 'One useful starting point', body: 'A practical first improvement, and what it would take.' },
+  { icon: 'file' as const, title: 'A clear written quote', body: 'If it’s a fit, we send a proposal with scope, timing and cost. No obligation.' },
+];
+---
+<BaseLayout title={title} description={description} path="/consultation/" breadcrumb={[{ name: 'Home', path: '/' }, { name: 'Book a consultation', path: '/consultation/' }]}>
+  <section class="wrap py-12 sm:py-16 lg:py-20" aria-labelledby="hero-heading">
+    <div class="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+      <div class="lg:pt-4">
+        <span class="w-fit rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-brand">Free 20-minute consultation</span>
+        <h1 id="hero-heading" class="mt-6 text-[clamp(2.3rem,4.4vw,3.6rem)] font-semibold leading-[1.08] tracking-[-0.045em]">Tell us a little about your business.</h1>
+        <p class="mt-5 max-w-lg text-lg leading-relaxed text-muted">We’ll use these details to arrange a short call. You don’t need to know exactly what you need. Show us the problem and we’ll talk it through.</p>
+
+        <ul class="mt-8 grid gap-3 text-[15px]">
+          {['It’s free, and it takes 20 minutes.', 'No payment details. No obligation.', 'We confirm a call time with you by email.'].map((t) => (
+            <li class="flex items-center gap-3"><span class="grid size-6 place-items-center rounded-full bg-ok-soft text-ok"><Icon name="check" className="size-4" /></span>{t}</li>
+          ))}
+        </ul>
+
+        <div class="mt-10 rounded-2xl border border-line bg-mist-2 p-6">
+          <h2 class="font-sans text-base font-semibold tracking-normal">What we’ll cover</h2>
+          <ul class="mt-4 grid gap-4">
+            {agenda.map((a) => (
+              <li class="flex gap-3">
+                <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-white text-brand"><Icon name={a.icon} className="size-4" /></span>
+                <span><strong class="block text-[15px] text-ink">{a.title}</strong><span class="text-[15px] text-muted">{a.body}</span></span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <div class="min-w-0">
+        <ConsultationForm client:load />
+        <noscript>
+          <p class="mt-4 rounded-lg border border-line bg-white p-4 text-[15px] text-muted">This form needs JavaScript to send your request. Please enable JavaScript and reload the page.</p>
+        </noscript>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
