@@ -1,39 +1,33 @@
 ---
 /**
- * FAQ list adapted from the 21st.dev accessible accordion (keshon, Base UI).
- * Same anatomy (heading → trigger with label + chevron indicator → region), built
- * on native <details>/<summary> so it works without JavaScript and is still
- * searchable with find-in-page. Also emits FAQPage JSON-LD (no prices).
+ * FAQ list adapted from the 21st.dev accessible accordion (keshon, Base UI): heading →
+ * trigger with label + indicator → region, on native <details>/<summary> so it works
+ * without JavaScript and stays searchable. Emits FAQPage JSON-LD (no prices).
  */
-interface Props {
-  items: { q: string; a: string }[];
-  title?: string;
-  eyebrow?: string;
-  id?: string;
-}
-const { items, title = 'Before you ask.', eyebrow = 'Questions', id = 'faq' } = Astro.props;
+interface Props { items: { q: string; a: string }[]; title?: string; id?: string; tone?: 'ivory' | 'paper' }
+const { items, title = 'Questions, answered.', id = 'faq', tone = 'ivory' } = Astro.props;
 const schema = JSON.stringify({
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
   mainEntity: items.map((i) => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } })),
 });
 ---
-<section class="section wrap" id={id} aria-labelledby={`${id}-heading`}>
-  <div class="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-    <div>
-      <span class="eyebrow">{eyebrow}</span>
-      <h2 id={`${id}-heading`} class="section-title">{title}</h2>
-      <p class="section-lead">Still unsure? Ask us on a free 20-minute call.</p>
-      <a href="/consultation/" class="text-link mt-6 inline-block">Book a free consultation</a>
+<section class:list={['section', tone === 'paper' ? 'bg-paper' : 'bg-ivory-2']} id={id} aria-labelledby={`${id}-heading`}>
+  <div class="wrap grid gap-12 lg:grid-cols-12 lg:gap-16">
+    <div class="lg:col-span-5">
+      <p class="eyebrow text-orange-deep" data-reveal>FAQ</p>
+      <h2 id={`${id}-heading`} class="display-md mt-6" data-reveal>{title}</h2>
+      <p class="lead mt-6 max-w-sm text-muted" data-reveal>Anything else? Ask us on a free 20-minute call.</p>
+      <a href="/consultation/" class="button button-outline mt-8" data-reveal>Book a consultation <span class="arrow" aria-hidden="true">→</span></a>
     </div>
-    <div class="divide-y divide-line border-y border-line">
+    <div class="border-t-2 border-ink lg:col-span-7">
       {items.map((item) => (
-        <details class="faq-item group" name={`${id}-group`}>
-          <summary class="flex min-h-14 items-center justify-between gap-6 py-5 text-left">
-            <h3 class="font-sans text-[17px] font-semibold tracking-[-0.01em] text-inherit">{item.q}</h3>
-            <svg aria-hidden="true" viewBox="0 0 24 24" class="faq-chevron size-5 shrink-0 text-subtle transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+        <details class="faq-item group border-b border-line" name={`${id}-group`}>
+          <summary class="flex min-h-16 cursor-pointer items-center justify-between gap-6 py-6 text-left">
+            <h3 class="font-display text-[clamp(1.2rem,2vw,1.5rem)] font-semibold tracking-[-0.03em]">{item.q}</h3>
+            <span aria-hidden="true" class="faq-icon grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink text-xl leading-none transition-[transform,background-color] duration-300">+</span>
           </summary>
-          <p class="pb-6 pr-10 text-[15px] leading-relaxed text-muted">{item.a}</p>
+          <p class="max-w-2xl pb-7 pr-12 text-[17px] leading-relaxed text-muted">{item.a}</p>
         </details>
       ))}
     </div>

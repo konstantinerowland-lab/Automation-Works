@@ -1,0 +1,66 @@
+---
+/**
+ * Closing CTA adapted from 21st.dev "Entry Point CTA" (ham7a311): the whole banner is
+ * one link; orange blooms from where the pointer enters and the headline is printed
+ * twice so it inverts along the edge of the circle. Works as a plain link without JS.
+ */
+import Photo from './Photo.astro';
+import type { PhotoKey } from '../data/industries';
+
+interface Props { href?: string; eyebrow?: string; line1?: string; line2?: string; details?: string[] }
+const {
+  href = '/consultation/',
+  eyebrow = 'Free 20-minute consultation',
+  line1 = 'Let’s find the',
+  line2 = 'busywork.',
+  details = ['No charge', 'No payment details', 'Written proposal', 'No obligation'],
+} = Astro.props;
+const strip: { name: PhotoKey; alt: string }[] = [
+  { name: 'restaurant-flame', alt: '' }, { name: 'realestate-house', alt: '' }, { name: 'engineering-drawing', alt: '' },
+  { name: 'logistics-port', alt: '' }, { name: 'construction-site', alt: '' },
+];
+---
+<section class="bg-ink px-3 pb-3 pt-3 sm:px-5 sm:pb-5" aria-label="Book a consultation">
+  <div class="grid grid-cols-5 gap-2 sm:gap-3" aria-hidden="true">
+    {strip.map((s) => (
+      <div class="photo grain aspect-[3/4] rounded-[18px] sm:aspect-[4/3]"><Photo name={s.name} alt="" sizes="20vw" /></div>
+    ))}
+  </div>
+  <a href={href} class="epcta group relative mt-2 block overflow-hidden rounded-[28px] bg-ink-2 text-ivory no-underline sm:mt-3" data-epcta>
+    <span class="epcta__face block px-6 py-16 sm:px-12 sm:py-24">
+      <span class="flex items-center justify-between gap-6">
+        <span class="text-[13px] font-semibold uppercase tracking-[0.16em] text-orange">{eyebrow}</span>
+        <span aria-hidden="true" class="epcta__arrow grid size-14 shrink-0 place-items-center rounded-full border-2 border-current text-2xl transition-transform duration-500 group-hover:rotate-45 sm:size-20 sm:text-3xl">↗</span>
+      </span>
+      <span class="mt-10 block font-display text-[clamp(3rem,10vw,9.5rem)] font-semibold leading-[0.9] tracking-[-0.055em]">{line1}<br /><span class="serif-accent text-orange">{line2}</span></span>
+      <span class="mt-10 flex flex-wrap gap-x-8 gap-y-2 text-[16px]">{details.map((d) => <span>— {d}</span>)}</span>
+    </span>
+    <span class="epcta__fill absolute inset-0 block bg-orange px-6 py-16 text-ink sm:px-12 sm:py-24" aria-hidden="true">
+      <span class="flex items-center justify-between gap-6">
+        <span class="text-[13px] font-semibold uppercase tracking-[0.16em]">{eyebrow}</span>
+        <span class="grid size-14 shrink-0 place-items-center rounded-full border-2 border-current text-2xl sm:size-20 sm:text-3xl">↗</span>
+      </span>
+      <span class="mt-10 block font-display text-[clamp(3rem,10vw,9.5rem)] font-semibold leading-[0.9] tracking-[-0.055em]">{line1}<br /><span class="serif-accent">{line2}</span></span>
+      <span class="mt-10 flex flex-wrap gap-x-8 gap-y-2 text-[16px]">{details.map((d) => <span>— {d}</span>)}</span>
+    </span>
+  </a>
+</section>
+
+<style>
+  .epcta__fill { clip-path: circle(0% at var(--ex, 50%) var(--ey, 50%)); transition: clip-path .75s cubic-bezier(.22,1,.36,1); }
+  .epcta[data-on] .epcta__fill, .epcta:focus-visible .epcta__fill { clip-path: circle(150% at var(--ex, 50%) var(--ey, 50%)); }
+  @media (hover: none) { .epcta__fill { clip-path: circle(0% at 50% 50%); } }
+  @media (prefers-reduced-motion: reduce) { .epcta__fill { transition: none; } }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('[data-epcta]').forEach((el) => {
+    const at = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--ex', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+      el.style.setProperty('--ey', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+    };
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { at(e); el.dataset.on = ''; } });
+    el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { at(e); delete el.dataset.on; } });
+  });
+</script>

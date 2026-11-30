@@ -1,0 +1,39 @@
+---
+/**
+ * Responsive, optimised photography (Unsplash License, graded in-house).
+ * Astro generates AVIF/WebP at several widths from src/assets/photos at build time.
+ */
+import { Picture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import type { PhotoKey } from '../data/industries';
+
+interface Props {
+  name: PhotoKey;
+  alt: string;
+  sizes?: string;
+  class?: string;
+  imgClass?: string;
+  loading?: 'lazy' | 'eager';
+  priority?: boolean;
+  position?: string;
+}
+
+const photos = import.meta.glob<{ default: ImageMetadata }>('../assets/photos/*.jpg', { eager: true });
+const { name, alt, sizes = '(min-width: 1024px) 50vw, 100vw', class: cls, imgClass = '', loading = 'lazy', priority = false, position } = Astro.props;
+const src = photos[`../assets/photos/${name}.jpg`]?.default;
+if (!src) throw new Error(`Missing photo ${name}`);
+---
+<Picture
+  src={src}
+  alt={alt}
+  formats={['avif', 'webp']}
+  widths={[480, 800, 1200, 1600, 2000].filter((w) => w <= src.width)}
+  sizes={sizes}
+  loading={priority ? 'eager' : loading}
+  fetchpriority={priority ? 'high' : 'auto'}
+  decoding={priority ? 'sync' : 'async'}
+  quality={70}
+  pictureAttributes={{ class: ['block h-full w-full', cls].filter(Boolean).join(' ') }}
+  class={['h-full w-full object-cover', imgClass].filter(Boolean).join(' ')}
+  style={position ? `object-position:${position}` : undefined}
+/>

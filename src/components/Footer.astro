@@ -1,60 +1,59 @@
 ---
 /**
- * Adapted from 21st.dev "Footer with Navigation Grid" (shadcnui-blocks/footer-01):
- * multi-column link grid, divider, copyright line with logo. next/link → <a>.
+ * Footer adapted from 21st.dev "Footer with Navigation Grid" (shadcnui-blocks/footer-01):
+ * link grid + divider + copyright, restyled on ink with an oversized wordmark.
  */
-import { INDUSTRIES } from '../data/industries';
+import { PRIMARY_INDUSTRIES, LEGACY_INDUSTRIES } from '../data/industries';
+import { PILLARS } from '../data/pillars';
 
 const sections = [
+  { title: 'Services', links: PILLARS.map((p) => ({ title: `${p.name}`, href: p.href })) },
+  { title: 'Industries', links: PRIMARY_INDUSTRIES.map((i) => ({ title: i.name, href: `/${i.slug}/` })) },
   {
     title: 'Company',
     links: [
-      { title: 'Home', href: '/' },
-      { title: 'How we work', href: '/#how-we-work' },
+      { title: 'How we work', href: '/#process' },
+      { title: 'Examples', href: '/#examples' },
       { title: 'FAQ', href: '/#faq' },
       { title: 'Book a consultation', href: '/consultation/' },
     ],
   },
-  {
-    title: 'Departments',
-    links: [
-      { title: 'Social Media Automation', href: '/social-media-automation/' },
-      { title: 'Website Automation & Revamps', href: '/website-automation/' },
-      { title: 'Workflow Automation & Portals', href: '/#departments' },
-    ],
-  },
-  {
-    title: 'Industries',
-    links: INDUSTRIES.map((i) => ({ title: i.name, href: `/${i.slug}/` })),
-  },
 ];
 const year = new Date().getFullYear();
 ---
-<footer class="border-t border-line bg-paper">
-  <div class="wrap py-14 lg:py-16">
-    <div class="grid gap-10 md:grid-cols-[1.2fr_repeat(3,minmax(0,1fr))]">
+<footer class="on-ink relative overflow-hidden">
+  <div class="wrap pb-10 pt-20 lg:pt-24">
+    <div class="grid gap-12 lg:grid-cols-[1.3fr_repeat(3,minmax(0,1fr))]">
       <div>
-        <a href="/" class="flex items-center gap-2.5 font-display text-xl font-semibold tracking-[-0.04em] text-ink no-underline">
-          <svg viewBox="0 0 36 32" aria-hidden="true" class="h-6 w-7 fill-brand"><path d="M1 29 13 3h7L8 29z" /><path d="m13 18 5 11h7L36 3h-8l-7 17-4-9z" /></svg>
-          AutomationWorks
-        </a>
-        <p class="mt-4 max-w-xs text-[15px] leading-relaxed text-muted">Better systems. Better working days. Every project is quoted individually after a free consultation.</p>
-        <a href="/consultation/" class="button mt-6">Book a free consultation</a>
+        <p class="max-w-sm font-display text-3xl font-semibold leading-tight tracking-[-0.04em]">Marketing. Websites. <span class="serif-accent text-orange">Operations.</span></p>
+        <p class="muted mt-4 max-w-sm text-[15px] leading-relaxed">Every project starts with a free consultation and a written proposal, quoted for your business.</p>
+        <a href="/consultation/" class="button mt-7">Book a consultation <span class="arrow" aria-hidden="true">→</span></a>
       </div>
       {sections.map((section) => (
         <div>
-          <h2 class="font-sans text-sm font-semibold tracking-normal text-ink">{section.title}</h2>
-          <ul class="mt-4 space-y-2.5">
+          <h2 class="font-sans text-[13px] font-semibold uppercase tracking-[0.16em] text-fog">{section.title}</h2>
+          <ul class="mt-5 space-y-3">
             {section.links.map((link) => (
-              <li><a href={link.href} class="text-[15px] text-muted no-underline hover:text-ink hover:underline">{link.title}</a></li>
+              <li><a href={link.href} class="text-[16px] text-ivory/85 no-underline transition-colors hover:text-orange">{link.title}</a></li>
             ))}
           </ul>
         </div>
       ))}
     </div>
-    <div class="mt-12 flex flex-col gap-2 border-t border-line pt-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
-      <span>© {year} AutomationWorks</span>
+
+    <div class="mt-14 border-t border-white/10 pt-6 text-sm text-fog">
+      <p>Also serving: {LEGACY_INDUSTRIES.map((i, n) => (<><a href={`/${i.slug}/`} class="text-fog no-underline hover:text-orange">{i.name}</a>{n < LEGACY_INDUSTRIES.length - 1 ? ' · ' : ''}</>))}</p>
+    </div>
+
+    <div aria-hidden="true" class="footer-wordmark pointer-events-none mt-12 select-none whitespace-nowrap font-display text-[clamp(2.6rem,11.2vw,11.4rem)] font-bold leading-[0.8] tracking-[-0.06em] text-white/[0.06]"></div>
+
+    <div class="mt-6 flex flex-col gap-2 text-sm text-fog sm:flex-row sm:items-center sm:justify-between">
+      <span>© {year} AutomationWorks. Photography via Unsplash.</span>
       <span>Free consultation. Individual quotes. No obligation.</span>
     </div>
   </div>
 </footer>
+
+<style>
+  .footer-wordmark::before { content: "AutomationWorks"; }
+</style>

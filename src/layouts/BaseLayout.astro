@@ -1,7 +1,6 @@
 ---
 import '../styles/fonts.css';
 import '../styles/global.css';
-import '../styles/demo.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { SITE_URL, SITE_NAME, OG_IMAGE } from '../data/site';
@@ -14,12 +13,12 @@ interface Props {
   /** Extra JSON-LD nodes merged into the page @graph. Never include price fields. */
   schema?: Record<string, unknown>[];
   breadcrumb?: { name: string; path: string }[];
-  /** Show the brief AW brand reveal on first visit (homepage only). */
-  intro?: boolean;
   noindex?: boolean;
+  /** Header sits over a dark hero. */
+  darkHero?: boolean;
 }
 
-const { title, description, path, schema = [], breadcrumb, intro = false, noindex = false } = Astro.props;
+const { title, description, path, schema = [], breadcrumb, noindex = false, darkHero = true } = Astro.props;
 const url = `${SITE_URL}${path}`;
 
 const graph: Record<string, unknown>[] = [
@@ -44,7 +43,7 @@ const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': grap
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#fbfaf8" />
+    <meta name="theme-color" content="#111214" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={url} />
@@ -58,31 +57,35 @@ const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': grap
     <meta property="og:image" content={OG_IMAGE} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="AutomationWorks: websites, workflows and client portals" />
+    <meta property="og:image:alt" content="AutomationWorks: marketing, websites and operations automation" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={OG_IMAGE} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/bricolage-grotesque-normal-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <script is:inline>document.documentElement.classList.add('js')</script>
     <script type="application/ld+json" set:html={jsonLd} />
-    {intro && (
-      <script is:inline>try{if(!sessionStorage.getItem("aw-intro-seen")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("aw-intro-first");sessionStorage.setItem("aw-intro-seen","1")}}catch(e){}</script>
-    )}
   </head>
   <body>
-    {intro && (
-      <div class="aw-intro" aria-hidden="true">
-        <div><img src="/logo.svg" alt="" width="58" height="58" /><span>AutomationWorks<span class="aw-intro-dot">.</span></span></div>
-        <p>Make work flow.</p>
-      </div>
-    )}
     <a href="#main-content" class="skip-link">Skip to content</a>
-    <Header currentPath={path} />
+    <Header currentPath={path} dark={darkHero} />
     <main id="main-content">
       <slot />
     </main>
     <Footer />
+    <script is:inline>
+      (function () {
+        // Scroll reveals: progressive enhancement. Content is visible if this never runs.
+        var els = document.querySelectorAll('[data-reveal]');
+        var show = function (el) { el.classList.add('is-in'); };
+        if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) { els.forEach(show); return; }
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } });
+        }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+        els.forEach(function (el) { io.observe(el); });
+      })();
+    </script>
   </body>
 </html>
