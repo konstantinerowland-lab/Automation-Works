@@ -15,6 +15,13 @@ This supersedes anything below that conflicts with it.
 
 ---
 
+## Lead generation additions (November 30, 2026)
+
+- **`/free-audit/`**: low-commitment offer (website, social media and inquiry-process audit). Uses the same `/api/consultations/` backend with `package` = "Free website & automation audit"; audit answers are folded into `challenge`, so it's saved and emailed like any lead. An orange "Not ready for a call?" band links to it from the homepage, pillar pages and industry pages, plus the footer.
+- **`/thank-you/`** (noindex): both forms redirect here after a successful submit, so each lead is a countable page view in analytics (and usable as an ads conversion later).
+- **Vercel Web Analytics**: script loads only on `*.automationworks.ca` (not previews/local). It must be enabled once in Vercel → Project → Analytics.
+- **Google Business Profile kit**: `marketing/google-business-profile.md` (copy, services, posts, review request) plus `marketing/gbp-logo.png` and `marketing/gbp-cover.png`.
+
 ## Lead emails (November 30, 2026)
 
 Each consultation request is saved to private Blob storage first, then emailed to `sales@automationworks.ca` via Resend (`lib/lead-email.js`, called from `api/consultations.js`). Reply-To is the lead's email. If the email fails or times out (8 s), the visitor still sees success and the lead is still saved; the error is logged in Vercel runtime logs. Env vars: `RESEND_API_KEY` (required), optional `LEAD_NOTIFY_TO`, `LEAD_NOTIFY_FROM`. The sending domain `automationworks.ca` must be verified in Resend (DKIM/SPF records on Vercel DNS; Google Workspace MX/SPF on the root are untouched). `npm test` covers the email step.

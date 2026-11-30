@@ -10,7 +10,8 @@
  * Vercel Blob and returns { ok, reference }.
  */
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { Clock, CreditCard, Mail, ShieldCheck, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
+import { Clock, CreditCard, Mail, ShieldCheck, AlertCircle, ArrowRight } from 'lucide-react';
+import { inputClass, Label, FieldError, INDUSTRY_OPTIONS } from './form-ui';
 
 export const SERVICE_OPTIONS = [
   { value: 'Social media & marketing automation', param: 'marketing', aliases: ['social-media'] },
@@ -18,43 +19,16 @@ export const SERVICE_OPTIONS = [
   { value: 'Operations & workflow automation', param: 'operations', aliases: ['workflow'] },
   { value: 'Not sure yet', param: 'not-sure', aliases: [] },
 ];
-const INDUSTRY_OPTIONS = [
-  ['restaurants', 'Restaurant or takeout'], ['real-estate', 'Real estate'], ['engineering', 'Engineering'],
-  ['logistics', 'Shipping & logistics'], ['construction', 'Construction or contracting'],
-  ['home-services', 'Home services'], ['property-management', 'Property management'], ['accounting', 'Accounting'],
-  ['salons', 'Salon or beauty'], ['fitness', 'Fitness studio'], ['auto-detailing', 'Auto detailing'], ['other', 'Another industry'],
-] as const;
 const BUDGET_OPTIONS = ['Not sure yet', 'Under $2,500', '$2,500–$5,000', '$5,000–$10,000', '$10,000–$25,000', '$25,000+'];
 
 type Field = 'name' | 'email' | 'business' | 'industry' | 'package' | 'challenge' | 'consent';
 type Errors = Partial<Record<Field, string>>;
-type Status = { kind: 'idle' } | { kind: 'sending' } | { kind: 'success'; reference: string; name: string } | { kind: 'error'; message: string };
+type Status = { kind: 'idle' } | { kind: 'sending' } | { kind: 'error'; message: string };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const inputClass =
-  'block w-full rounded-xl border-2 border-line bg-white px-4 py-3 text-[16px] text-ink placeholder:text-[#7b7468] focus-visible:border-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange/30 aria-[invalid=true]:border-danger';
-
-function Label({ htmlFor, children, optional }: { htmlFor: string; children: string; optional?: boolean }) {
-  return (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-semibold text-ink">
-      {children} {optional && <span className="font-normal text-subtle">(optional)</span>}
-    </label>
-  );
-}
-
-function FieldError({ id, message }: { id: string; message?: string }) {
-  if (!message) return null;
-  return (
-    <p id={id} className="mt-1.5 flex items-center gap-1.5 text-sm text-danger">
-      <AlertCircle aria-hidden="true" className="size-4 shrink-0" />{message}
-    </p>
-  );
-}
-
 export default function ConsultationForm() {
   const formRef = useRef<HTMLFormElement>(null);
-  const successRef = useRef<HTMLDivElement>(null);
   const [service, setService] = useState('');
   const [industry, setIndustry] = useState('');
   const [errors, setErrors] = useState<Errors>({});
@@ -70,13 +44,6 @@ export default function ConsultationForm() {
     if (i) setIndustry(i[1]);
   }, []);
 
-  useEffect(() => {
-    if (status.kind !== 'success' || !successRef.current) return;
-    // The form is replaced by a shorter message, so bring it into view explicitly.
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    successRef.current.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
-    successRef.current.focus({ preventScroll: true });
-  }, [status.kind]);
 
   function validate(data: FormData): Errors {
     const e: Errors = {};
@@ -117,31 +84,13 @@ export default function ConsultationForm() {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'We couldn’t save your request. Please try again.');
-      setStatus({ kind: 'success', reference: result.reference, name: String(payload.name).split(' ')[0] });
-      form.reset();
-      setService('');
-      setIndustry('');
+      // A real thank-you page lets analytics (and ads, later) count each lead as a page view.
+      const qs = new URLSearchParams({ ref: String(result.reference || ''), name: String(payload.name).split(' ')[0], type: 'consultation' });
+      window.location.assign(`/thank-you/?${qs}`);
     } catch (error) {
       setStatus({ kind: 'error', message: error instanceof Error ? error.message : 'Unable to send. Please try again.' });
     }
   };
-
-  if (status.kind === 'success') {
-    return (
-      <div ref={successRef} tabIndex={-1} role="status" className="rounded-[28px] bg-paper p-6 text-center shadow-2xl shadow-black/10 outline-none sm:p-12">
-        <span className="mx-auto grid size-14 place-items-center rounded-full bg-ok-soft text-ok"><CheckCircle2 aria-hidden="true" className="size-7" /></span>
-        <h2 className="mt-5 text-2xl font-semibold">Thanks{status.name ? `, ${status.name}` : ''}. Your request is in.</h2>
-        <p className="mx-auto mt-3 max-w-md text-[16px] leading-relaxed text-muted">
-          We’ll email you to confirm a time for your free 20-minute call. Your time isn’t booked until we confirm it.
-        </p>
-        {status.reference && <p className="mt-5 text-sm text-subtle">Reference: <strong className="font-mono text-ink">{status.reference}</strong></p>}
-        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <a href="/" className="button button-outline">Back to the homepage</a>
-          <button type="button" className="button" onClick={() => setStatus({ kind: 'idle' })}>Send another request</button>
-        </div>
-      </div>
-    );
-  }
 
   const describedBy = (f: Field, hint?: string) => [errors[f] ? `${f}-error` : '', hint ?? ''].filter(Boolean).join(' ') || undefined;
   const sending = status.kind === 'sending';

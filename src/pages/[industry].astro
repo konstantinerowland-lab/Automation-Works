@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Photo from '../components/Photo.astro';
 import Faq from '../components/Faq.astro';
 import ClosingCta from '../components/ClosingCta.astro';
+import AuditBand from '../components/AuditBand.astro';
 import { INDUSTRIES, PRIMARY_INDUSTRIES, type Industry } from '../data/industries';
 import { PILLARS } from '../data/pillars';
 import { PRICING_ANSWER } from '../data/faq';
@@ -116,6 +117,7 @@ const schema = [{
     </ul>
   </section>
 
+  <AuditBand />
   <Faq items={faq} title="Common questions." />
   <ClosingCta href={cta} line1="Let’s look at" line2="your workflow." />
 </BaseLayout>

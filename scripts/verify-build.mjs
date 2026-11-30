@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 const pages = [
   '', 'social-media-automation/', 'website-automation/', 'operations-automation/', 'consultation/',
   'construction/', 'real-estate/', 'home-services/', 'auto-detailing/',
-  'salons/', 'fitness/', 'accounting/', 'property-management/', 'restaurants/', 'engineering/', 'logistics/',
+  'salons/', 'fitness/', 'accounting/', 'property-management/', 'restaurants/', 'engineering/', 'logistics/', 'free-audit/',
 ];
 const required = ['api/consultations.js', 'lib/consultation-handler.js', 'dist/sitemap.xml', 'dist/robots.txt', 'dist/logo.svg'];
 

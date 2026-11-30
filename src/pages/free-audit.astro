@@ -1,0 +1,46 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AuditForm from '../components/AuditForm';
+import Photo from '../components/Photo.astro';
+import Faq from '../components/Faq.astro';
+
+const title = 'Free Website, Social Media & Automation Audit | AutomationWorks';
+const description =
+  'Get a free audit of your website, social media and how you handle inquiries. We send a short, prioritised list of practical fixes. No call required, no payment details, no obligation.';
+const checks = [
+  ['Your website', 'Speed, mobile layout, search basics, and how easy it is to get in touch or ask for a quote.'],
+  ['Your social media', 'Which channels you use, how consistently you post, and whether messages turn into inquiries.'],
+  ['Your inquiry process', 'What happens after someone gets in touch: how fast they hear back and where leads slip through.'],
+];
+const faq = [
+  { q: 'Is the audit really free?', a: 'Yes. No payment details and no obligation. If you’d like help with the fixes afterwards, we’ll quote that separately, and you can say no.' },
+  { q: 'What do I get?', a: 'A short email with a prioritised list of practical fixes for your website, social media and inquiry process. If you’d like, we can walk you through it on a free 20-minute call.' },
+  { q: 'Do I need to give you any logins?', a: 'No. We only look at what’s publicly visible: your website, your public social media pages and how your contact forms behave.' },
+];
+---
+<BaseLayout title={title} description={description} path="/free-audit/" breadcrumb={[{ name: 'Home', path: '/' }, { name: 'Free audit', path: '/free-audit/' }]}>
+  <section class="on-ink relative isolate overflow-hidden" aria-labelledby="hero-heading">
+    <div aria-hidden="true" class="pointer-events-none absolute -left-32 top-32 -z-10 size-[34rem] rounded-full bg-orange/12 blur-[120px]"></div>
+    <div class="wrap grid gap-12 pb-20 pt-12 sm:pt-16 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:pb-28 lg:pt-20">
+      <div class="hero-lift">
+        <p class="eyebrow text-orange">Free audit · no call required</p>
+        <h1 id="hero-heading" class="display-lg mt-6">Where is your business <span class="serif-accent text-orange">losing leads?</span></h1>
+        <p class="lead mt-6 max-w-lg text-ivory/80">We’ll review your website, social media and how you handle inquiries, then email you a short, prioritised list of fixes. Free, and no obligation.</p>
+        <ol class="mt-10 grid gap-5 border-t border-white/10 pt-8">
+          {checks.map(([t, b], i) => (
+            <li class="flex gap-4"><span class="serif-accent text-3xl leading-none text-orange">0{i + 1}</span><span><strong class="block font-display text-[19px] tracking-[-0.02em]">{t}</strong><span class="text-[15px] text-fog">{b}</span></span></li>
+          ))}
+        </ol>
+        <div class="photo grain mt-10 hidden aspect-[16/10] rounded-[24px] lg:block">
+          <Photo name="websites-laptop" alt="A laptop on a desk showing a website analytics dashboard" sizes="36vw" />
+        </div>
+      </div>
+      <div class="min-w-0">
+        <AuditForm client:load />
+        <noscript><p class="mt-4 rounded-xl bg-paper p-4 text-[15px] text-muted">This form needs JavaScript to send your request. Please enable JavaScript and reload the page.</p></noscript>
+        <p class="mt-6 text-center text-sm text-fog">Prefer to talk it through? <a href="/consultation/" class="text-link text-ivory">Book a free consultation</a></p>
+      </div>
+    </div>
+  </section>
+  <Faq items={faq} title="About the free audit." />
+</BaseLayout>

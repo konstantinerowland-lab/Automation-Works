@@ -1,0 +1,44 @@
+---
+/**
+ * Shown after a successful consultation or audit request. Being a real page means
+ * analytics can count each lead as a page view (and ad platforms can use it as a
+ * conversion later). Not indexed. The reference comes from the query string and is
+ * inserted with textContent only.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout title="Thank you | AutomationWorks" description="Your request is in. We’ll email you to confirm next steps." path="/thank-you/" noindex>
+  <section class="on-ink relative isolate overflow-hidden" aria-labelledby="ty-heading">
+    <div aria-hidden="true" class="pointer-events-none absolute -right-32 top-10 -z-10 size-[34rem] rounded-full bg-orange/15 blur-[120px]"></div>
+    <div class="wrap py-24 sm:py-32">
+      <div class="hero-lift mx-auto max-w-2xl text-center" role="status">
+        <span class="mx-auto grid size-16 place-items-center rounded-full bg-orange text-3xl font-bold text-ink" aria-hidden="true">✓</span>
+        <h1 id="ty-heading" class="display-lg mt-8"><span data-greeting>Thank you.</span><br /><span class="serif-accent text-orange">Your request is in.</span></h1>
+        <p class="lead mx-auto mt-6 max-w-lg text-ivory/80" data-next>
+          We’ll email you to confirm a time for your free 20-minute call. Your time isn’t booked until we confirm it.
+        </p>
+        <p class="mt-6 text-sm text-fog" data-ref-wrap hidden>Reference: <strong class="font-mono text-ivory" data-ref></strong></p>
+        <div class="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
+          <a href="/" class="button button-ghost">Back to the homepage</a>
+          <a href="/#examples" class="button">See what we could build <span class="arrow" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  const raw = q.get('ref') || '';
+  const ref = /^AW-[A-Z0-9]{8}$/.test(raw) ? raw : '';
+  const name = (q.get('name') || '').replace(/[^\p{L}\p{M}' -]/gu, '').slice(0, 40).trim();
+  if (ref) {
+    document.querySelector('[data-ref]')!.textContent = ref;
+    document.querySelector<HTMLElement>('[data-ref-wrap]')!.hidden = false;
+  }
+  if (name) document.querySelector('[data-greeting]')!.textContent = `Thanks, ${name}.`;
+  if (q.get('type') === 'audit') {
+    document.querySelector('[data-next]')!.textContent =
+      'We’ll review your website, social media and inquiry process, then email you a short list of practical fixes. No charge, no obligation.';
+  }
+</script>

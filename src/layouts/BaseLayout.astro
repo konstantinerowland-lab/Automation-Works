@@ -66,6 +66,13 @@ const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': grap
     <link rel="preload" href="/fonts/bricolage-grotesque-normal-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <script is:inline>document.documentElement.classList.add('js')</script>
+    <script is:inline>
+      // Vercel Web Analytics (privacy-friendly, no cookies). Only on the real domain so previews and tests don't count.
+      if (/(^|\.)automationworks\.ca$/.test(location.hostname)) {
+        window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+        var s = document.createElement('script'); s.defer = true; s.src = '/_vercel/insights/script.js'; document.head.appendChild(s);
+      }
+    </script>
     <script type="application/ld+json" set:html={jsonLd} />
   </head>
   <body>

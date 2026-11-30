@@ -8,6 +8,7 @@ import Process from '../components/home/Process.astro';
 import Commitments from '../components/home/Commitments.astro';
 import Faq from '../components/Faq.astro';
 import ClosingCta from '../components/ClosingCta.astro';
+import AuditBand from '../components/AuditBand.astro';
 import { HOME_FAQ } from '../data/faq';
 import { PILLARS } from '../data/pillars';
 import { PRIMARY_INDUSTRIES } from '../data/industries';
@@ -36,6 +37,7 @@ const schema = [
   <Examples />
   <Process />
   <Commitments />
+  <AuditBand />
   <Faq items={HOME_FAQ} />
   <ClosingCta />
 </BaseLayout>

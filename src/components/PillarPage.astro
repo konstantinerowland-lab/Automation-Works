@@ -4,6 +4,7 @@ import Photo from './Photo.astro';
 import Icon from './Icon';
 import Faq from './Faq.astro';
 import ClosingCta from './ClosingCta.astro';
+import AuditBand from './AuditBand.astro';
 import { PILLARS, type Pillar } from '../data/pillars';
 import { PRIMARY_INDUSTRIES } from '../data/industries';
 import { SITE_URL } from '../data/site';
@@ -109,6 +110,7 @@ const steps = [
     </div>
   </section>
 
+  <AuditBand />
   <Faq items={p.faq} title={`${p.name} questions.`} />
   <ClosingCta href={cta} line1="Let’s talk about" line2={p.name.toLowerCase() + '.'} />
 </BaseLayout>
