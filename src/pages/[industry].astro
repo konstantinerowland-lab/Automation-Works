@@ -1,0 +1,97 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import WorkflowDemo from '../components/WorkflowDemo.astro';
+import IndustriesGrid from '../components/IndustriesGrid.astro';
+import ProcessSteps from '../components/ProcessSteps';
+import CtaBanner from '../components/CtaBanner';
+import Faq from '../components/Faq.astro';
+import Icon from '../components/Icon';
+import { INDUSTRIES, type Industry } from '../data/industries';
+import { PRICING_ANSWER } from '../data/faq';
+import { SITE_URL } from '../data/site';
+
+export function getStaticPaths() {
+  return INDUSTRIES.map((industry) => ({ params: { industry: industry.slug }, props: { industry } }));
+}
+
+const { industry } = Astro.props as { industry: Industry };
+const path = `/${industry.slug}/`;
+
+const steps = [
+  { icon: 'messages' as const, title: 'Free consultation', body: 'A 20-minute call about how inquiries and jobs move through your business today.' },
+  { icon: 'clipboard' as const, title: 'Custom proposal & quote', body: 'A written proposal with scope, timing and cost. Only the work that will actually help.' },
+  { icon: 'wrench' as const, title: 'Build, test, maintain', body: 'We build it with your team, test it with real scenarios, and keep it working.' },
+];
+
+const faq = [
+  { q: 'How much does this cost?', a: PRICING_ANSWER },
+  { q: 'Do I have to replace the tools I use now?', a: 'Usually not. We start with the software you already use and only suggest a change when it clearly helps. Any third-party costs are listed separately in your proposal.' },
+  { q: 'Is the example above a real system?', a: 'It’s a working demonstration with sample data. Your real workflow, approval steps and permissions are agreed with you during setup. Nothing in the example is sent anywhere.' },
+];
+
+const schema = [
+  {
+    '@type': 'Service',
+    name: industry.title.replace(' | AutomationWorks', ''),
+    serviceType: 'Website design and business automation',
+    description: industry.description,
+    url: `${SITE_URL}${path}`,
+    provider: { '@id': `${SITE_URL}/#organization` },
+    areaServed: 'CA',
+  },
+];
+---
+<BaseLayout title={industry.title} description={industry.description} path={path} schema={schema} breadcrumb={[{ name: 'Home', path: '/' }, { name: industry.name, path }]}>
+  <section class="wrap" aria-labelledby="hero-heading">
+    <nav class="pt-8 text-sm text-subtle" aria-label="Breadcrumb">
+      <a href="/" class="hover:text-ink">Home</a><span aria-hidden="true" class="mx-2">/</span><a href="/#industries" class="hover:text-ink">Industries</a><span aria-hidden="true" class="mx-2">/</span><span aria-current="page">{industry.name}</span>
+    </nav>
+    <div class="grid items-center gap-12 pb-16 pt-10 sm:pb-20 lg:grid-cols-[0.9fr_1.1fr] lg:pt-14">
+      <div class="fade-up">
+        <span class="eyebrow">{industry.name}</span>
+        <h1 id="hero-heading" class="mt-4 text-[clamp(2.4rem,4.6vw,3.9rem)] font-semibold leading-[1.08] tracking-[-0.045em]">
+          {industry.h1[0]}<br />{industry.h1[1]}
+        </h1>
+        <p class="mt-6 max-w-xl text-lg leading-relaxed text-muted">{industry.lead}</p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+          <a href={`/consultation/?service=workflow&industry=${industry.slug}`} class="button button-lg">
+            Book a free consultation
+            <Icon name="arrow-right" className="size-4" />
+          </a>
+          <a href="#systems" class="text-link px-1 py-2 text-base">See what we build</a>
+        </div>
+        <p class="mt-5 text-sm text-subtle">A free 20-minute call. No charge. No obligation.</p>
+      </div>
+      <div class="min-w-0">
+        <WorkflowDemo showScenarios={false} />
+      </div>
+    </div>
+  </section>
+
+  <section class="section wrap pt-4" id="systems" aria-labelledby="industry-heading">
+    <span class="eyebrow">Built around your day</span>
+    <h2 id="industry-heading" class="section-title">{industry.heading}</h2>
+    <div class="mt-12 grid gap-6 md:grid-cols-3">
+      {industry.cards.map((card) => (
+        <article class="card p-6 sm:p-7">
+          <h3 class="text-xl font-semibold leading-snug">{card.title}</h3>
+          <p class="mt-3 text-[15px] leading-relaxed text-muted">{card.body}</p>
+        </article>
+      ))}
+    </div>
+    <div class="mt-10 rounded-2xl border border-line bg-mist-2 p-6 sm:p-8 lg:flex lg:items-center lg:justify-between lg:gap-10">
+      <p class="max-w-3xl text-[17px] leading-relaxed text-ink"><strong>Where to start.</strong> {industry.start}</p>
+      <a href={`/consultation/?service=workflow&industry=${industry.slug}`} class="button mt-6 shrink-0 lg:mt-0">Get a custom quote</a>
+    </div>
+  </section>
+
+  <section class="section wrap pt-0" aria-labelledby="how-heading">
+    <span class="eyebrow">How we work</span>
+    <h2 id="how-heading" class="section-title">Consultation. Proposal. Build.</h2>
+    <ProcessSteps steps={steps} />
+  </section>
+
+  <IndustriesGrid exclude={industry.slug} title="Other industries we work with." />
+  <Faq items={faq} title="Common questions." />
+  <CtaBanner title="Let’s look at how your business runs." body="Tell us how inquiries and jobs come in today. We’ll suggest one practical starting point and send a written quote." href={`/consultation/?service=workflow&industry=${industry.slug}`} />
+</BaseLayout>
