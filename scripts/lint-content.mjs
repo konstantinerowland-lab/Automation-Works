@@ -12,7 +12,7 @@ const PATTERNS = [
   [/setup fee|one-time setup/i, 'setup fee'],
   [/#packages|data-package/, 'link to removed pricing section'],
   [/first 12 months/i, 'annual total toggle'],
-  [/\b(Smart Form|Quick Automation|Business Workflow|Website Refresh|Website Relaunch|Portal Starter|Connected Portal)\b/, 'old tier name'],
+  [/\b(Smart Form|Quick Automation|Business Workflow(?! Automation)|Website Refresh|Website Relaunch|Portal Starter|Connected Portal)\b/, 'old tier name'],
   [/"(price|priceRange|priceCurrency|offers|lowPrice|highPrice)"\s*:/, 'price field in structured data'],
   [/\bPricing\b/, '"Pricing" label'],
 ];

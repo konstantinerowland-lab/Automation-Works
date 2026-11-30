@@ -9,16 +9,6 @@ export const NAV_LINKS = [
   { label: 'Industries', href: '/#industries' },
 ] as const;
 
-/** Values sent as `package` to /api/consultations. Keep in sync with the form. */
-export const SERVICES = [
-  { value: 'Social Media Automation', param: 'social-media' },
-  { value: 'Website Automation & Revamps', param: 'website' },
-  { value: 'Workflow Automation & Portals', param: 'workflow' },
-  { value: 'Not sure yet', param: 'not-sure' },
-] as const;
-
-export type ServiceParam = (typeof SERVICES)[number]['param'];
-
 export const DEPARTMENTS = [
   {
     key: 'social-media',
