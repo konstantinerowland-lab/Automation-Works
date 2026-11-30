@@ -11,9 +11,13 @@ This supersedes anything below that conflicts with it.
 - **Stack:** Astro 7 static output (`dist/`) + React 19 + Tailwind CSS 4. `vercel.json` uses `framework: null`, `npm ci`, `npm run build`, output `dist`, so the root `api/` function keeps working. Fonts are self-hosted in `public/fonts/`.
 - **21st.dev components adapted:** header (Classic Header with Sheet Menu), department/feature cards (Feature Grid Spotlight Cards), process steps (Vertical How It Works Timeline), closing CTA (Gradient CTA Banner), department heroes (Hero with text and two buttons), consultation form layout (Centered Contact Form), before/after slider (Compare Slider), FAQ (Base UI accordion anatomy on native `<details>`), footer (Footer with Navigation Grid).
 - **Placeholders to replace:** before/after mock-ups and `[CLIENT / INDUSTRY]`, `[CLIENT QUOTE]` cards on `/website-automation/`; `[CLIENT QUOTE]` block on `/social-media-automation/`. Only publish real, approved work.
-- **Still not configured:** email alerts when a consultation request arrives, calendar booking, CRM sync, admin dashboard. Requests are stored privately in Blob only.
+- **Still not configured:** calendar booking, CRM sync, admin dashboard. (Lead emails: see "Lead emails" above.)
 
 ---
+
+## Lead emails (November 30, 2026)
+
+Each consultation request is saved to private Blob storage first, then emailed to `sales@automationworks.ca` via Resend (`lib/lead-email.js`, called from `api/consultations.js`). Reply-To is the lead's email. If the email fails or times out (8 s), the visitor still sees success and the lead is still saved; the error is logged in Vercel runtime logs. Env vars: `RESEND_API_KEY` (required), optional `LEAD_NOTIFY_TO`, `LEAD_NOTIFY_FROM`. The sending domain `automationworks.ca` must be verified in Resend (DKIM/SPF records on Vercel DNS; Google Workspace MX/SPF on the root are untouched). `npm test` covers the email step.
 
 ## November 30, 2026 (later): visual redesign
 
