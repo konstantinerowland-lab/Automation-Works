@@ -1,14 +1,14 @@
 ---
 import PillarPage from '../components/PillarPage.astro';
 import { pillarByKey } from '../data/pillars';
-const days = [['Mon', 'Menu feature'], ['Wed', 'Behind the line'], ['Fri', 'Weekend special'], ['Sun', 'Customer review']];
+const days = [['Mon', 'Menu feature', 'Instagram · Facebook'], ['Wed', 'Behind the scenes', 'TikTok · YouTube'], ['Fri', 'Weekend special', 'All channels'], ['Sun', 'Customer review', 'Google · LinkedIn']];
 ---
 <PillarPage pillar={pillarByKey('marketing')}>
   <div slot="hero-overlay" class="hero-chip absolute -bottom-6 left-4 w-[min(320px,86%)] rounded-[22px] bg-ivory p-5 text-ink shadow-2xl shadow-black/40 sm:-left-8" style="animation-delay:.5s" aria-label="Concept example: a weekly content calendar" role="img">
     <div class="flex items-center justify-between"><span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-orange-deep">Content calendar</span><span class="text-[11px] text-subtle">Concept</span></div>
     <ul class="mt-3 space-y-2">
-      {days.map(([d, t], i) => (
-        <li class="flex items-center gap-3 rounded-xl bg-ink/[0.04] px-3 py-2 text-[14px]"><span class="w-9 font-semibold">{d}</span><span class="flex-1">{t}</span><span class={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${i < 2 ? 'bg-ok-soft text-ok' : 'bg-ink text-ivory'}`}>{i < 2 ? 'Posted' : 'Approved'}</span></li>
+      {days.map(([d, t, ch], i) => (
+        <li class="flex items-center gap-3 rounded-xl bg-ink/[0.04] px-3 py-2 text-[14px]"><span class="w-9 font-semibold">{d}</span><span class="flex-1 leading-tight">{t}<span class="block text-[11px] text-subtle">{ch}</span></span><span class={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${i < 2 ? 'bg-ok-soft text-ok' : 'bg-ink text-ivory'}`}>{i < 2 ? 'Posted' : 'Approved'}</span></li>
       ))}
     </ul>
   </div>

@@ -2,6 +2,12 @@
 import PillarPage from '../components/PillarPage.astro';
 import WebsiteShowcase from '../components/WebsiteShowcase';
 import { pillarByKey } from '../data/pillars';
+import { getImage } from 'astro:assets';
+import beforeSrc from '../assets/photos/construction-site.jpg';
+import afterSrc from '../assets/photos/realestate-house.jpg';
+// "Before" is intentionally tiny and low quality so it looks like a dated site photo.
+const beforePhoto = (await getImage({ src: beforeSrc, width: 260, quality: 35, format: 'jpg' })).src;
+const afterPhoto = (await getImage({ src: afterSrc, width: 1000, quality: 70, format: 'webp' })).src;
 ---
 <PillarPage pillar={pillarByKey('websites')}>
   <div slot="hero-overlay" class="hero-chip absolute -bottom-6 left-4 w-[min(310px,86%)] rounded-[22px] bg-ivory p-5 text-ink shadow-2xl shadow-black/40 sm:-left-8" style="animation-delay:.5s" aria-label="Concept example: a website lead qualified and booked" role="img">
@@ -15,12 +21,12 @@ import { pillarByKey } from '../data/pillars';
       <div class="lg:col-span-4">
         <p class="eyebrow text-orange-deep" data-reveal>Before &amp; after</p>
         <h2 id="showcase-heading" class="display-md mt-6" data-reveal>From outdated <span class="serif-accent">to working.</span></h2>
-        <p class="lead mt-6 text-muted" data-reveal>Drag the handle to compare. These are placeholder mock-ups until real client work is approved for publishing.</p>
-        <span class="mt-6 inline-flex rounded-full border-2 border-dashed border-ink/40 px-3 py-1 text-sm font-semibold" data-reveal>Placeholder content</span>
+        <p class="lead mt-6 text-muted" data-reveal>Drag the handle to compare. This is a sample redesign for a fictional contractor, showing the kind of change we make: clearer message, a real quote form, and bookable site visits.</p>
+        <span class="mt-6 inline-flex rounded-full border-2 border-dashed border-ink/40 px-3 py-1 text-sm font-semibold" data-reveal>Sample mock-up · not client work</span>
       </div>
       <div class="lg:col-span-8" data-reveal>
-        <!-- TODO(owner): replace SiteMockups with real, approved before/after screenshots. -->
-        <WebsiteShowcase client:visible />
+        <!-- TODO(owner): swap in real, approved before/after screenshots when available. -->
+        <WebsiteShowcase client:visible beforePhoto={beforePhoto} afterPhoto={afterPhoto} />
       </div>
     </div>
   </section>

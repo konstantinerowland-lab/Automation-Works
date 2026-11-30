@@ -13,7 +13,7 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Clock, CreditCard, Mail, ShieldCheck, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
 
 export const SERVICE_OPTIONS = [
-  { value: 'Marketing & Instagram automation', param: 'marketing', aliases: ['social-media'] },
+  { value: 'Social media & marketing automation', param: 'marketing', aliases: ['social-media'] },
   { value: 'Website redesign & lead capture', param: 'website', aliases: [] },
   { value: 'Operations & workflow automation', param: 'operations', aliases: ['workflow'] },
   { value: 'Not sure yet', param: 'not-sure', aliases: [] },

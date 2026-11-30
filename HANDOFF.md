@@ -19,12 +19,12 @@ This supersedes anything below that conflicts with it.
 
 Supersedes the visual notes below. The owners found the first Astro version bland, so the site was redesigned:
 
-- **Positioning:** "Marketing. Websites. Operations." Hero headline "More business. Less busywork." Pillar pages: `/social-media-automation/` (Marketing, Instagram-led), `/website-automation/` (Websites), `/operations-automation/` (Operations, new).
+- **Positioning:** "Marketing. Websites. Operations." Hero headline "More business. Less busywork." Pillar pages: `/social-media-automation/` (Marketing, all social platforms), `/website-automation/` (Websites), `/operations-automation/` (Operations, new).
 - **Primary industries:** restaurants & takeout, real estate, engineering, shipping & logistics, contractors & construction. New pages `/restaurants/`, `/engineering/`, `/logistics/`. Legacy pages (home services, auto detailing, salons, fitness, accounting, property management) remain, linked from the footer.
 - **Homepage:** photo-collage hero with concept interface cards and an industry marquee → pillars bento → interactive industry selector (stacked on mobile/no-JS) → "What this could look like for your business" examples (replaces the removed live demo; `/#demo` lands here) → Discover/Design/Build/Improve process → commitments → FAQ → full-bleed closing CTA.
 - **Design system:** ink / ivory / electric orange; Bricolage Grotesque + Instrument Serif + DM Sans (self-hosted). See `src/styles/global.css`.
 - **Photography:** 13 Unsplash License photos, graded in-house, in `src/assets/photos/`, served via `Photo.astro` as responsive AVIF/WebP. AI image generation through Vercel AI Gateway was not used (it requires a card on file). Replace with your own photography whenever you have it.
-- **Consultation form:** service options are now "Marketing & Instagram automation", "Website redesign & lead capture", "Operations & workflow automation", "Not sure yet". `?service=marketing|website|operations|not-sure` (old `social-media` and `workflow` still work). `?industry=<slug>` pre-selects the industry. Backend unchanged.
+- **Consultation form:** service options are now "Social media & marketing automation", "Website redesign & lead capture", "Operations & workflow automation", "Not sure yet". `?service=marketing|website|operations|not-sure` (old `social-media` and `workflow` still work). `?industry=<slug>` pre-selects the industry. Backend unchanged.
 
 
 Updated November 25, 2026. This file records the website's current production implementation and the decisions behind it.

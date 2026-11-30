@@ -74,8 +74,8 @@ export default function CompareSlider({
       <div className="absolute inset-0">{after}</div>
       <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - value}% 0 0)` }}>{before}</div>
 
-      <span className="pointer-events-none absolute left-3 top-3 z-20 rounded-md bg-ink/85 px-2.5 py-1 text-xs font-semibold text-white">{beforeLabel}</span>
-      <span className="pointer-events-none absolute right-3 top-3 z-20 rounded-md bg-brand px-2.5 py-1 text-xs font-semibold text-white">{afterLabel}</span>
+      <span className="pointer-events-none absolute bottom-3 left-3 z-20 rounded-md bg-ink/85 px-2.5 py-1 text-xs font-semibold text-white">{beforeLabel}</span>
+      <span className="pointer-events-none absolute bottom-3 right-3 z-20 rounded-md bg-brand px-2.5 py-1 text-xs font-semibold text-ink">{afterLabel}</span>
 
       <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 z-30 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_0_1px_#14191e26]" style={{ left: `${value}%` }}>
         <div className="absolute left-1/2 top-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-subtle shadow-md">

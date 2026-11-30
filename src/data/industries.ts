@@ -35,7 +35,7 @@ export const PRIMARY_INDUSTRIES: Industry[] = [
     "image2": "restaurant-dish",
     "imageAlt": "A chef working a flaming pan on a busy restaurant line",
     "title": "Restaurant & Takeout Marketing and Automation | AutomationWorks",
-    "description": "Instagram content workflows, catering inquiry follow-up and customer feedback routing for restaurants and takeout businesses. Book a free consultation.",
+    "description": "Social media content workflows, catering inquiry follow-up and customer feedback routing for restaurants and takeout businesses. Book a free consultation.",
     "h1": [
       "Busy kitchen.",
       "Quiet inbox."
@@ -45,7 +45,7 @@ export const PRIMARY_INDUSTRIES: Industry[] = [
     "opportunities": [
       {
         "title": "Content workflows",
-        "body": "A weekly plan for Instagram posts and stories, drafted from your menu and photos, approved by you, then scheduled."
+        "body": "A weekly plan of posts, stories and reels for every channel you use, drafted from your menu and photos, approved by you, then scheduled."
       },
       {
         "title": "Catering inquiry follow-up",
