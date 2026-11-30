@@ -1,0 +1,86 @@
+---
+/**
+ * Homepage hero. Composition adapted from 21st.dev "Editorial Collage Hero"
+ * (felipemenezes098/hero-04): oversized headline beside a layered photo collage.
+ * The motion/react entrance is replaced with CSS so the headline is visible on
+ * first paint. Interface chips are labelled concept examples (no real data).
+ * Marquee adapted from 21st.dev "Marquee" (infiniterraetincelle): duplicated
+ * track with edge fade, paused on hover, static with reduced motion.
+ */
+import Photo from '../Photo.astro';
+
+const ticker = [
+  'Instagram content workflows', 'Website redesigns', 'Lead qualification', 'Appointment booking',
+  'CRM & email automation', 'Custom integrations', 'Document processing', 'Restaurants & takeout',
+  'Real estate', 'Engineering firms', 'Shipping & logistics', 'Contractors & construction',
+];
+---
+<section class="on-ink relative isolate overflow-hidden" aria-labelledby="hero-heading">
+  <div aria-hidden="true" class="pointer-events-none absolute -right-40 -top-40 -z-10 size-[42rem] rounded-full bg-orange/15 blur-[120px]"></div>
+  <div class="wrap grid items-center gap-14 pb-16 pt-14 sm:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:pb-24 lg:pt-24">
+    <div class="hero-lift relative z-10">
+      <p class="eyebrow text-orange">Marketing · Websites · Operations</p>
+      <h1 id="hero-heading" class="display-xl mt-7">
+        More business.<br /><span class="serif-accent text-orange">Less busywork.</span>
+      </h1>
+      <p class="lead mt-8 max-w-[34rem] text-ivory/80">
+        We combine automated marketing, better websites and connected workflows, so your business responds faster, markets consistently and spends less time on repetitive admin.
+      </p>
+      <div class="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center">
+        <a href="/consultation/" class="button button-lg">Book a consultation <span class="arrow" aria-hidden="true">→</span></a>
+        <a href="#services" class="button button-lg button-ghost">Explore our services</a>
+      </div>
+      <p class="mt-6 text-sm text-fog">Free 20-minute call · Quoted for your business · No obligation</p>
+    </div>
+
+    <!-- Collage -->
+    <div class="relative mx-auto w-full max-w-[600px] lg:max-w-none" aria-label="Concept examples of marketing, website and operations automation over photos of restaurant, property and construction work" role="img">
+      <div class="relative ml-auto aspect-[4/5] w-[78%] sm:w-[72%]">
+        <div class="photo grain hero-settle absolute inset-0 rounded-[28px] shadow-2xl shadow-black/40">
+          <Photo name="restaurant-flame" alt="" priority sizes="(min-width: 1024px) 34vw, 72vw" position="62% 50%" />
+        </div>
+      </div>
+      <div class="photo grain absolute bottom-[-4%] left-0 aspect-[4/3] w-[48%] -rotate-3 rounded-[22px] border-4 border-ink shadow-2xl shadow-black/50 hero-chip" style="animation-delay:.25s">
+        <Photo name="realestate-house" alt="" sizes="(min-width: 1024px) 22vw, 48vw" />
+      </div>
+      <div class="photo grain absolute -top-4 left-[6%] hidden aspect-square w-[30%] rotate-2 rounded-[20px] border-4 border-ink shadow-xl shadow-black/40 sm:block hero-chip" style="animation-delay:.4s">
+        <Photo name="construction-crew" alt="" sizes="(min-width: 1024px) 14vw, 30vw" />
+      </div>
+
+      <!-- Interface chips: concept examples -->
+      <div class="hero-chip absolute right-[-2%] top-[14%] w-[62%] max-w-[300px] rounded-2xl bg-ivory p-4 text-ink shadow-2xl shadow-black/40 sm:right-[-4%]" style="animation-delay:.7s">
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-orange-deep">Marketing</span>
+          <span class="flex items-center gap-1.5 text-[12px] text-subtle"><span class="live-dot size-2 rounded-full bg-orange"></span>Scheduled</span>
+        </div>
+        <p class="mt-2 font-display text-[17px] font-semibold leading-snug tracking-[-0.02em]">Friday special post</p>
+        <p class="text-[13px] text-muted">Instagram + Facebook · Fri 5:30 pm</p>
+      </div>
+      <div class="hero-chip absolute left-[18%] top-[47%] hidden w-[60%] sm:block max-w-[290px] rounded-2xl border border-white/15 bg-ink-2/95 p-4 text-ivory shadow-2xl shadow-black/50 backdrop-blur" style="animation-delay:1s">
+        <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-orange">Operations</span>
+        <div class="mt-2 flex items-center gap-2 text-[14px]">
+          <span class="rounded-md bg-white/10 px-2 py-1">Catering inquiry</span>
+          <span aria-hidden="true" class="text-orange">→</span>
+          <span class="rounded-md bg-orange px-2 py-1 font-semibold text-ink">Manager</span>
+        </div>
+        <p class="mt-2 text-[13px] text-fog">40 guests · details captured · reply drafted</p>
+      </div>
+      <div class="hero-chip absolute bottom-[6%] right-[2%] w-[56%] max-w-[270px] rounded-2xl bg-orange p-4 text-ink shadow-2xl shadow-black/40" style="animation-delay:1.3s">
+        <span class="text-[11px] font-semibold uppercase tracking-[0.14em]">Websites</span>
+        <p class="mt-1.5 font-display text-[17px] font-semibold leading-snug tracking-[-0.02em]">Lead qualified. Call booked.</p>
+        <p class="text-[13px]">Tue 10:00 · added to calendar</p>
+      </div>
+      <span class="concept-tag absolute left-[2%] top-[38%] hidden sm:inline-flex">Concept examples</span>
+    </div>
+  </div>
+
+  <!-- Marquee -->
+  <div class="marquee relative border-y border-white/10 bg-ink-2 py-5 [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
+    <p class="sr-only">What we build: {ticker.join(', ')}.</p>
+    <div class="marquee-track flex w-max gap-10 whitespace-nowrap" aria-hidden="true">
+      {[...ticker, ...ticker].map((t) => (
+        <span class="flex items-center gap-10 font-display text-[22px] font-medium tracking-[-0.03em] text-ivory/85">{t}<span class="text-orange">✳</span></span>
+      ))}
+    </div>
+  </div>
+</section>

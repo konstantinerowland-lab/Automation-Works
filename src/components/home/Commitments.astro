@@ -1,0 +1,36 @@
+---
+/**
+ * Credibility through substance: concrete commitments instead of invented logos,
+ * testimonials or numbers.
+ */
+import Photo from '../Photo.astro';
+
+const items = [
+  ['A free first conversation', 'Twenty minutes, no charge, no payment details. You leave with a clearer idea of what’s worth automating.'],
+  ['A written proposal', 'Scope, timeline, cost and what’s not included, in writing, before any work starts.'],
+  ['Your tools, where possible', 'We build around the software you already use and only suggest changes that clearly help.'],
+  ['People stay in charge', 'Anything customer-facing can wait for approval. Automation handles the busywork, not your decisions.'],
+  ['You own your accounts', 'Your social, website and software accounts stay registered to your business.'],
+  ['Tested, then looked after', 'We test with your team before launch, and can monitor and improve things after.'],
+];
+---
+<section class="section wrap" aria-labelledby="commit-heading">
+  <div class="grid gap-14 lg:grid-cols-12 lg:gap-16">
+    <div class="lg:col-span-5">
+      <p class="eyebrow text-orange-deep" data-reveal>What you can count on</p>
+      <h2 id="commit-heading" class="display-md mt-6" data-reveal>Clear scope. Honest advice. <span class="serif-accent">No surprises.</span></h2>
+      <div class="photo grain mt-10 hidden aspect-[4/3] rounded-[26px] lg:block" data-reveal>
+        <Photo name="engineering-overhead" alt="Overhead view of an engineer sketching technical drawings at a workbench" sizes="40vw" />
+      </div>
+    </div>
+    <ol class="grid gap-x-10 sm:grid-cols-2 lg:col-span-7 lg:pt-4">
+      {items.map(([t, b], i) => (
+        <li class="border-t-2 border-ink py-7" data-reveal style={`--d:${(i % 2) * 0.08}s`}>
+          <span class="serif-accent text-[44px] leading-none text-orange-deep">{String(i + 1).padStart(2, '0')}</span>
+          <h3 class="mt-3 font-display text-[22px] font-semibold tracking-[-0.03em]">{t}</h3>
+          <p class="mt-2 text-[16px] leading-relaxed text-muted">{b}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>

@@ -1,0 +1,120 @@
+---
+/**
+ * "What this could look like for your business" — replaces the old live inquiry
+ * demo. Three concept examples pair photography with a short step sequence that
+ * reveals on scroll. Sample content only; no real customer data.
+ * Keeps id="demo" as an alias so any old /#demo links still land here.
+ */
+import Photo from '../Photo.astro';
+
+const examples = [
+  {
+    kicker: 'Marketing → Operations',
+    title: 'An Instagram post becomes a catering inquiry.',
+    photo: 'restaurant-plating' as const,
+    alt: 'A chef carefully plating a dish under warm kitchen lights',
+    position: '50% 35%',
+    steps: [
+      ['Post goes out', 'Your approved Friday special is published on schedule.'],
+      ['Someone messages', '“Do you cater for 30 people on Saturday?”'],
+      ['Details captured', 'Date, headcount and contact saved automatically.'],
+      ['Your manager replies', 'With the details in hand and a reply already drafted.'],
+    ],
+    overlay: 'dm',
+  },
+  {
+    kicker: 'Websites',
+    title: 'A website visit becomes a qualified consultation.',
+    photo: 'realestate-house' as const,
+    alt: 'A modern home with warm interior lights at dusk',
+    position: '50% 50%',
+    steps: [
+      ['Visitor asks about a listing', 'The form asks a few useful questions up front.'],
+      ['Inquiry qualified', 'Timeline, budget and pre-approval checked.'],
+      ['Viewing booked', 'They pick a time from the agent’s real calendar.'],
+      ['Everyone confirmed', 'Confirmation and reminder emails go out automatically.'],
+    ],
+    overlay: 'calendar',
+  },
+  {
+    kicker: 'Operations',
+    title: 'Repetitive paperwork becomes a connected workflow.',
+    photo: 'logistics-aisle' as const,
+    alt: 'A long warehouse aisle lined with tall shelving and boxed stock',
+    position: '50% 45%',
+    steps: [
+      ['Proof of delivery arrives', 'Uploaded by the driver or sent by email.'],
+      ['Key details read', 'Consignee, time and signature pulled out for review.'],
+      ['Customer updated', 'A delivery confirmation goes out without anyone typing it.'],
+      ['Invoice queued', 'The job moves to billing in your existing system.'],
+    ],
+    overlay: 'doc',
+  },
+];
+---
+<section class="section relative overflow-hidden bg-paper" id="examples" aria-labelledby="examples-heading">
+  <span id="demo" class="absolute -top-24" aria-hidden="true"></span>
+  <div class="wrap">
+    <div class="max-w-4xl" data-reveal>
+      <p class="eyebrow text-orange-deep">Examples</p>
+      <h2 id="examples-heading" class="display-lg mt-6">What this could look like <span class="serif-accent">for your business.</span></h2>
+      <p class="lead mt-6 max-w-2xl text-muted">No jargon. Here’s what everyday automation looks like in practice. These are concept examples with sample details, so you can picture it before we build anything.</p>
+    </div>
+
+    <div class="mt-20 space-y-24 lg:space-y-32">
+      {examples.map((ex, i) => (
+        <article class={`grid items-center gap-10 lg:grid-cols-12 lg:gap-16`} aria-labelledby={`ex-${i}`}>
+          <div class={`relative lg:col-span-6 ${i % 2 ? 'lg:order-2 lg:col-start-7' : ''}`} data-reveal>
+            <div class="photo grain aspect-[4/5] rounded-[28px] sm:aspect-[5/4] lg:aspect-[4/5]">
+              <Photo name={ex.photo} alt={ex.alt} sizes="(min-width: 1024px) 45vw, 100vw" position={ex.position} />
+            </div>
+            <span class="concept-tag absolute left-5 top-5">Concept example</span>
+
+            {ex.overlay === 'dm' && (
+              <div class="absolute -bottom-8 right-4 w-[min(300px,82%)] rounded-[22px] bg-ink p-4 text-ivory shadow-2xl shadow-black/30 sm:right-[-1.5rem]" aria-hidden="true">
+                <p class="text-[12px] font-semibold text-fog">Instagram · Direct message</p>
+                <p class="mt-3 w-fit max-w-[85%] rounded-2xl rounded-bl-md bg-white/10 px-3 py-2 text-[14px]">Hi! Do you cater for 30 people on Saturday?</p>
+                <p class="ml-auto mt-2 w-fit max-w-[88%] rounded-2xl rounded-br-md bg-orange px-3 py-2 text-[14px] text-ink">We do! What time, and any dietary needs? Our manager will confirm today.</p>
+                <p class="mt-3 flex items-center gap-2 text-[12px] text-fog"><span class="live-dot size-2 rounded-full bg-orange"></span>Inquiry saved · manager notified</p>
+              </div>
+            )}
+            {ex.overlay === 'calendar' && (
+              <div class="absolute -bottom-8 left-4 w-[min(290px,80%)] rounded-[22px] bg-ivory p-4 text-ink shadow-2xl shadow-black/25 sm:left-[-1.5rem]" aria-hidden="true">
+                <p class="text-[12px] font-semibold uppercase tracking-[0.12em] text-orange-deep">Viewing booked</p>
+                <p class="mt-2 font-display text-[22px] font-semibold tracking-[-0.03em]">Tue · 10:00 am</p>
+                <div class="mt-3 grid grid-cols-7 gap-1 text-center text-[11px]">
+                  {['M','T','W','T','F','S','S'].map((d, n) => <span class={`rounded-md py-1 ${n === 1 ? 'bg-orange font-bold' : 'bg-ink/5'}`}>{d}</span>)}
+                </div>
+                <p class="mt-3 text-[13px] text-muted">Qualified: buying in 3 months · pre-approved</p>
+              </div>
+            )}
+            {ex.overlay === 'doc' && (
+              <div class="absolute -bottom-8 right-4 w-[min(290px,80%)] rounded-[22px] bg-orange p-4 text-ink shadow-2xl shadow-black/25 sm:right-[-1.5rem]" aria-hidden="true">
+                <p class="text-[12px] font-semibold uppercase tracking-[0.12em]">Proof of delivery · sample</p>
+                <ul class="mt-3 space-y-1.5 text-[14px]">
+                  {['Delivered', 'Signed', 'Time recorded', 'Customer notified'].map((f) => (
+                    <li class="flex items-center justify-between border-b border-ink/15 pb-1.5"><span>{f}</span><span class="font-bold">✓</span></li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          <div class={`lg:col-span-5 ${i % 2 ? 'lg:order-1 lg:col-start-1' : 'lg:col-start-8'}`}>
+            <p class="text-[13px] font-semibold uppercase tracking-[0.16em] text-orange-deep" data-reveal>{ex.kicker}</p>
+            <h3 id={`ex-${i}`} class="mt-4 font-display text-[clamp(2rem,3.4vw,3rem)] font-semibold leading-[1.02] tracking-[-0.045em]" data-reveal>{ex.title}</h3>
+            <ol class="relative mt-10 space-y-7 border-l-2 border-ink/10 pl-8">
+              {ex.steps.map(([t, b], n) => (
+                <li class="relative" data-reveal style={`--d:${0.08 + n * 0.12}s`}>
+                  <span class={`absolute -left-[45px] top-0 grid size-8 place-items-center rounded-full border-2 text-[13px] font-bold ${n === ex.steps.length - 1 ? 'border-orange bg-orange text-ink' : 'border-ink/15 bg-paper text-ink'}`}>{n + 1}</span>
+                  <h4 class="font-display text-[20px] font-semibold tracking-[-0.025em]">{t}</h4>
+                  <p class="mt-1 text-[16px] text-muted">{b}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

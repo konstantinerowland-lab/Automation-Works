@@ -1,0 +1,119 @@
+---
+/**
+ * Three service pillars. Layout adapted from 21st.dev "Bento Grid" (per-tile column
+ * and row spans). Each pillar gets its own treatment instead of identical icon cards:
+ * a photographic marketing tile, an ink website tile, an orange operations tile.
+ * Interface fragments are concept illustrations.
+ */
+import Photo from '../Photo.astro';
+import { pillarByKey } from '../../data/pillars';
+const m = pillarByKey('marketing');
+const w = pillarByKey('websites');
+const o = pillarByKey('operations');
+---
+<section class="section wrap" id="services" aria-labelledby="services-heading">
+  <div class="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+    <div data-reveal>
+      <p class="eyebrow text-orange-deep">What we do</p>
+      <h2 id="services-heading" class="display-lg mt-6 max-w-[14ch]">Three things, <span class="serif-accent">done properly.</span></h2>
+    </div>
+    <p class="lead max-w-md text-muted" data-reveal style="--d:.1s">One team for the marketing that brings people in, the website that wins them over, and the operations that keep everything moving.</p>
+  </div>
+
+  <div class="mt-16 grid gap-5 lg:grid-cols-12 lg:grid-rows-[auto_auto]">
+    <!-- Marketing: photographic tile -->
+    <article class="group relative isolate flex min-h-[560px] flex-col justify-end overflow-hidden rounded-[28px] bg-ink p-7 text-ivory sm:p-10 lg:col-span-7 lg:row-span-2 lg:min-h-[720px]" data-reveal>
+      <div class="photo grain absolute inset-0 -z-10">
+        <Photo name="restaurant-dish" alt="" sizes="(min-width: 1024px) 56vw, 100vw" imgClass="transition-transform duration-[1.6s] ease-out group-hover:scale-105" />
+      </div>
+      <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/70 to-ink/10"></div>
+
+      <div class="relative mb-auto w-[min(270px,82%)] self-end rounded-2xl bg-ivory p-3 text-ink shadow-2xl shadow-black/40 transition-transform duration-500 group-hover:-translate-y-1 max-sm:mb-10 sm:absolute sm:right-10 sm:top-10">
+        <div class="flex items-center gap-2 px-1 pb-2">
+          <span class="grid size-7 place-items-center rounded-full bg-gradient-to-br from-orange to-[#ffb36b] text-[11px] font-bold">YB</span>
+          <span class="text-[13px] font-semibold">yourbusiness</span>
+          <span class="ml-auto rounded-full bg-ok-soft px-2 py-0.5 text-[11px] font-semibold text-ok">Approved</span>
+        </div>
+        <div class="photo aspect-[4/3] rounded-xl"><Photo name="restaurant-plating" alt="" sizes="270px" position="50% 40%" /></div>
+        <p class="px-1 pt-2.5 text-[13px] leading-snug">Tonight’s special is back. Book a table or order for pickup.</p>
+        <p class="px-1 pt-1.5 text-[12px] text-subtle">Scheduled · Fri 5:30 pm · Concept example</p>
+      </div>
+
+      <span class="font-display text-[15px] font-semibold text-orange">{m.number} — {m.name}</span>
+      <h3 class="mt-3 max-w-[13ch] font-display text-[clamp(2.2rem,4vw,3.6rem)] font-semibold leading-[1] tracking-[-0.045em]">{m.tagline}</h3>
+      <p class="mt-4 max-w-md text-[17px] text-ivory/80">{m.summary}</p>
+      <ul class="mt-6 flex flex-wrap gap-2">
+        {m.deliverables.map((d) => <li class="chip border-white/25 bg-white/5 text-ivory">{d}</li>)}
+      </ul>
+      <a href={m.href} class="mt-8 inline-flex w-fit items-center gap-2 text-[17px] font-semibold text-ivory no-underline after:absolute after:inset-0 after:content-['']">
+        Explore marketing <span aria-hidden="true" class="text-orange transition-transform group-hover:translate-x-1">→</span>
+      </a>
+    </article>
+
+    <!-- Websites: ink tile with a browser frame -->
+    <article class="group relative isolate flex flex-col overflow-hidden rounded-[28px] bg-ink p-7 text-ivory sm:p-10 lg:col-span-5" data-reveal style="--d:.08s">
+      <div class="rounded-xl border border-white/15 bg-ink-2 shadow-xl transition-transform duration-500 group-hover:-translate-y-1" aria-hidden="true">
+        <div class="flex items-center gap-1.5 border-b border-white/10 px-3 py-2.5">
+          <span class="size-2.5 rounded-full bg-white/20"></span><span class="size-2.5 rounded-full bg-white/20"></span><span class="size-2.5 rounded-full bg-white/20"></span>
+          <span class="ml-3 h-5 flex-1 rounded-md bg-white/5 px-2 text-[11px] leading-5 text-fog">yourbusiness.ca</span>
+        </div>
+        <div class="grid grid-cols-[1.1fr_0.9fr] gap-3 p-4">
+          <div class="space-y-2">
+            <div class="h-3 w-4/5 rounded bg-ivory/90"></div>
+            <div class="h-3 w-3/5 rounded bg-ivory/90"></div>
+            <div class="h-1.5 w-full rounded bg-white/15"></div>
+            <div class="h-1.5 w-5/6 rounded bg-white/15"></div>
+            <div class="mt-3 h-6 w-24 rounded-full bg-orange"></div>
+          </div>
+          <div class="space-y-1.5 rounded-lg bg-white/5 p-2.5">
+            <div class="text-[10px] font-semibold text-ivory/80">Request a quote</div>
+            <div class="h-4 rounded bg-white/10"></div><div class="h-4 rounded bg-white/10"></div><div class="h-4 rounded bg-white/10"></div>
+            <div class="h-4 rounded bg-orange/90"></div>
+          </div>
+        </div>
+      </div>
+      <div class="mt-3 flex items-center gap-2 self-end rounded-full bg-ivory px-3 py-1.5 text-[13px] font-semibold text-ink shadow-lg">
+        <span class="live-dot size-2 rounded-full bg-orange"></span> New lead · qualified · call booked
+      </div>
+      <span class="mt-8 font-display text-[15px] font-semibold text-orange">{w.number} — {w.name}</span>
+      <h3 class="mt-3 font-display text-[clamp(1.9rem,3vw,2.6rem)] font-semibold leading-[1.02] tracking-[-0.045em]">{w.tagline}</h3>
+      <ul class="mt-5 grid grid-cols-2 gap-x-4 gap-y-2 text-[15px] text-ivory/80">
+        {w.deliverables.map((d) => <li class="flex gap-2"><span class="text-orange" aria-hidden="true">—</span>{d}</li>)}
+      </ul>
+      <a href={w.href} class="mt-7 inline-flex w-fit items-center gap-2 text-[17px] font-semibold no-underline after:absolute after:inset-0 after:content-['']">
+        Explore websites <span aria-hidden="true" class="text-orange transition-transform group-hover:translate-x-1">→</span>
+      </a>
+    </article>
+
+    <!-- Operations: orange tile with a workflow diagram -->
+    <article class="group relative isolate flex flex-col overflow-hidden rounded-[28px] bg-orange p-7 text-ink sm:p-10 lg:col-span-5" data-reveal style="--d:.16s">
+      <svg viewBox="0 0 360 120" class="w-full" aria-hidden="true" fill="none">
+        <path d="M58 60h64M178 60h64M298 60h0" stroke="#111214" stroke-width="2" stroke-dasharray="5 6" class="ops-flow" />
+        {[
+          { x: 0, label: 'Inbox' }, { x: 120, label: 'CRM' }, { x: 240, label: 'Invoice' },
+        ].map((n) => (
+          <g>
+            <rect x={n.x + 2} y="36" width="56" height="48" rx="12" fill="#111214" />
+            <text x={n.x + 30} y="65" text-anchor="middle" fill="#f4efe6" font-size="12" font-family="DM Sans" font-weight="600">{n.label}</text>
+          </g>
+        ))}
+        <circle cx="330" cy="60" r="24" fill="#f4efe6" stroke="#111214" stroke-width="2" />
+        <path d="m320 60 7 7 13-14" stroke="#111214" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span class="mt-8 font-display text-[15px] font-semibold">{o.number} — {o.name}</span>
+      <h3 class="mt-3 font-display text-[clamp(1.9rem,3vw,2.6rem)] font-semibold leading-[1.02] tracking-[-0.045em]">{o.tagline}</h3>
+      <ul class="mt-5 grid grid-cols-2 gap-x-4 gap-y-2 text-[15px]">
+        {o.deliverables.map((d) => <li class="flex gap-2"><span aria-hidden="true">—</span>{d}</li>)}
+      </ul>
+      <a href={o.href} class="mt-7 inline-flex w-fit items-center gap-2 text-[17px] font-semibold no-underline after:absolute after:inset-0 after:content-['']">
+        Explore operations <span aria-hidden="true" class="transition-transform group-hover:translate-x-1">→</span>
+      </a>
+    </article>
+  </div>
+</section>
+
+<style>
+  .ops-flow { animation: ops-dash 1.4s linear infinite; }
+  @keyframes ops-dash { to { stroke-dashoffset: -22; } }
+  @media (prefers-reduced-motion: reduce) { .ops-flow { animation: none; } }
+</style>
