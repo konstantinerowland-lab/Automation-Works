@@ -36,7 +36,7 @@ A private dashboard at `/dashboard/` (noindex, blocked in robots.txt, not in the
 - **Schedule:** `.github/workflows/marketing-tick.yml` calls `/api/marketing/tick/` hourly (repo secret `MARKETING_CRON_SECRET` = Vercel `CRON_SECRET`). The dashboard also runs a round right after each approval.
 - **Sign-in:** emailed link through Resend, only for `DASHBOARD_EMAILS` (default sales@automationworks.ca), then a 30-day signed cookie.
 - **Tracked links:** `/free-audit/?v=<code>` → `AuditForm` sends `source_video` → saved with the lead, shown in the lead email and counted per video (`mk_leads`).
-- **Setup:** env vars in `.env.example`; create tables with `npm run marketing:migrate`. Local preview with sample data and no spending: `npm run build && npm run dashboard:preview`. `npm test` covers the cap, pipeline, sign-in, routes and attribution.
+- **Setup:** env vars in `.env.example`; tables are created automatically the first time the app connects (or run `npm run marketing:migrate`). Local preview with sample data and no spending: `npm run build && npm run dashboard:preview`. `npm test` covers the cap, pipeline, sign-in, routes and attribution.
 
 ## November 30, 2026 (later): visual redesign
 
