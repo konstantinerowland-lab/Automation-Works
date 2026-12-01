@@ -26,6 +26,18 @@ This supersedes anything below that conflicts with it.
 
 Each consultation request is saved to private Blob storage first, then emailed to `sales@automationworks.ca` via Resend (`lib/lead-email.js`, called from `api/consultations.js`). Reply-To is the lead's email. If the email fails or times out (8 s), the visitor still sees success and the lead is still saved; the error is logged in Vercel runtime logs. Env vars: `RESEND_API_KEY` (required), optional `LEAD_NOTIFY_TO`, `LEAD_NOTIFY_FROM`. The sending domain `automationworks.ca` must be verified in Resend (DKIM/SPF records on Vercel DNS; Google Workspace MX/SPF on the root are untouched). `npm test` covers the email step.
 
+## Marketing dashboard (December 1, 2026)
+
+A private dashboard at `/dashboard/` (noindex, blocked in robots.txt, not in the sitemap) where agents plan, script and check short service videos for Instagram, TikTok and YouTube, and the owner approves them twice: the idea (review 1) and the finished video (review 2). Decisions the owner made: about 10 videos a day; exactly two human reviews; every video gets its own tracked free-audit link; a strict spending cap ($200 USD a month at launch, a daily share of it, warning at 80%), with every charge shown on the dashboard.
+
+- **Code:** `lib/marketing/` (agents, pipeline, spending cap, sign-in, Postgres store), one Vercel Function `api/marketing/[action].js`, UI in `src/components/dashboard/` (Professional view and animated Live floor) mounted by `src/pages/dashboard/index.astro`.
+- **Spending cap:** every paid step reserves its worst-case cost first under a database lock and is refused if it would cross the daily or monthly cap, then settles to the real cost (`lib/marketing/budget.js`, table `mk_ledger`). Claude costs come from each response's token usage at the published rates in `lib/marketing/config.js`.
+- **Agents running now:** Strategist (Claude Sonnet 5.5, ideas each morning), Scriptwriter (Sonnet 5.5), Compliance (fixed rules for prices, results, testimonials and guarantees, then Claude Haiku 5.5). Sonnet calls use server-side refusal fallback. **Not built yet:** Producer (Kokoro voice, Remotion render on AWS, fal clips) and Publisher (Composio). Those steps wait with "waiting for setup" and spend nothing until their keys exist.
+- **Schedule:** `.github/workflows/marketing-tick.yml` calls `/api/marketing/tick/` hourly (repo secret `MARKETING_CRON_SECRET` = Vercel `CRON_SECRET`). The dashboard also runs a round right after each approval.
+- **Sign-in:** emailed link through Resend, only for `DASHBOARD_EMAILS` (default sales@automationworks.ca), then a 30-day signed cookie.
+- **Tracked links:** `/free-audit/?v=<code>` → `AuditForm` sends `source_video` → saved with the lead, shown in the lead email and counted per video (`mk_leads`).
+- **Setup:** env vars in `.env.example`; create tables with `npm run marketing:migrate`. Local preview with sample data and no spending: `npm run build && npm run dashboard:preview`. `npm test` covers the cap, pipeline, sign-in, routes and attribution.
+
 ## November 30, 2026 (later): visual redesign
 
 Supersedes the visual notes below. The owners found the first Astro version bland, so the site was redesigned:

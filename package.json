@@ -12,9 +12,13 @@
     "preview": "astro preview",
     "lint": "astro check && node scripts/lint-content.mjs",
     "check:pricing": "node scripts/lint-content.mjs",
-    "test": "node scripts/test-lead-email.mjs"
+    "test": "node scripts/test-lead-email.mjs && node scripts/test-marketing.mjs",
+    "marketing:migrate": "node scripts/marketing-migrate.mjs",
+    "dashboard:preview": "node scripts/dashboard-preview.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.16.0",
+    "@neondatabase/serverless": "1.2.2",
     "@vercel/blob": "2.9.0"
   },
   "devDependencies": {

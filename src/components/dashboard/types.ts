@@ -1,0 +1,64 @@
+export type Stage = 'idea_review' | 'script' | 'compliance' | 'produce' | 'final_review' | 'scheduled' | 'posted' | 'rejected' | 'failed';
+
+export interface HistoryItem { agent: string; text: string; at: string }
+
+export interface Video {
+  id: string; code: string; stage: Stage; stageName: string; status: string;
+  title: string; service: string; industry: string; rewrites: number; createdDay: string; updatedAt: string;
+  hook?: string; shows?: string; format?: string;
+  scenes: { voiceover: string; onScreen: string; visual: string }[] | null;
+  captions: { instagram: string; tiktok: string; youtubeTitle: string; youtubeDescription: string } | null;
+  hashtags: { instagram: string[]; tiktok: string[] } | null;
+  durationSeconds: number | null;
+  links: Record<'instagram' | 'tiktok' | 'youtube', string> | null;
+  slot: string | null; platforms: string[] | null;
+  compliance: { pass: boolean; problems?: { where: string; quote: string; rule: string; fix?: string }[]; checkedBy?: string } | null;
+  notes: { from: string; text: string }[];
+  previewUrl: string | null;
+  cost: number; leads: number;
+  history: HistoryItem[];
+}
+
+export interface Agent {
+  key: string; name: string; role: string; status: string; task: string; progress: number; videoId: string | null; updatedAt: string | null;
+}
+
+export interface DashState {
+  email: string; now: string; paused: boolean; dailyTarget: number;
+  connections: { voice: boolean; clips: boolean; render: boolean; posting: boolean };
+  spend: {
+    today: number; month: number; dailyCap: number; monthlyCap: number; monthlyCapUsd: number;
+    warning: boolean; dailyStopped: boolean; monthlyStopped: boolean; averagePerVideo: number | null;
+    services: { key: string; name: string; use: string; today: number; month: number }[];
+  };
+  agents: Agent[];
+  videos: Video[];
+  events: { videoId: string | null; agent: string; text: string; at: string; title: string | null }[];
+}
+
+/** Micro-dollars to a currency string, e.g. 4100000 -> USD 4.10 shown with the local currency sign. */
+const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const money = (micros: number | null | undefined) => (micros == null ? '—' : fmt.format(micros / 1_000_000));
+
+export const timeAgo = (iso: string | null, now: string) => {
+  if (!iso) return '';
+  const s = Math.max(0, (Date.parse(now) - Date.parse(iso)) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return new Date(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+};
+
+export const AGENT_LOOK: Record<string, { initials: string; color: string; ink: string }> = {
+  strategist: { initials: 'ST', color: '#B79CFF', ink: '#24104D' },
+  scriptwriter: { initials: 'SW', color: '#8FA8FF', ink: '#0E1F5C' },
+  producer: { initials: 'PR', color: '#5FD6E3', ink: '#053A40' },
+  compliance: { initials: 'CO', color: '#FF9B7A', ink: '#4A1406' },
+  publisher: { initials: 'PU', color: '#6FDFA3', ink: '#0A3D22' },
+  analyst: { initials: 'AN', color: '#C9D0DE', ink: '#1B2233' },
+  you: { initials: 'YOU', color: '#FFB547', ink: '#3D2600' },
+};
+
+export const STATUS_LABEL: Record<string, string> = {
+  working: 'Working', waiting: 'Waiting on you', idle: 'Idle', paused: 'Paused', setup: 'Needs setup', error: 'Retrying',
+};

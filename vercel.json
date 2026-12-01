@@ -9,6 +9,9 @@
   "functions": {
     "api/consultations.js": {
       "maxDuration": 15
+    },
+    "api/marketing/[action].js": {
+      "maxDuration": 60
     }
   },
   "redirects": [

@@ -4,18 +4,36 @@
  * emailed to sales. Audit-specific answers are folded into the `challenge` field, and
  * `package` is "Free website & automation audit" so the email subject says so.
  */
-import { useState, type ComponentProps } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { AlertCircle, ArrowRight, Clock, CreditCard, ShieldCheck } from 'lucide-react';
 import { inputClass, Label, FieldError, INDUSTRY_OPTIONS } from './form-ui';
 
 const FOCUS = ['Website', 'Social media', 'Inquiries & follow-up', 'Admin & workflows'] as const;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const VIDEO_CODE = /^V[A-Z0-9]{5}$/;
 type Field = 'name' | 'email' | 'business' | 'industry' | 'focus' | 'consent';
+
+/** The marketing video that sent this visitor, from the tracked link (?v=CODE). Kept for the visit. */
+function useSourceVideo() {
+  const [code, setCode] = useState('');
+  useEffect(() => {
+    try {
+      const fromUrl = new URLSearchParams(window.location.search).get('v') || '';
+      if (VIDEO_CODE.test(fromUrl)) sessionStorage.setItem('aw_source_video', fromUrl);
+      const saved = sessionStorage.getItem('aw_source_video') || '';
+      if (VIDEO_CODE.test(saved)) setCode(saved);
+    } catch {
+      /* storage blocked: attribution is optional */
+    }
+  }, []);
+  return code;
+}
 
 export default function AuditForm() {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const sourceVideo = useSourceVideo();
 
   const onSubmit: NonNullable<ComponentProps<'form'>['onSubmit']> = async (event) => {
     event.preventDefault();
@@ -57,6 +75,7 @@ export default function AuditForm() {
           name: get('name'), email: get('email'), business: get('business'), industry: get('industry'),
           package: 'Free website & automation audit', budget: '', availability: '', challenge,
           consent: true, website_url: String(data.get('website_url') ?? ''),
+          ...(sourceVideo ? { source_video: sourceVideo } : {}),
         }),
       });
       const result = await response.json().catch(() => ({}));

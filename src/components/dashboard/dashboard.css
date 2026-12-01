@@ -1,0 +1,38 @@
+/* Live floor: rooms, little-people agents and their animations. Scoped under .live-floor. */
+.live-floor { position: relative; border-radius: 22px; background: #0f1524; border: 1px solid #1e2740; overflow: hidden;
+  background-image: radial-gradient(#1c2438 1px, transparent 1px); background-size: 22px 22px; }
+.live-floor .room { position: absolute; transform: translate(-50%, -50%); width: 22%; height: 28%; border-radius: 18px;
+  background: #141b2b; border: 1px solid #26304a; box-sizing: border-box; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
+.live-floor.narrow .room { width: 44%; height: 19%; }
+.live-floor .room.you { background: #1e1a10; border: 1px dashed #c9922e; }
+.live-floor .room.flash { animation: lf-flash 1.6s ease-out; }
+.live-floor .agent { position: absolute; transform: translate(-50%, -50%); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  transition: left 1.7s cubic-bezier(.45, 0, .25, 1), top 1.7s cubic-bezier(.45, 0, .25, 1); }
+.live-floor .person { position: relative; width: 44px; height: 70px; }
+.live-floor .person svg { position: absolute; inset: 0; overflow: visible; }
+.live-floor .person svg g { transform-box: fill-box; transform-origin: 50% 0; }
+.live-floor .agent.work .person { animation: lf-bob 1.1s ease-in-out infinite; }
+.live-floor .agent.work .armR { animation: lf-type .5s ease-in-out infinite; }
+.live-floor .agent.walk .person { animation: lf-sway .44s ease-in-out infinite; }
+.live-floor .agent.walk .legL, .live-floor .agent.walk .armR { animation: lf-stepA .44s ease-in-out infinite; }
+.live-floor .agent.walk .legR, .live-floor .agent.walk .armL { animation: lf-stepB .44s ease-in-out infinite; }
+.live-floor .bubble { position: absolute; bottom: 100%; margin-bottom: 2px; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: #fff; color: #141a26; font-size: 12px; font-weight: 500; padding: 4px 9px; border-radius: 10px; }
+.live-floor.narrow .bubble { max-width: 150px; left: -12px; }
+.live-floor .carry { position: absolute; top: 32px; right: -32px; background: #ffb547; color: #3d2600; font-size: 10px; font-weight: 700;
+  padding: 3px 6px; border-radius: 6px; transform: rotate(-6deg); }
+.live-floor .tag { font-size: 11px; font-weight: 500; color: #c9d0de; background: #0b0f19; padding: 1px 6px; border-radius: 6px; }
+.live-floor .pad { flex: 1; border-radius: 9px; background: #1c2438; border: 1px solid #2c3756; color: #aeb8cf; font-size: 10.5px; font-weight: 600;
+  text-align: center; padding: 5px 0; transition: background .4s, color .4s; }
+.live-floor .pad.on { background: #ff5b1f; color: #111214; border-color: #ff7a45; animation: lf-pop .6s ease-out; }
+@keyframes lf-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes lf-type { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-14deg); } }
+@keyframes lf-sway { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes lf-stepA { 0%, 100% { transform: rotate(22deg); } 50% { transform: rotate(-22deg); } }
+@keyframes lf-stepB { 0%, 100% { transform: rotate(-22deg); } 50% { transform: rotate(22deg); } }
+@keyframes lf-flash { 0% { box-shadow: 0 0 0 0 rgba(255, 181, 71, .7); } 100% { box-shadow: 0 0 0 22px rgba(255, 181, 71, 0); } }
+@keyframes lf-pop { 0% { transform: scale(1); } 40% { transform: scale(1.1); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .live-floor .agent { transition: none; }
+  .live-floor .person, .live-floor .person g, .live-floor .room.flash, .live-floor .pad.on { animation: none !important; }
+}
