@@ -12,6 +12,7 @@ import { createMarketingHandler } from '../lib/marketing/handler.js';
 import { createHandler } from '../lib/consultation-handler.js';
 import { createRenderQueue } from '../lib/marketing/render-queue.js';
 import { cleanKey } from '../lib/marketing/voice.js';
+import { startRender } from '../lib/marketing/render-trigger.js';
 
 assert.equal(cleanKey('fal_sk_ab:cdfal_sk_ab:cd'), 'fal_sk_ab:cd');
 assert.equal(cleanKey('fal_sk_ab:cd'), 'fal_sk_ab:cd');
@@ -148,7 +149,8 @@ const SCRIPT = () => ({
   const env = { FAL_KEY: 'k', VIDEOS_READ_WRITE_TOKEN: 'vercel_blob_rw_x' };
   const client = fakeClient({ ideas: () => ({ ideas: [IDEA(3)] }), script: () => ({ ...SCRIPT(), scenes: [{ voiceover: 'A reply goes out right away.', onScreen: 'Reply', visual: 'Phone', visualType: 'text_message', items: ['Hi', 'Hello!'] }, { voiceover: 'Book a free audit at the link in our bio.', onScreen: 'Free audit', visual: 'Logo', visualType: 'cta', items: [] }] }), review: () => ({ pass: true, problems: [] }) });
   scriptVersion = 1;
-  const pipeline = createPipeline({ store, budget, now, client, env, voice });
+  let renderStarts = 0;
+  const pipeline = createPipeline({ store, budget, now, client, env, voice, startRender: async () => { renderStarts++; return { started: true }; } });
   await pipeline.tick();
   const [idea] = await store.listVideos({ sinceDay: '2026-12-01' });
   await pipeline.decide(idea.id, 'approve');
@@ -156,6 +158,7 @@ const SCRIPT = () => ({
   let v = await store.getVideo(idea.id);
   assert.equal(v.stage, 'produce'); assert.equal(v.status, 'render_queued');
   assert.equal(spoken.length, 2);
+  assert.ok(renderStarts >= 1, 'the render is started as soon as a video is queued');
   assert.ok(v.data.scenes.every((s) => s.audioUrl.startsWith('https://')));
   const voiceRows = store._ledger.filter((l) => l.service === 'voice');
   assert.equal(voiceRows.length, 2);
@@ -204,6 +207,23 @@ const SCRIPT = () => ({
   await p2.decide(i2.id, 'approve'); await p2.tick();
   assert.equal((await store2.getVideo(i2.id)).status, 'waiting_setup');
   assert.equal(store2._ledger.filter((l) => l.service === 'voice').length, 0);
+}
+
+// ---------------------------------------------------------------- render trigger
+{
+  const store = createMemoryStore();
+  const calls = [];
+  const fetchImpl = async (url, init) => { calls.push({ url, init }); return new Response(null, { status: 204 }); };
+  assert.deepEqual(await startRender({ store, env: {}, now, fetchImpl }), { skipped: 'no token' });
+  const env = { GITHUB_DISPATCH_TOKEN: 'github_pat_x' };
+  assert.deepEqual(await startRender({ store, env, now, fetchImpl }), { started: true });
+  assert.match(calls[0].url, /actions\/workflows\/marketing-tick\.yml\/dispatches$/);
+  assert.equal(JSON.parse(calls[0].init.body).ref, 'main');
+  assert.deepEqual(await startRender({ store, env, now, fetchImpl }), { skipped: 'recently started' }, 'no back-to-back runs');
+  const later = () => new Date(NOW.getTime() + 3 * 60000);
+  const failing = async () => new Response('nope', { status: 403 });
+  await assert.rejects(startRender({ store, env, now: later, fetchImpl: failing }), /403/);
+  assert.deepEqual(await startRender({ store, env, now: later, fetchImpl }), { started: true }, 'a failed start does not block the next one');
 }
 
 // ---------------------------------------------------------------- cap stops the pipeline
