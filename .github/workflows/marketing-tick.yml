@@ -1,6 +1,8 @@
-# Wakes the marketing agents every 10 minutes and renders any finished scripts into videos.
+# Wakes the marketing agents and keeps them working while videos are in progress: one round of
+# agent work, render anything queued, and again, until every video in progress has reached your
+# review (or something is waiting on you, the budget or setup). GitHub's 10-minute schedule runs
+# late or not at all, so the dashboard also starts this run whenever there is work to do.
 # (Vercel's free plan only allows daily cron jobs; GitHub Actions is free for public repositories.)
-# The dashboard also wakes the agents right after you approve something.
 # Needs the repository secret MARKETING_CRON_SECRET (same value as CRON_SECRET in Vercel).
 name: Marketing agents
 on:
@@ -15,36 +17,45 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       CRON_SECRET: ${{ secrets.MARKETING_CRON_SECRET }}
       SITE_URL: https://www.automationworks.ca
     steps:
-      - name: Run one round of agent work
-        run: |
-          if [ -z "$CRON_SECRET" ]; then echo "MARKETING_CRON_SECRET is not set; skipping."; exit 0; fi
-          curl --fail-with-body --silent --show-error --max-time 90 \
-            -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/marketing/tick/"
-
-      - name: Check for videos to render
-        id: queue
-        run: |
-          if [ -z "$CRON_SECRET" ]; then echo "count=0" >> "$GITHUB_OUTPUT"; exit 0; fi
-          # Peek without claiming: the render step claims the jobs itself.
-          count=$(curl --silent --max-time 30 -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/marketing/render-pending/" | sed -n 's/.*"count":\([0-9]*\).*/\1/p')
-          echo "count=${count:-0}" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@v4
-        if: steps.queue.outputs.count != '0'
       - uses: actions/setup-node@v4
-        if: steps.queue.outputs.count != '0'
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: video/package-lock.json
-      - name: Render videos
-        if: steps.queue.outputs.count != '0'
+      - name: Work, render and check until the videos in progress reach your review
         working-directory: video
         run: |
-          npm ci --no-audit --no-fund
-          node render.mjs
+          if [ -z "$CRON_SECRET" ]; then echo "MARKETING_CRON_SECRET is not set; skipping."; exit 0; fi
+          auth="Authorization: Bearer $CRON_SECRET"
+          deadline=$(( $(date +%s) + 35 * 60 ))   # leaves room for a last render before the timeout
+          installed=0; stuck=0; round=0
+          while :; do
+            round=$((round + 1))
+            out=$(curl --silent --show-error --max-time 90 -H "$auth" -H "x-marketing-worker: 1" "$SITE_URL/api/marketing/tick/" || echo '{}')
+            echo "Round $round: $out" | cut -c1-400
+            active=$(echo "$out" | jq -r 'if .busy then 1 else (.inProgress // 0) end' 2>/dev/null || echo 0)
+            moved=$(echo "$out" | jq -r '(.done // []) | length' 2>/dev/null || echo 0)
+            problems=$(echo "$out" | jq -r '.problems // 0' 2>/dev/null || echo 0)
+
+            # Peek without claiming: the render claims the jobs itself.
+            count=$(curl --silent --max-time 30 -H "$auth" "$SITE_URL/api/marketing/render-pending/" | jq -r '.count // 0' 2>/dev/null || echo 0)
+            if [ "$count" != "0" ] && [ $(date +%s) -lt $deadline ]; then
+              if [ $installed = 0 ]; then npm ci --no-audit --no-fund; installed=1; fi
+              node render.mjs || echo "The render hit a problem; the next round will see it."
+              stuck=0
+              continue   # a finished render goes straight to its shot check
+            fi
+
+            if [ "$active" = "0" ]; then echo "Nothing left in progress."; break; fi
+            if [ $(date +%s) -ge $deadline ]; then echo "Time's up for this run; the next one carries on."; break; fi
+            # Rounds that only hit errors stop the run, so a broken step isn't retried every minute.
+            if [ "$problems" != "0" ] && [ "$moved" = "0" ]; then stuck=$((stuck + 1)); else stuck=0; fi
+            if [ $stuck -ge 3 ]; then echo "The same steps keep failing; stopping until the next run."; break; fi
+            sleep 40   # narration and pictures are made by fal in the background
+          done

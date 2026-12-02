@@ -180,6 +180,14 @@ const SCRIPT = () => ({
   assert.equal(v.stage, 'produce'); assert.equal(v.status, 'render_queued');
   assert.equal(spoken.length, 2);
   assert.ok(renderStarts >= 1, 'the render is started as soon as a video is queued');
+  {
+    // The GitHub run keeps calling tick while videos are in progress; it never starts another run.
+    const before = renderStarts;
+    const r = await pipeline.tick({ worker: true });
+    assert.equal(r.inProgress, 1, 'the queued render still counts as in progress'); assert.equal(r.problems, 0);
+    assert.equal(renderStarts, before, 'the worker does not start another run');
+    assert.ok(await store.getSetting('render_dispatched_at', null), 'the worker marks the run as alive');
+  }
   assert.ok(v.data.scenes.every((s) => s.audioUrl.startsWith('https://') && !s.voiceJob));
   assert.ok(store._ledger.filter((l) => l.service === 'voice').every((l) => l.status === 'settled'), 'every reserved voice cost is settled');
   const voiceRows = store._ledger.filter((l) => l.service === 'voice');
@@ -190,7 +198,8 @@ const SCRIPT = () => ({
     const st = createMemoryStore(); let calls = 0;
     const badFal = { submit: async (model) => { if (model === voice.MODEL) calls++; throw new Error('fal refused the job (401)'); }, collect: async () => ({ done: false }) };
     const pb = createPipeline({ store: st, budget: createBudget({ store: st, now }), now, client, env, voice, fal: badFal, sleep });
-    await pb.tick(); const [x] = await st.listVideos({ sinceDay: '2026-12-01' }); await pb.decide(x.id, 'approve'); await pb.tick();
+    await pb.tick(); const [x] = await st.listVideos({ sinceDay: '2026-12-01' }); await pb.decide(x.id, 'approve'); const r = await pb.tick();
+    assert.ok(r.problems >= 1 && r.inProgress === 1, 'a failing step is reported, so the GitHub run can stop retrying it');
     assert.equal(calls, 1);
     assert.equal((await st.getVideo(x.id)).status, 'queued');
     assert.equal(st._ledger.filter((l) => l.service === 'voice').reduce((n, l) => n + l.micros, 0), 0, 'failed voice calls cost nothing');
