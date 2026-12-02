@@ -2,7 +2,7 @@
 // Run by .github/workflows/marketing-tick.yml with SITE_URL and CRON_SECRET set.
 //   node render.mjs            render every queued job
 //   node render.mjs --sample   render the built-in sample to out/sample.mp4 (no network calls except the browser download)
-import { mkdir, readFile, stat } from 'node:fs/promises';
+import { mkdir, readFile, stat, cp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -66,7 +66,9 @@ async function main() {
     if (!jobs.length) return;
   }
   await ensureBrowser();
-  const serveUrl = await bundle({ entryPoint: join(HERE, 'src/index.ts'), publicDir: join(HERE, '../public') });
+  // The template's own assets (sound effects) live in video/public; the site's fonts are copied in.
+  await cp(join(HERE, '../public/fonts'), join(HERE, 'public/fonts'), { recursive: true });
+  const serveUrl = await bundle({ entryPoint: join(HERE, 'src/index.ts'), publicDir: join(HERE, 'public') });
 
   if (sample) {
     await mkdir(join(HERE, 'out'), { recursive: true });
