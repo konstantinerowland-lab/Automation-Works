@@ -12,7 +12,7 @@
     "preview": "astro preview",
     "lint": "astro check && node scripts/lint-content.mjs",
     "check:pricing": "node scripts/lint-content.mjs",
-    "test": "node scripts/test-lead-email.mjs && node scripts/test-marketing.mjs",
+    "test": "node scripts/test-lead-email.mjs && node scripts/test-marketing.mjs && node scripts/test-marketing-pg.mjs",
     "marketing:migrate": "node scripts/marketing-migrate.mjs",
     "dashboard:preview": "node scripts/dashboard-preview.mjs"
   },
@@ -24,6 +24,7 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@astrojs/react": "7.1.9",
+    "@electric-sql/pglite": "0.6.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
