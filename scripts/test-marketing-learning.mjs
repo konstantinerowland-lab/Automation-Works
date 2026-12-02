@@ -4,7 +4,19 @@
 // In-memory store and a fake Claude client, so nothing is spent or sent. Run: npm test
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { createMemoryStore } from '../lib/marketing/store-memory.js';
+import { createMemoryStore as newMemoryStore } from '../lib/marketing/store-memory.js';
+
+// These tests cover the older styles, so their store keeps illustrated explainers as the main style
+// unless a test picks another (stories have their own tests in test-marketing-story.mjs).
+function createMemoryStore() {
+  const store = newMemoryStore();
+  const get = store.getSetting.bind(store);
+  store.getSetting = async (key, fallback) => {
+    const value = await get(key, fallback);
+    return key === 'video_plan' ? { mainStyle: 'explainer', ...(value || {}) } : value;
+  };
+  return store;
+}
 import { createBudget, usdToMicros } from '../lib/marketing/budget.js';
 import { createPipeline } from '../lib/marketing/pipeline.js';
 import { createRenderQueue } from '../lib/marketing/render-queue.js';

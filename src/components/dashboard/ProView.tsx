@@ -32,22 +32,23 @@ function StylePicker({ video, state, act }: { video: Video; state: ViewProps['st
   const p = state.videoPlan;
   const editable = styleEditable(video);
   const left = Math.max(0, Math.min(state.spend.dailyCap - state.spend.today, state.spend.monthlyCap - state.spend.month));
-  const choose = async (style: 'cartoon' | 'explainer') => {
+  const choose = async (style: Video['style']) => {
     if (style === video.style) return;
     if (video.stage !== 'idea_review' && !window.confirm('Switching rewrites the script for the new style. Continue?')) return;
     setBusy(true); setError('');
     try { await act('style', { videoId: video.id, style }, video.stage !== 'idea_review'); } catch (err) { setError((err as Error).message); }
     setBusy(false);
   };
-  const cost = { cartoon: p.quality === '720p' ? p.perStyle.cartoon720 : p.perStyle.cartoon480, explainer: p.perStyle.explainer };
+  const cost = { story: p.perStyle.story, cartoon: p.quality === '720p' ? p.perStyle.cartoon720 : p.perStyle.cartoon480, explainer: p.perStyle.explainer };
+  const names = { story: 'Story explainer', cartoon: 'Cartoon episode', explainer: 'Illustrated explainer' };
   return (
     <div className="flex flex-col gap-2">
       <p id={`style-${video.id}`} className="text-sm font-semibold">Style</p>
-      <div role="radiogroup" aria-labelledby={`style-${video.id}`} className="grid grid-cols-2 gap-2">
-        {(['cartoon', 'explainer'] as const).map((k) => (
+      <div role="radiogroup" aria-labelledby={`style-${video.id}`} className="grid grid-cols-3 gap-2">
+        {(['story', 'cartoon', 'explainer'] as const).map((k) => (
           <button key={k} type="button" role="radio" aria-checked={video.style === k} disabled={busy || !editable} onClick={() => choose(k)}
             className={`flex min-h-14 flex-col items-start rounded-xl px-3 py-2 text-left disabled:cursor-not-allowed ${video.style === k ? 'bg-ink text-ivory' : 'border-2 border-line bg-white hover:border-ink/50'} ${!editable && video.style !== k ? 'opacity-50' : ''}`}>
-            <span className="text-sm font-semibold">{k === 'cartoon' ? 'Cartoon episode' : 'Illustrated explainer'}</span>
+            <span className="text-sm font-semibold">{names[k]}</span>
             <span className={`text-xs ${video.style === k ? 'text-ivory/80' : 'text-muted'}`}>about {money(video.style === k ? video.estimate : cost[k])}</span>
           </button>
         ))}
@@ -57,6 +58,13 @@ function StylePicker({ video, state, act }: { video: Video; state: ViewProps['st
     </div>
   );
 }
+
+/** Plain names for the story scene kinds (see lib/marketing/story.js). */
+const SCENE_KIND: Record<string, string> = {
+  street: 'Street view', place: 'Inside the business', number: 'Big number', search: 'Phone search', call: 'Phone call', call_log: 'Missed calls',
+  pile: 'Pile of orders', checkout: 'Checkout', receipt: 'Receipt', tally: 'Adding it up', chat: 'Chat', texts: 'Text messages', calendar: 'Calendar',
+  checklist: 'Checklist', split: 'Side by side', fix: 'The fix', printout: 'Printout', share: 'Send this to…',
+};
 
 const pill = 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold';
 const card = 'rounded-2xl border border-line bg-card';
@@ -127,7 +135,13 @@ function Detail({ video, act, onClose, now, state }: { video: Video; act: ViewPr
         <details open={video.stage === 'final_review'} className="rounded-xl bg-ivory p-4 text-[15px]">
           <summary className="cursor-pointer font-semibold">Script ({video.durationSeconds} s)</summary>
           <ol className="mt-3 flex flex-col gap-3">
-            {video.scenes.map((s, i) => (
+            {video.scenes.map((s, i) => video.style === 'story' ? (
+              <li key={i}>
+                <p className="text-xs font-semibold text-muted">Scene {i + 1} · {SCENE_KIND[s.kind || ''] || s.kind}{s.label ? ` · “${s.label}”` : ''}</p>
+                <p>{(s.voiceover || '').replace(/[[\]]/g, '')}</p>
+                {!!s.lines?.length && <p className="text-sm text-subtle">{s.lines.map((l) => (l.amount ? `${l.text} (${money(Math.round(Math.abs(l.amount) * 1e6))})` : l.text)).join(' · ')}</p>}
+              </li>
+            ) : (
               <li key={i}><p className="text-xs font-semibold text-muted">{video.style === 'cartoon' ? 'Shot' : 'Scene'} {i + 1}{s.onScreen ? ` · on screen: “${s.onScreen}”` : ''}</p><p>{s.voiceover || <span className="italic text-muted">No narration (visual gag)</span>}</p><p className="text-sm text-subtle">{s.visual}</p></li>
             ))}
           </ol>
@@ -301,6 +315,25 @@ function InboxRow({ video, act, open }: { video: Video; act: ViewProps['act']; o
   );
 }
 
+function ApproveAll({ ideas, act }: { ideas: Video[]; act: ViewProps['act'] }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  if (ideas.length < 2) return null;
+  const go = async () => {
+    if (!window.confirm(`Approve all ${ideas.length} ideas? Each one is then written and made.`)) return;
+    setBusy(true); setError('');
+    try { await act('approve-ideas', { videoIds: ideas.map((v) => v.id) }, true); } catch (err) { setError((err as Error).message); }
+    setBusy(false);
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3 sm:px-5">
+      <button type="button" disabled={busy} onClick={go} className="min-h-11 rounded-full bg-ink px-4 text-sm font-semibold text-ivory disabled:opacity-60">{busy ? 'Approving…' : `Approve all ${ideas.length} ideas`}</button>
+      <span className="text-sm text-muted">Or open one first to reject it or change its style.</span>
+      {error && <span className="text-sm text-danger" role="alert">{error}</span>}
+    </div>
+  );
+}
+
 function NeedsYou({ finished, ideas, lessonsWaiting, act, open, goTo }: {
   finished: Video[]; ideas: Video[]; lessonsWaiting: number; act: ViewProps['act']; open: (id: string) => void; goTo: (t: Tab) => void;
 }) {
@@ -320,6 +353,7 @@ function NeedsYou({ finished, ideas, lessonsWaiting, act, open, goTo }: {
       {total === 0 && <p className="border-t border-line px-4 py-6 text-muted sm:px-5">You’re all caught up. New ideas arrive each morning.</p>}
       {group('Finished videos to approve', finished)}
       {group('Ideas to approve', ideas)}
+      <ApproveAll ideas={ideas} act={act} />
       {lessonsWaiting > 0 && (
         <div className="flex flex-col gap-3 border-t border-line px-4 py-4 sm:flex-row sm:items-center sm:px-5">
           <p className="flex-1"><span className="font-semibold">{lessonsWaiting === 1 ? '1 lesson' : `${lessonsWaiting} lessons`} from your notes</span><span className="block text-sm text-muted">The Analyst turned your review notes into rules for every future video.</span></p>

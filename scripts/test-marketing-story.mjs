@@ -1,0 +1,273 @@
+// Tests the story explainer (the main format): its cost estimate, the code checks on figures and on
+// where the company shows up, story production (one narration line per scene, industry pictures drawn
+// once and reused, living pictures only when the budget has room), "approve all" and the render job.
+// In-memory store, fake Claude and fake fal, so nothing is spent or sent. Run: npm test
+import assert from 'node:assert/strict';
+import { createMemoryStore } from '../lib/marketing/store-memory.js';
+import { createBudget } from '../lib/marketing/budget.js';
+import { createPipeline, spokenSeconds, takeWords, splitTake } from '../lib/marketing/pipeline.js';
+import { judgeTrack, STORY_MUSIC_PROMPT, STORY_MUSIC_RULE } from '../lib/marketing/music.js';
+import { createRenderQueue } from '../lib/marketing/render-queue.js';
+import { hardCheck } from '../lib/marketing/agents.js';
+import { CARTOON, STORY, estimate, cleanPlan } from '../lib/marketing/styles.js';
+import { figuresCheck, brandPlacementCheck, storyFigures, spoken, BUILT_IN_PICTURES } from '../lib/marketing/story.js';
+
+const NOW = new Date('2026-12-01T15:00:00Z'); // 10:00 in Toronto
+const now = () => NOW;
+const ENV = { FAL_KEY: 'k', VIDEOS_READ_WRITE_TOKEN: 'vercel_blob_rw_x' };
+const voice = { voiceCostMicros: (t) => t.length * 20, MODEL: 'fal-ai/kokoro/american-english', voiceInput: (t) => ({ prompt: t }), audioUrlFrom: (o) => o.audio.url };
+
+const L = (text, amount = 0, flag = '') => ({ text, amount, flag });
+/** The "Friday night" mock as a script: the issue first, AutomationWorks only in the last part. */
+const STORY_SCRIPT = () => ({
+  durationSeconds: 44, business: 'Marigold Kitchen',
+  scenes: [
+    { kind: 'number', voiceover: 'This takeout spot lost [$672] in one Friday night.', label: 'gone in one Friday night', lines: [], count: 0, amount: 672 },
+    { kind: 'street', voiceover: "It's [seven] o'clock. You're hungry, so you [call.]", label: 'Marigold Kitchen', lines: [L('Thai takeout · Fri 7:00 PM')], count: 0, amount: 0 },
+    { kind: 'call', voiceover: 'It rings. And [rings.] [Nobody] picks up.', label: 'Marigold Kitchen', lines: [L('No answer', 0, 'bad')], count: 0, amount: 48 },
+    { kind: 'place', voiceover: "[Inside,] the phone hasn't [stopped] ringing.", label: 'Right now', lines: [L('Phone: 4 callers waiting', 0, 'bad'), L('Cook: plating 6 orders')], count: 0, amount: 0 },
+    { kind: 'checkout', voiceover: 'So you order on a delivery [app] instead.', label: 'Checkout · delivery app', lines: [L('2× Pad thai', 32), L('Spring rolls', 9), L('Thai iced tea', 7)], count: 0, amount: 0 },
+    { kind: 'receipt', voiceover: 'Same [food,] but the app keeps a [cut] of every order.', label: 'Delivery app payout', lines: [L('Customer paid for food', 48), L('Kept by the app', -14.4, 'highlight')], count: 0, amount: 0 },
+    { kind: 'tally', voiceover: '[14] missed calls on one Friday is more than [$600] gone.', label: 'Friday night', lines: [L('Missed calls'), L('Average order')], count: 14, amount: 48 },
+    { kind: 'fix', voiceover: 'At [AutomationWorks,] we set up an assistant that picks up when you [can’t.]', label: 'Missed-call assistant', lines: [L('Answers every call'), L('Takes the order')], count: 0, amount: 0 },
+    { kind: 'share', voiceover: 'Know someone who runs a [restaurant?] [Send] this to them.', label: 'Dana', lines: [], count: 0, amount: 0 },
+  ],
+  captions: { instagram: 'Ever wondered why the phone just rings out? Book a free audit at the link in our bio.', tiktok: 'Why nobody picks up on a Friday. Book a free audit at the link in our bio.', youtubeTitle: 'Why nobody picks up on a Friday night', youtubeDescription: 'The story of one busy takeout spot.' },
+  hashtags: { instagram: ['#restaurant'], tiktok: ['#smallbusiness'] },
+});
+
+function fakeClient({ ideas, script = STORY_SCRIPT }) {
+  const calls = [];
+  const respond = async (params) => {
+    const text = typeof params.messages[0].content === 'string' ? params.messages[0].content : '';
+    const kind = { 6000: text.startsWith('Propose') ? 'ideas' : 'script', 8000: 'story', 2000: 'review', 2500: 'qc', 3000: 'fix', 1200: 'lesson', 1500: 'analyst' }[params.max_tokens];
+    calls.push({ kind, text, system: params.system });
+    const body = kind === 'ideas' ? ideas() : kind === 'story' ? script(text) : kind === 'review' ? { pass: true, problems: [] } : {};
+    return { model: params.model, stop_reason: 'end_turn', usage: { input_tokens: 3000, output_tokens: 600 }, content: [{ type: 'text', text: JSON.stringify(body) }] };
+  };
+  return { calls, of: (k) => calls.filter((c) => c.kind === k), messages: { create: respond }, beta: { messages: { create: respond } } };
+}
+
+const IDEAS = (n, industry = 'Restaurants and takeout') => () => ({ ideas: ['Why nobody picks up on a Friday night', 'The order that never reached the kitchen', 'Where the delivery app money goes', 'The table that was never booked'].slice(0, n).map((title, i) => ({ title, service: 'Operations automation', industry, hook: 'This takeout spot lost a whole Friday night.', shows: 'Calls ringing out, a delivery app order, the money lost.', format: '40 s story', gag: '', arc: ['money_leak', 'customer_view', 'three_signs', 'myth_fact'][i], hookStyle: 'number' })) });
+
+/** Fake fal: each job finishes on its second status check; outputs shaped like each model's. */
+function fakeFal() {
+  const jobs = new Map();
+  const submits = [];
+  let n = 0;
+  // ElevenLabs returns a timing for each word it was sent (0.3 s a word, a 0.5 s pause after each sentence).
+  const timings = (text) => {
+    let t = 0;
+    return text.split(/\s+/).filter(Boolean).map((w) => { const word = { text: w, start: t, end: t + 0.25 }; t += /[.?!,]$/.test(w) ? 0.8 : 0.3; return word; });
+  };
+  const out = (model, id, input) => {
+    if (model === STORY.pictureModel) return { images: [{ url: `https://fal.media/img/${id}.jpg` }] };
+    if (model === CARTOON.clipModel) return { video: { url: `https://fal.media/clip/${id}.mp4` } };
+    if (model === STORY.voiceModel) return STORY.voiceEngine === 'minimax' ? { audio: { url: `https://fal.media/vo/${id}.mp3` }, duration_ms: 2600 }
+      : { audio: { url: `https://fal.media/vo/${id}.mp3` }, timestamps: timings(input.text) };
+    return { audio: { url: `https://fal.media/a/${id}.wav` } };
+  };
+  return {
+    submits,
+    submit: async (model, input) => { const id = `r${++n}`; submits.push({ model, input, id }); jobs.set(id, { model, input, checks: 0 }); return { requestId: id, statusUrl: id, responseUrl: id }; },
+    collect: async (job) => { const j = jobs.get(job.statusUrl); j.checks++; return j.checks < 2 ? { done: false } : { done: true, output: out(j.model, job.statusUrl, j.input) }; },
+  };
+}
+
+function setup({ ideas = IDEAS(2), cap, plan } = {}) {
+  const store = createMemoryStore();
+  const budget = createBudget({ store, now });
+  const fal = fakeFal();
+  const client = fakeClient({ ideas });
+  const pipeline = createPipeline({ store, budget, now, client, env: ENV, voice, fal, sleep: async () => {}, startRender: async () => ({ started: true }) });
+  const init = async () => {
+    if (cap) await store.setSetting('monthly_cap_usd', cap);
+    if (plan) await store.setSetting('video_plan', plan);
+  };
+  return { store, budget, fal, client, pipeline, init };
+}
+
+/** Tick until every video has left production (or give up). */
+async function runUntilMade(t, max = 12) {
+  for (let i = 0; i < max; i++) {
+    await t.pipeline.tick();
+    const vs = await t.store.listVideos({ sinceDay: '2026-12-01' });
+    if (vs.filter((v) => v.stage !== 'idea_review').every((v) => v.stage === 'produce' && v.status === 'render_queued')) return vs;
+  }
+  return t.store.listVideos({ sinceDay: '2026-12-01' });
+}
+
+// ---------------------------------------------------------------- cost and plan
+{
+  const e = estimate('story');
+  assert.ok(e.total > 80_000 && e.total < 250_000, `a story costs well under a quarter (got ${e.total})`);
+  assert.equal(estimate('story', { newPictures: 2 }).total - e.total, 2 * STORY.pictureUsd * 1e6, 'new industry pictures add $0.08 each, once');
+  assert.ok(e.total * 10 < 6_670_000 / 2, '10 stories a day use well under half of the daily cap');
+  assert.equal(cleanPlan(null).mainStyle, 'story', 'stories are the main style');
+}
+
+// ---------------------------------------------------------------- narration length from either engine
+{
+  assert.equal(spokenSeconds({ duration_ms: 3200 }), 3.2, 'MiniMax reports the length');
+  assert.equal(spokenSeconds({ timestamps: [{ text: 'a', start: 0, end: 1.2 }, { text: 'b', start: 1.3, end: 2.75 }] }), 2.75, 'ElevenLabs: the last word ends it');
+  assert.equal(spokenSeconds({ timestamps: { words: [{ word: 'a', start_time: 0, end_time: 1.9 }] } }), 1.9);
+  assert.equal(spokenSeconds({ audio: { url: 'x' } }), null, 'unknown: the renderer measures the file');
+
+  // The music rule: dark detuned saw texture, a motif, a strong opening, no vocals or drops, a business licence.
+  const fullLicense = { business: true, monetized: true, ads: true, platforms: ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'LinkedIn'] };
+  const good = { tags: ['dark synthwave', 'detuned saw', 'ominous', 'hypnotic'], introSeconds: 1, vocals: 'none', drop: false, motif: true, bpm: 88 };
+  assert.equal(judgeTrack({ ...good, license: fullLicense }).verdict, 'use');
+  assert.equal(judgeTrack(good).verdict, 'reference-only', 'no licence, reference only');
+  assert.match(judgeTrack({ ...good, license: { ...fullLicense, platforms: ['YouTube'] } }).reasons[0], /instagram, tiktok, facebook, linkedin/);
+  assert.equal(judgeTrack({ ...good, tags: ['happy ukulele', 'synth'] }).verdict, 'reject', 'playful beds are out');
+  assert.equal(judgeTrack({ ...good, vocals: 'lyrics' }).verdict, 'reject');
+  assert.equal(judgeTrack({ ...good, drop: true }).verdict, 'reject');
+  assert.equal(judgeTrack({ ...good, introSeconds: 12 }).verdict, 'reject', 'a long intro is out...');
+  assert.equal(judgeTrack({ ...good, introSeconds: 12, startAt: 24, license: fullLicense }).verdict, 'use', '...unless a strong start point is given');
+  assert.equal(judgeTrack({ tags: 'dark detuned synth, eerie' }).verdict, 'needs-listening', 'unknowns are checked by ear, never guessed');
+  assert.match(STORY_MUSIC_PROMPT, /detuned/); assert.ok(STORY_MUSIC_RULE.mustHave.length >= 4);
+
+  // Cutting a one-take narration into lines (shaped like ElevenLabs' real word timings).
+  const words = takeWords({ timestamps: [
+    { text: 'Lost', start: 0, end: 0.3 }, { text: '$672.', start: 0.4, end: 1.1 },
+    { text: 'You', start: 1.6, end: 1.7 }, { text: "can't,", start: 1.8, end: 2.2 }, { text: 'and', start: 2.24, end: 2.3 }, { text: 'so', start: 2.4, end: 2.6 }] });
+  assert.equal(words.length, 6);
+  assert.deepEqual(takeWords({ wordTimings: [{ text: 'Hi', startSeconds: 0, endSeconds: 0.2 }, { text: '—', startSeconds: 0.2, endSeconds: 0.3 }] }), [{ text: 'Hi', start: 0, end: 0.2 }], 'punctuation alone is not a word');
+  assert.deepEqual(splitTake(words, ['Lost $672.', "You can't,", 'and so']), [
+    { from: 0, seconds: 1.25 }, { from: 1.55, seconds: 0.67 }, { from: 2.22, seconds: 0.53 }], 'each line ends just before the next one starts, and no sound plays twice');
+  assert.equal(splitTake(words, ['Lost $672.', 'You']), null, 'words that do not match the script mean recording line by line');
+}
+
+// ---------------------------------------------------------------- figures check
+{
+  const scenes = STORY_SCRIPT().scenes;
+  assert.deepEqual(figuresCheck(scenes), [], 'the mock story’s figures all add up');
+  const { money } = storyFigures(scenes);
+  assert.ok(money.has(672) && money.has(48) && money.has(14.4), 'totals are worked out in code');
+  const wrong = scenes.map((s) => ({ ...s }));
+  wrong[0] = { ...wrong[0], voiceover: 'This takeout spot lost [$900] in one Friday night.' };
+  assert.ok(figuresCheck(wrong).some((p) => p.where === 'Scene 1' && /match a figure/.test(p.rule)), 'a dollar amount that matches nothing fails');
+  const big = scenes.map((s) => (s.kind === 'number' ? { ...s, amount: 700 } : s));
+  assert.ok(figuresCheck(big).some((p) => /big number/.test(p.rule)), 'the big number must equal a figure in the story');
+  const words = scenes.map((s, i) => (i === 6 ? { ...s, voiceover: 'That is six hundred dollars gone.' } : s));
+  assert.ok(figuresCheck(words).some((p) => /digits/.test(p.rule)), 'money in words is refused');
+  const hedges = scenes.map((s, i) => (i === 6 ? { ...s, voiceover: 'Almost [$700] gone, about $670 really.' } : s));
+  assert.deepEqual(figuresCheck(hedges), [], '"almost" and "about" allow a close figure');
+  const tally = scenes.map((s) => (s.kind === 'tally' ? { ...s, count: 0 } : s));
+  assert.ok(figuresCheck(tally).some((p) => /tally needs/.test(p.rule)));
+}
+
+// ---------------------------------------------------------------- brand placement and the rules check
+{
+  const scenes = STORY_SCRIPT().scenes;
+  assert.deepEqual(brandPlacementCheck(scenes), [], 'the company only shows up at the end');
+  const early = scenes.map((s, i) => (i === 1 ? { ...s, voiceover: 'Our assistant answers every call.' } : s));
+  assert.equal(brandPlacementCheck(early)[0].where, 'Scene 2', 'the company may not appear in the first two thirds');
+  const earlyFix = [scenes[0], { ...scenes[7] }, ...scenes.slice(1, 7), scenes[8]];
+  assert.equal(brandPlacementCheck(earlyFix).length, 1, 'neither may the fix scene');
+
+  const video = (s) => ({ title: 'Why nobody picks up on a Friday night', data: { style: 'story', scenes: s, captions: STORY_SCRIPT().captions } });
+  assert.deepEqual(hardCheck(video(scenes)), [], 'a story may show illustrative figures');
+  const price = scenes.map((s, i) => (i === 7 ? { ...s, voiceover: 'AutomationWorks sets this up for $99 a month.' } : s));
+  assert.ok(hardCheck(video(price)).some((p) => /price of AutomationWorks/.test(p.rule)), 'never a price of our own');
+  assert.ok(hardCheck({ ...video(scenes), title: 'The $672 Friday night' }).length > 0, 'titles and captions keep every rule');
+}
+
+// ---------------------------------------------------------------- strategist, approve all, production and the render job
+{
+  const t = setup({ ideas: IDEAS(3) });
+  await t.init();
+  await t.pipeline.tick();
+  const ideas = await t.store.listVideos({ sinceDay: '2026-12-01' });
+  assert.equal(ideas.length, 3);
+  assert.ok(ideas.every((v) => v.data.style === 'story'), 'every idea is a story by default');
+  assert.deepEqual(ideas.map((v) => v.data.arc).sort(), ['customer_view', 'money_leak', 'three_signs'], 'each idea keeps its arc');
+  assert.ok(ideas.every((v) => v.data.hookStyle === 'number'));
+  const prompt = t.client.of('ideas')[0].text;
+  assert.match(prompt, /only at the end|not ads/i, 'ideas are everyday issues first, the company last');
+
+  assert.equal(await t.pipeline.approveIdeas([...ideas.map((v) => v.id), ideas[0].id, 'nope']), 3, 'approve all approves each idea once');
+  assert.equal(await t.pipeline.approveIdeas(ideas.map((v) => v.id)), 0, 'already approved ideas are skipped');
+  assert.match((await t.store.recentEvents(5)).map((e) => e.text).join('\n'), /Approved 3 ideas at once/);
+
+  const made = await runUntilMade(t);
+  const v = made.find((x) => x.id === ideas[0].id);
+  assert.equal(v.stage, 'produce'); assert.equal(v.status, 'render_queued');
+  assert.equal(v.data.business, 'Marigold Kitchen');
+  const voices = t.fal.submits.filter((s) => s.model === STORY.voiceModel);
+  assert.equal(voices.length, 3, 'one continuous narration take per story');
+  assert.equal(STORY.voiceModel, 'elevenlabs/tts/eleven-v4', 'stories are narrated by ElevenLabs v4 Hale, like the first mock');
+  assert.equal(voices[0].input.voice, 'dXtC3XhB9GtPusIpNtQx');
+  assert.equal(voices[0].input.similarity_boost, 0.75);
+  assert.equal(voices[0].input.timestamps, true, 'word timestamps cut the take into lines');
+  assert.ok(voices[0].input.text.startsWith('This takeout spot lost $672 in one Friday night. '), 'the whole story in one read');
+  const take = v.data.scenes[0].audioUrl;
+  assert.ok(take.startsWith('https://') && v.data.scenes.every((s) => s.audioUrl === take), 'every scene plays its stretch of the one take');
+  assert.equal(v.data.scenes[0].audioFrom, 0);
+  assert.ok(v.data.scenes.every((s, i) => s.voiceSeconds > 0 && (!i || s.audioFrom >= v.data.scenes[i - 1].audioFrom + v.data.scenes[i - 1].voiceSeconds)), 'lines follow one another without overlapping');
+  assert.ok(!voices.some((s) => /[[\]]/.test(s.input.text)), 'the narrator never reads the [key word] markers');
+  assert.equal(t.fal.submits.filter((s) => s.model === STORY.pictureModel).length, 0, 'restaurants use the built-in pictures');
+  assert.deepEqual(v.data.pictures.street, BUILT_IN_PICTURES['Restaurants and takeout'].street);
+
+  // Living pictures: animated once per industry from the built-in source, shared by every story.
+  const clips = t.fal.submits.filter((s) => s.model === CARTOON.clipModel);
+  assert.equal(clips.length, 2, 'the street and the inside picture are each animated once');
+  assert.deepEqual(clips.map((c) => c.input.image_url).sort(), [BUILT_IN_PICTURES['Restaurants and takeout'].placeSource, BUILT_IN_PICTURES['Restaurants and takeout'].streetSource].sort());
+  const pack = await t.store.getSetting('story_pictures');
+  assert.ok(pack['Restaurants and takeout'].streetClipUrl.startsWith('https://fal.media/clip/'));
+  const ledger = (service) => t.store._ledger.filter((l) => l.service === service);
+  assert.ok(ledger('voice').every((l) => l.status === 'settled') && ledger('clips').every((l) => l.status === 'settled'), 'every cost is settled and shows on the dashboard');
+
+  const queue = createRenderQueue({ store: t.store, now, env: ENV, generateToken: async (o) => `tok:${o.pathname}` });
+  const jobs = await queue.jobs({ limit: 5 });
+  const job = jobs.find((j) => j.id === v.id);
+  assert.equal(job.composition, 'StoryExplainer');
+  assert.equal(job.business, 'Marigold Kitchen');
+  assert.ok(job.trades.length >= 4, 'the share scene names trades in the same industry');
+  assert.equal(job.scenes.length, 9);
+  assert.equal(job.scenes[0].spoken, 'This takeout spot lost $672 in one Friday night.');
+  assert.equal(job.scenes[0].voiceover, 'This takeout spot lost [$672] in one Friday night.', 'the template still sees the key words');
+  assert.ok(job.scenes.every((s) => s.audioUrl && s.voiceSeconds && typeof s.audioFrom === 'number'));
+  assert.ok(jobs.some((j) => j.pictures.streetClip?.startsWith('https://')), 'stories made after the clip exists use the living picture');
+}
+
+// ---------------------------------------------------------------- new industry: pictures drawn once; no clips on a tight budget
+{
+  const t = setup({ ideas: IDEAS(2, 'Real estate'), cap: 40 }); // $40 a month = about $1.29 a day
+  await t.init();
+  await t.pipeline.tick();
+  const ideas = await t.store.listVideos({ sinceDay: '2026-12-01' });
+  await t.pipeline.approveIdeas(ideas.map((v) => v.id));
+  const made = await runUntilMade(t);
+  assert.ok(made.every((v) => v.status === 'render_queued'), 'both stories are made');
+  const pictures = t.fal.submits.filter((s) => s.model === STORY.pictureModel);
+  assert.equal(pictures.length, 2, 'the street and inside pictures are drawn once for both stories');
+  assert.ok(pictures.every((p) => p.input.aspect_ratio === '9:16'));
+  assert.ok(made.every((v) => v.data.pictures.street?.startsWith('https://fal.media/img/')), 'both stories use the same pictures');
+  assert.equal(t.fal.submits.filter((s) => s.model === CARTOON.clipModel).length, 0, 'no living pictures without $3 of room in the budget');
+  assert.equal(t.store._ledger.filter((l) => l.service === 'images').length, 2);
+}
+
+// ---------------------------------------------------------------- 10 to 15 a day: the owner sets the count
+{
+  assert.equal(cleanPlan({ videosPerDay: 15 }).videosPerDay, 15);
+  assert.equal(cleanPlan({ videosPerDay: 99 }).videosPerDay, 20, 'at most 20 a day');
+  assert.equal(cleanPlan({ videosPerDay: 0 }).videosPerDay, 10, 'nonsense falls back to the default');
+  const many = () => ({ ideas: Array.from({ length: 17 }, (_, i) => ({ ...IDEAS(1)().ideas[0], title: `Everyday problem number ${i + 1} ${'abcdefghijklmnopq'[i].repeat(5)}` })) });
+  const t = setup({ ideas: many, plan: { mainStyle: 'story', videosPerDay: 15, cartoonsPerDay: 0, quality: '480p' } });
+  await t.init();
+  await t.pipeline.tick();
+  assert.match(t.client.of('ideas')[0].text, /\b17\b/, '15 a day means 17 ideas (two spare)');
+  assert.equal((await t.store.listVideos({ sinceDay: '2026-12-01' })).length, 17);
+}
+
+// ---------------------------------------------------------------- the owner can keep illustrated explainers as the main style
+{
+  const t = setup({ ideas: IDEAS(2), plan: { mainStyle: 'explainer', cartoonsPerDay: 0, quality: '480p' } });
+  await t.init();
+  await t.pipeline.tick();
+  const ideas = await t.store.listVideos({ sinceDay: '2026-12-01' });
+  assert.ok(ideas.every((v) => v.data.style === 'explainer'));
+}
+
+console.log('Story explainer tests passed.');

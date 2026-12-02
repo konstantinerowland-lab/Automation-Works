@@ -1,0 +1,39 @@
+# Renders the sample story explainer (and a still of every scene) whenever a pull request changes
+# the video templates, so a change can be watched before it reaches the agents. Spends nothing:
+# the sample uses the built-in restaurant pictures and no narration. Download the "story-sample"
+# artifact from the run's summary page.
+name: Video sample
+on:
+  pull_request:
+    paths:
+      - 'video/**'
+      - '.github/workflows/video-sample.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: video-sample-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+      - name: Render the story sample
+        working-directory: video
+        run: |
+          npm ci --no-audit --no-fund
+          node render.mjs --sample StoryExplainer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: story-sample
+          path: |
+            video/out/sample-StoryExplainer.mp4
+            video/out/stills/
+          retention-days: 14
