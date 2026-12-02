@@ -50,7 +50,7 @@ function fakeClient({ ideas, script = STORY_SCRIPT, restory = RESTORY }) {
   const calls = [];
   const respond = async (params) => {
     const text = typeof params.messages[0].content === 'string' ? params.messages[0].content : '';
-    const kind = { 10000: 'ideas', 6000: text.startsWith('Propose') ? 'ideas' : 'script', 7000: 'restory', 8000: 'story', 2000: 'review', 2500: 'qc', 3000: 'fix', 1200: 'lesson', 1500: 'analyst' }[params.max_tokens];
+    const kind = { 18000: 'ideas', 6000: text.startsWith('Propose') ? 'ideas' : 'script', 7000: 'restory', 8000: 'story', 2000: 'review', 2500: 'qc', 3000: 'fix', 1200: 'lesson', 1500: 'analyst' }[params.max_tokens];
     calls.push({ kind, text, system: params.system });
     const body = kind === 'ideas' ? ideas() : kind === 'restory' ? restory(text) : kind === 'story' ? script(text) : kind === 'review' ? { pass: true, problems: [] } : {};
     return { model: params.model, stop_reason: 'end_turn', usage: { input_tokens: 3000, output_tokens: 600 }, content: [{ type: 'text', text: JSON.stringify(body) }] };
@@ -354,7 +354,7 @@ async function runUntilMade(t, max = 12) {
 
 // ---------------------------------------------------------------- the story editor sharpens ideas and scripts
 {
-  // A client that answers the idea editor (7500 tokens) and the story editor (9000) as scripted.
+  // A client that answers the idea editor (16000 tokens) and the story editor (9000) as scripted.
   const editRounds = [];
   const ideaEdits = [];
   const base = fakeClient({ ideas: IDEAS(3) });
@@ -362,7 +362,7 @@ async function runUntilMade(t, max = 12) {
   const better = () => ({ ...STORY_SCRIPT(), scenes: [{ kind: 'number', voiceover: 'The busiest takeout spot on your street could be [losing] money.', label: 'gone in one Friday night', lines: [], count: 0, amount: 672 }, ...STORY_SCRIPT().scenes.slice(1)] });
   const respond = async (params) => {
     const text = params.messages[0].content;
-    if (params.max_tokens === 7500) {
+    if (params.max_tokens === 16000) {
       ideaEdits.push({ text, model: params.model });
       const body = { ideas: [{ n: 1, score: 5, weakest: 'plain complaint', title: 'Why the busiest kitchen loses Friday', hook: 'The busiest kitchen on your street could be losing money.', shows: 'x', thesis: 'Busy looks like winning; the calls nobody answers cost more than the orders.', beats: 'rings out → app order → app cut → 14 calls', twist: 'more ads bring more calls nobody answers', payoff: 'Sometimes it is the busiest way to lose money.' }, { n: 2, score: 9, weakest: '', title: 'KEEP', hook: 'KEEP', shows: '', thesis: '', beats: '', twist: '', payoff: '' }, { n: 7, score: 1, title: 'Stray', hook: 'Stray' }] };
       return { model: params.model, stop_reason: 'end_turn', usage: { input_tokens: 3000, output_tokens: 600 }, content: [{ type: 'text', text: JSON.stringify(body) }] };
@@ -381,8 +381,17 @@ async function runUntilMade(t, max = 12) {
   const budget = createBudget({ store, now });
   const pipeline = createPipeline({ store, budget, now, client, env: ENV, voice, fal: fakeFal(), sleep: async () => {}, startRender: async () => ({ started: true }) });
   await store.setSetting('video_plan', { mainStyle: 'story', cartoonsPerDay: 0, quality: '480p' });
+  // A slow round (the Strategist's call takes minutes in production): the drafts wait for the editor.
+  const slow = await pipeline.tick({ budgetMs: 0 });
+  assert.deepEqual(slow.done, ['ideas drafted']);
+  assert.equal((await store.listVideos({ sinceDay: '2026-12-01' })).length, 0, 'nothing reaches your review before the editor reads it');
+  assert.equal(ideaEdits.length, 0);
+  assert.equal(slow.inProgress, 1, 'the agents\' run keeps going while the drafts wait');
+  assert.match((await store.recentEvents(5)).map((e) => e.text).join('\n'), /Planned 3 ideas. The story editor reads them next/);
   await pipeline.tick();
+  assert.equal(await store.getSetting('idea_drafts', null), null, 'the drafts are cleared once edited');
   const ideas = await store.listVideos({ sinceDay: '2026-12-01' });
+  assert.equal(ideas.length, 3);
   assert.equal(ideaEdits.length, 1, 'the story editor reads the day\'s ideas once');
   assert.equal(ideaEdits[0].model, 'claude-opus-5-5');
   assert.match(ideaEdits[0].text, /counterintuitive/);
