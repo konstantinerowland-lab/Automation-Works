@@ -70,10 +70,12 @@ const falOnly = process.argv.includes('--fal');
 let vars;
 if (falOnly) {
   console.log('Step 2 of 3: paste your fal API key and press Enter. What you type stays hidden.');
-  const falKey = await askHidden('fal API key: ');
-  if (falKey.length < 20 || /\s/.test(falKey)) {
-    console.error('That doesn’t look like a fal API key. Nothing was saved. Run this again to retry.');
-    process.exit(1);
+  let falKey = '';
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    falKey = await askHidden('fal API key: ');
+    if (falKey.length >= 20 && !/\s/.test(falKey)) break;
+    console.log(falKey ? 'That doesn’t look like a fal key. Paste it again (Cmd+V), then press Enter.' : 'Nothing was pasted. Press Cmd+V first, then Enter.');
+    if (attempt === 3) { console.error('Nothing was saved. Run this again to retry.'); process.exit(1); }
   }
   vars = { FAL_KEY: falKey };
 } else {
