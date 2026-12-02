@@ -124,10 +124,6 @@ const card: React.CSSProperties = { position: 'absolute', background: '#17191c',
 const paper: React.CSSProperties = { position: 'absolute', background: C.ivory, color: '#16171a', borderRadius: 10, boxShadow: '0 40px 90px rgba(0,0,0,0.65)', fontFamily: 'DM Sans' };
 const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 20 };
 
-function Label({ text, top = 1480 }: { text: string; top?: number }) {
-  return <div style={{ position: 'absolute', left: 80, top, fontFamily: 'DM Sans', fontSize: 22, fontWeight: 600, letterSpacing: 0.5, color: '#9a9ca1', background: 'rgba(12,13,15,0.72)', padding: '6px 14px', borderRadius: 999 }}>{text}</div>;
-}
-
 /** A hand holding a phone (photo), with a screen drawn in code at normal phone size. */
 function Phone({ children, t }: { children: React.ReactNode; t: number }) {
   const lift = ease(t, 0, 14);
@@ -202,7 +198,8 @@ function SceneBursts({ s, t }: { s: StoryScene; t: number }) {
     case 'call': return s.lines[0]?.flag === 'bad' ? <Burst t={t} at={Math.max(30, f - 40) + 4} items={[missed, missed]} x={540} y={980} spread={1.3} /> : null;
     case 'call_log': return <Burst t={t} at={10 + Math.min(4, s.lines.length - 1) * 7 + 6} items={s.lines.filter((l) => l.flag === 'bad').slice(0, 4).map(() => missed)} x={900} y={720} spread={0.8} />;
     case 'pile': return <Burst t={t} at={20} items={[{ text: 'New order', bg: C.orange, fg: C.ink }, { text: 'New order', bg: C.orange, fg: C.ink }, { text: 'Where’s my food?', bg: '#fff', fg: C.ink }]} x={540} y={820} spread={1.2} />;
-    case 'fix': case 'printout': return <Burst t={t} at={f - 30} items={[{ text: '✓', bg: C.ok, fg: '#fff' }, { text: '✓', bg: C.ok, fg: '#fff' }, { text: '✓', bg: C.ok, fg: '#fff' }]} x={540} y={760} />;
+    // On the fix scene the checks rise from under the card, clear of the logo and the card's title.
+    case 'fix': case 'printout': return <Burst t={t} at={f - 30} items={[{ text: '✓', bg: C.ok, fg: '#fff' }, { text: '✓', bg: C.ok, fg: '#fff' }, { text: '✓', bg: C.ok, fg: '#fff' }]} x={540} y={s.kind === 'fix' ? 1260 : 760} />;
     case 'share': return <Burst t={t} at={Math.max(36, f * 0.55) + 8} items={[{ text: '♥', bg: '#ff4d6d', fg: '#fff' }, { text: '♥', bg: '#ff4d6d', fg: '#fff' }, { text: '♥', bg: '#ff4d6d', fg: '#fff' }]} x={540} y={1250} />;
     default: return null;
   }
@@ -247,7 +244,6 @@ function Street({ s, t, ctx }: SceneProps) {
         <div style={{ fontSize: 31, fontWeight: 800 }}>{s.label || ctx.business}</div>
         {s.lines[0]?.text && <div style={{ fontSize: 24, color: '#9a9da3', marginTop: 4 }}>{s.lines[0].text}</div>}
       </div>
-      <Label text="Illustrative · fictional business" top={1470} />
     </AbsoluteFill>
   );
 }
@@ -266,7 +262,6 @@ function Place({ s, t, ctx }: SceneProps) {
           </div>
         ))}
       </div>
-      <Label text="Illustrative · fictional business" top={1490} />
     </AbsoluteFill>
   );
 }
@@ -282,7 +277,6 @@ function BigNumber({ s, t }: SceneProps) {
       <div style={{ position: 'absolute', left: -200, top: 380, width: 1480, height: 1100, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,91,31,0.26), rgba(255,91,31,0) 62%)', opacity: ease(t, 0, 20) }} />
       <div style={{ position: 'absolute', left: 0, right: 0, top: 720, textAlign: 'center', fontFamily: 'Bricolage Grotesque', fontWeight: 800, fontSize: shown.length > 6 ? 230 : 290, letterSpacing: -10, color: C.orange, transform: `scale(${0.7 + 0.3 * p})` }}>{shown}</div>
       <div style={{ position: 'absolute', left: 90, right: 120, top: 1080, textAlign: 'center', fontFamily: 'DM Sans', fontWeight: 700, fontSize: 52, color: C.ivory, opacity: ease(t, 14, 24) }}>{s.label}</div>
-      <Label text="Illustrative figures" />
     </AbsoluteFill>
   );
 }
@@ -365,7 +359,6 @@ function CallLog({ s, t, ctx }: SceneProps) {
           </div>
         ))}
       </div>
-      <Label text="Illustrative · fictional business" top={1440} />
     </AbsoluteFill>
   );
 }
@@ -433,7 +426,6 @@ function Receipt({ s, t, ctx }: SceneProps) {
         <div style={{ height: 2, background: C.line, margin: '10px 0' }} />
         <div style={{ ...row, fontSize: 36, padding: '12px 0', fontWeight: 800, opacity: ease(t, 34, 40) }}><span>Total</span><span>{money(total)}</span></div>
       </div>
-      <Label text="Illustrative figures" top={1470} />
     </AbsoluteFill>
   );
 }
@@ -454,7 +446,6 @@ function Tally({ s, t, ctx }: SceneProps) {
           <span>{means}</span><span>{money(Math.round(total * ease(t, 44, 72) * 100) / 100)}</span>
         </div>
       </div>
-      <Label text="Illustrative figures" top={1480} />
     </AbsoluteFill>
   );
 }
@@ -492,7 +483,6 @@ function Chat({ s, t }: SceneProps) {
         </div>
       </div>
       <div style={{ position: 'absolute', left: 90, width: 900, top: 820 }}><Bubbles lines={s.lines} t={t} frames={s.frames} /></div>
-      <Label text={answered ? 'Illustrative workflow' : 'Illustrative'} top={1480} />
     </AbsoluteFill>
   );
 }
@@ -555,7 +545,6 @@ function Checklist({ s, t, brand = false }: SceneProps & { brand?: boolean }) {
           );
         })}
       </div>
-      {brand && <Label text="Illustrative workflow" top={1480} />}
     </AbsoluteFill>
   );
 }
@@ -596,7 +585,6 @@ function Printout({ s, t }: SceneProps) {
           {lines.map((l, i) => <div key={i} style={i === lines.length - 1 ? { color: C.ok, fontWeight: 800 } : undefined}>{l.text}</div>)}
         </div>
       </div>
-      <Label text="Illustrative workflow" top={1470} />
     </AbsoluteFill>
   );
 }

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { createMemoryStore } from '../lib/marketing/store-memory.js';
 import { createBudget } from '../lib/marketing/budget.js';
 import { createPipeline, spokenSeconds, takeWords, splitTake } from '../lib/marketing/pipeline.js';
+import { judgeTrack, STORY_MUSIC_PROMPT, STORY_MUSIC_RULE } from '../lib/marketing/music.js';
 import { createRenderQueue } from '../lib/marketing/render-queue.js';
 import { hardCheck } from '../lib/marketing/agents.js';
 import { CARTOON, STORY, estimate, cleanPlan } from '../lib/marketing/styles.js';
@@ -111,6 +112,20 @@ async function runUntilMade(t, max = 12) {
   assert.equal(spokenSeconds({ timestamps: [{ text: 'a', start: 0, end: 1.2 }, { text: 'b', start: 1.3, end: 2.75 }] }), 2.75, 'ElevenLabs: the last word ends it');
   assert.equal(spokenSeconds({ timestamps: { words: [{ word: 'a', start_time: 0, end_time: 1.9 }] } }), 1.9);
   assert.equal(spokenSeconds({ audio: { url: 'x' } }), null, 'unknown: the renderer measures the file');
+
+  // The music rule: dark detuned saw texture, a motif, a strong opening, no vocals or drops, a business licence.
+  const fullLicense = { business: true, monetized: true, ads: true, platforms: ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'LinkedIn'] };
+  const good = { tags: ['dark synthwave', 'detuned saw', 'ominous', 'hypnotic'], introSeconds: 1, vocals: 'none', drop: false, motif: true, bpm: 88 };
+  assert.equal(judgeTrack({ ...good, license: fullLicense }).verdict, 'use');
+  assert.equal(judgeTrack(good).verdict, 'reference-only', 'no licence, reference only');
+  assert.match(judgeTrack({ ...good, license: { ...fullLicense, platforms: ['YouTube'] } }).reasons[0], /instagram, tiktok, facebook, linkedin/);
+  assert.equal(judgeTrack({ ...good, tags: ['happy ukulele', 'synth'] }).verdict, 'reject', 'playful beds are out');
+  assert.equal(judgeTrack({ ...good, vocals: 'lyrics' }).verdict, 'reject');
+  assert.equal(judgeTrack({ ...good, drop: true }).verdict, 'reject');
+  assert.equal(judgeTrack({ ...good, introSeconds: 12 }).verdict, 'reject', 'a long intro is out...');
+  assert.equal(judgeTrack({ ...good, introSeconds: 12, startAt: 24, license: fullLicense }).verdict, 'use', '...unless a strong start point is given');
+  assert.equal(judgeTrack({ tags: 'dark detuned synth, eerie' }).verdict, 'needs-listening', 'unknowns are checked by ear, never guessed');
+  assert.match(STORY_MUSIC_PROMPT, /detuned/); assert.ok(STORY_MUSIC_RULE.mustHave.length >= 4);
 
   // Cutting a one-take narration into lines (shaped like ElevenLabs' real word timings).
   const words = takeWords({ timestamps: [
