@@ -145,12 +145,19 @@ const SCRIPT = () => ({
   const store = createMemoryStore();
   const budget = createBudget({ store, now });
   const spoken = [];
-  const voice = { voiceCostMicros: (t) => t.length * 20, speak: async (t) => { spoken.push(t); return `https://v3.fal.media/files/a/${spoken.length}.wav`; } };
+  const voice = { voiceCostMicros: (t) => t.length * 20, MODEL: 'fal-ai/kokoro/american-english', voiceInput: (t) => ({ prompt: t }), audioUrlFrom: (o) => o.audio.url };
+  // Fake fal queue: each job finishes on its second status check.
+  const falJobs = new Map();
+  const fal = {
+    submit: async (model, input) => { spoken.push(input.prompt); const id = `r${spoken.length}`; falJobs.set(id, 0); return { requestId: id, statusUrl: id, responseUrl: id }; },
+    collect: async (job) => { const n = falJobs.get(job.statusUrl) + 1; falJobs.set(job.statusUrl, n); return n < 2 ? { done: false } : { done: true, output: { audio: { url: `https://v3.fal.media/files/a/${job.statusUrl}.wav` } } }; },
+  };
+  const sleep = async () => {};
   const env = { FAL_KEY: 'k', VIDEOS_READ_WRITE_TOKEN: 'vercel_blob_rw_x' };
   const client = fakeClient({ ideas: () => ({ ideas: [IDEA(3)] }), script: () => ({ ...SCRIPT(), scenes: [{ voiceover: 'A reply goes out right away.', onScreen: 'Reply', visual: 'Phone', visualType: 'text_message', items: ['Hi', 'Hello!'] }, { voiceover: 'Book a free audit at the link in our bio.', onScreen: 'Free audit', visual: 'Logo', visualType: 'cta', items: [] }] }), review: () => ({ pass: true, problems: [] }) });
   scriptVersion = 1;
   let renderStarts = 0;
-  const pipeline = createPipeline({ store, budget, now, client, env, voice, startRender: async () => { renderStarts++; return { started: true }; } });
+  const pipeline = createPipeline({ store, budget, now, client, env, voice, fal, sleep, startRender: async () => { renderStarts++; return { started: true }; } });
   await pipeline.tick();
   const [idea] = await store.listVideos({ sinceDay: '2026-12-01' });
   await pipeline.decide(idea.id, 'approve');
@@ -159,15 +166,16 @@ const SCRIPT = () => ({
   assert.equal(v.stage, 'produce'); assert.equal(v.status, 'render_queued');
   assert.equal(spoken.length, 2);
   assert.ok(renderStarts >= 1, 'the render is started as soon as a video is queued');
-  assert.ok(v.data.scenes.every((s) => s.audioUrl.startsWith('https://')));
+  assert.ok(v.data.scenes.every((s) => s.audioUrl.startsWith('https://') && !s.voiceJob));
+  assert.ok(store._ledger.filter((l) => l.service === 'voice').every((l) => l.status === 'settled'), 'every reserved voice cost is settled');
   const voiceRows = store._ledger.filter((l) => l.service === 'voice');
   assert.equal(voiceRows.length, 2);
   assert.equal(voiceRows[0].micros, 'A reply goes out right away.'.length * 20);
   // A failing voice service is tried once per round, not over and over.
   {
     const st = createMemoryStore(); let calls = 0;
-    const badVoice = { voiceCostMicros: () => 10, speak: async () => { calls++; throw new Error('Voice service responded 401'); } };
-    const pb = createPipeline({ store: st, budget: createBudget({ store: st, now }), now, client, env, voice: badVoice });
+    const badFal = { submit: async () => { calls++; throw new Error('fal refused the job (401)'); }, collect: async () => ({ done: false }) };
+    const pb = createPipeline({ store: st, budget: createBudget({ store: st, now }), now, client, env, voice, fal: badFal, sleep });
     await pb.tick(); const [x] = await st.listVideos({ sinceDay: '2026-12-01' }); await pb.decide(x.id, 'approve'); await pb.tick();
     assert.equal(calls, 1);
     assert.equal((await st.getVideo(x.id)).status, 'queued');
@@ -201,7 +209,7 @@ const SCRIPT = () => ({
 
   // Without the video store connected, production waits and spends nothing.
   const store2 = createMemoryStore();
-  const p2 = createPipeline({ store: store2, budget: createBudget({ store: store2, now }), now, client, env: { FAL_KEY: 'k' }, voice });
+  const p2 = createPipeline({ store: store2, budget: createBudget({ store: store2, now }), now, client, env: { FAL_KEY: 'k' }, voice, fal, sleep });
   await p2.tick();
   const [i2] = await store2.listVideos({ sinceDay: '2026-12-01' });
   await p2.decide(i2.id, 'approve'); await p2.tick();
