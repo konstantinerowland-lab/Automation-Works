@@ -22,7 +22,7 @@ export interface ViewProps {
 }
 
 export function ViewToggle({ view, switchView, dark = false }: { view: 'pro' | 'live'; switchView: (v: 'pro' | 'live') => void; dark?: boolean }) {
-  const base = 'min-h-11 rounded-full px-4 text-sm font-semibold transition';
+  const base = 'min-h-11 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition sm:px-4';
   const on = dark ? 'bg-ivory text-ink' : 'bg-ink text-ivory';
   const off = dark ? 'text-ivory/80 hover:text-ivory' : 'text-ink/70 hover:text-ink';
   return (
