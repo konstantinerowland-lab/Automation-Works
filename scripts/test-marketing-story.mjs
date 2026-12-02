@@ -55,10 +55,12 @@ function fakeFal() {
   const jobs = new Map();
   const submits = [];
   let n = 0;
-  // ElevenLabs returns a timing for each word it was sent (0.3 s a word, a 0.5 s pause after each sentence).
+  // fal's ElevenLabs v4 returns character timings (as in a live test), with a pause after punctuation.
   const timings = (text) => {
     let t = 0;
-    return text.split(/\s+/).filter(Boolean).map((w) => { const word = { text: w, start: t, end: t + 0.25 }; t += /[.?!,]$/.test(w) ? 0.8 : 0.3; return word; });
+    const chunk = { characters: [], character_start_times_seconds: [], character_end_times_seconds: [] };
+    for (const c of text) { chunk.characters.push(c); chunk.character_start_times_seconds.push(t); t += /[.?!,]/.test(c) ? 0.5 : 0.06; chunk.character_end_times_seconds.push(t); }
+    return [chunk];
   };
   const out = (model, id, input) => {
     if (model === STORY.pictureModel) return { images: [{ url: `https://fal.media/img/${id}.jpg` }] };
@@ -136,6 +138,20 @@ async function runUntilMade(t, max = 12) {
   assert.deepEqual(splitTake(words, ['Lost $672.', "You can't,", 'and so']), [
     { from: 0, seconds: 1.25 }, { from: 1.55, seconds: 0.67 }, { from: 2.22, seconds: 0.53 }], 'each line ends just before the next one starts, and no sound plays twice');
   assert.equal(splitTake(words, ['Lost $672.', 'You']), null, 'words that do not match the script mean recording line by line');
+
+  // fal's Eleven v4 really answers with character timings in chunks that split words (from a live test, Dec 2 2026).
+  const falV4 = { timestamps: [
+    { characters: [...'This takeout spot '], character_start_times_seconds: [0, 0.15, 0.18, 0.21, 0.24, 0.32, 0.38, 0.44, 0.5, 0.56, 0.587, 0.613, 0.64, 0.72, 0.8, 0.88, 0.96, 1.04], character_end_times_seconds: [0.15, 0.18, 0.21, 0.24, 0.32, 0.38, 0.44, 0.5, 0.56, 0.587, 0.613, 0.64, 0.72, 0.8, 0.88, 0.96, 1.04, 1.12] },
+    { characters: [...'lost $'], character_start_times_seconds: [1.12, 1.2, 1.28, 1.36, 1.44, 1.6], character_end_times_seconds: [1.2, 1.28, 1.36, 1.44, 1.6, 2.02] },
+    { characters: [...'672'], character_start_times_seconds: [2.02, 2.48, 2.96], character_end_times_seconds: [2.48, 2.96, 3.36] },
+    { characters: [...' in one Friday night.'], character_start_times_seconds: [3.36, 3.44, 3.52, 3.6, 3.68, 3.76, 3.84, 3.92, 4, 4.053, 4.107, 4.16, 4.213, 4.267, 4.32, 4.4, 4.464, 4.528, 4.592, 4.656, 4.72], character_end_times_seconds: [3.44, 3.52, 3.6, 3.68, 3.76, 3.84, 3.92, 4, 4.053, 4.107, 4.16, 4.213, 4.267, 4.32, 4.4, 4.464, 4.528, 4.592, 4.656, 4.72, 4.8] },
+    { characters: [...' It rings. And rings'], character_start_times_seconds: [4.8, 5.44, 5.52, 5.6, 5.68, 5.92, 5.98, 6.04, 6.1, 6.16, 6.48, 6.8, 6.88, 6.96, 7.04, 7.12, 7.2, 7.32, 7.44, 7.56], character_end_times_seconds: [5.44, 5.52, 5.6, 5.68, 5.92, 5.98, 6.04, 6.1, 6.16, 6.48, 6.8, 6.88, 6.96, 7.04, 7.12, 7.2, 7.32, 7.44, 7.56, 7.68] },
+    { characters: ['.'], character_start_times_seconds: [7.68], character_end_times_seconds: [8] }] };
+  const v4words = takeWords(falV4);
+  assert.deepEqual(v4words.map((w) => w.text), ['This', 'takeout', 'spot', 'lost', '$672', 'in', 'one', 'Friday', 'night.', 'It', 'rings.', 'And', 'rings.'], 'characters are joined across chunks into words');
+  assert.deepEqual([v4words[4].start, v4words[4].end], [1.6, 3.36]);
+  assert.deepEqual(splitTake(v4words, ['This takeout spot lost $672 in one Friday night.', 'It rings. And rings.']), [{ from: 0, seconds: 4.95 }, { from: 5.39, seconds: 2.76 }], 'a real fal take cuts into its lines');
+  assert.equal(spokenSeconds(falV4), 8, 'a single line\'s length comes from its last character');
 }
 
 // ---------------------------------------------------------------- figures check
@@ -204,7 +220,7 @@ async function runUntilMade(t, max = 12) {
   const take = v.data.scenes[0].audioUrl;
   assert.ok(take.startsWith('https://') && v.data.scenes.every((s) => s.audioUrl === take), 'every scene plays its stretch of the one take');
   assert.equal(v.data.scenes[0].audioFrom, 0);
-  assert.ok(v.data.scenes.every((s, i) => s.voiceSeconds > 0 && (!i || s.audioFrom >= v.data.scenes[i - 1].audioFrom + v.data.scenes[i - 1].voiceSeconds)), 'lines follow one another without overlapping');
+  assert.ok(v.data.scenes.every((s, i) => s.voiceSeconds > 0 && (!i || s.audioFrom >= v.data.scenes[i - 1].audioFrom + v.data.scenes[i - 1].voiceSeconds - 1e-6)), 'lines follow one another without overlapping');
   assert.ok(!voices.some((s) => /[[\]]/.test(s.input.text)), 'the narrator never reads the [key word] markers');
   assert.equal(t.fal.submits.filter((s) => s.model === STORY.pictureModel).length, 0, 'restaurants use the built-in pictures');
   assert.deepEqual(v.data.pictures.street, BUILT_IN_PICTURES['Restaurants and takeout'].street);
@@ -268,6 +284,26 @@ async function runUntilMade(t, max = 12) {
   await t.pipeline.tick();
   const ideas = await t.store.listVideos({ sinceDay: '2026-12-01' });
   assert.ok(ideas.every((v) => v.data.style === 'explainer'));
+}
+
+// ---------------------------------------------------------------- finished videos go back to the Strategist's desk
+{
+  const t = setup({ ideas: IDEAS(2) });
+  await t.init();
+  await t.pipeline.tick();
+  const [a, b] = await t.store.listVideos({ sinceDay: '2026-12-01' });
+  // Pretend both were made the old way: illustrated explainers waiting for the final review / set aside.
+  const made = { style: 'explainer', scenes: [{ voiceover: 'Old line', audioUrl: 'https://fal.media/vo/x.mp3' }], previewUrl: 'https://x.public.blob.vercel-storage.com/v.mp4', qc: { pass: true }, captions: { instagram: 'x' }, compliance: { pass: true }, slot: null };
+  await t.store.updateVideo(a.id, { stage: 'final_review', status: 'waiting_you', rewrites: 1, data: made });
+  await t.store.updateVideo(b.id, { stage: 'script', status: 'queued', data: { style: 'explainer' } });
+  assert.equal(await t.pipeline.returnToIdeas([a.id, a.id, b.id, 'nope']), 1, 'only made videos go back, once each');
+  const back = await t.store.getVideo(a.id);
+  assert.equal(back.stage, 'idea_review'); assert.equal(back.status, 'waiting_you'); assert.equal(back.rewrites, 0);
+  assert.equal(back.data.style, 'story', 'it will be made again in the main style');
+  assert.equal(back.title, a.title); assert.equal(back.data.hook, a.data.hook, 'the idea and its hook stay');
+  assert.ok(!back.data.scenes && !back.data.previewUrl && !back.data.qc && !back.data.captions && !back.data.compliance, 'the made video is cleared');
+  assert.equal((await t.store.getVideo(b.id)).stage, 'script', 'a video still being made is left alone');
+  assert.match((await t.store.recentEvents(3)).map((e) => e.text).join('\n'), /Sent 1 finished video back to the Strategist's ideas/);
 }
 
 console.log('Story explainer tests passed.');
