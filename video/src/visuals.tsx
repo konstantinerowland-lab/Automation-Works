@@ -1,11 +1,20 @@
 // One animated picture per scene type. Everything is drawn in code (no stock footage), using
 // only the short, generic text the Scriptwriter supplies in `items`.
 import type { CSSProperties, ReactNode } from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Audio, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { C } from './theme';
 import type { VisualType } from './ServiceDemo';
 
 const sans: CSSProperties = { fontFamily: 'DM Sans' };
+
+/** A short sound effect starting `at` frames into the scene. */
+export function Sfx({ name, at = 0, volume = 0.45 }: { name: 'pop' | 'tick' | 'ding' | 'buzz' | 'whoosh' | 'rise'; at?: number; volume?: number }) {
+  return (
+    <Sequence from={Math.max(0, Math.round(at))} durationInFrames={45} layout="none">
+      <Audio src={staticFile(`sfx/${name}.wav`)} volume={volume} />
+    </Sequence>
+  );
+}
 const pick = (items: string[], i: number, fallback: string) => (items[i] && items[i].trim()) || fallback;
 
 /** 0 → 1 pop-in starting at `delay` frames. */
@@ -43,9 +52,12 @@ function Card({ children, width = 880 }: { children: ReactNode; width?: number }
 
 function Badge({ text, delay, tone = 'ok' }: { text: string; delay: number; tone?: 'ok' | 'orange' }) {
   return (
+    <>
+    <Sfx name="ding" at={delay} volume={0.3} />
     <Pop delay={delay} style={{ display: 'inline-flex', alignItems: 'center', gap: 14, marginTop: 28, padding: '14px 26px', borderRadius: 999, background: tone === 'ok' ? C.okSoft : C.orange, color: tone === 'ok' ? C.ok : C.ink, fontSize: 34, fontWeight: 700, ...sans }}>
       <span style={{ fontWeight: 900 }}>✓</span>{text}
     </Pop>
+    </>
   );
 }
 
@@ -57,6 +69,7 @@ function Bubbles({ items, light }: { items: string[]; light?: boolean }) {
         const mine = i % 2 === 1;
         return (
           <Pop key={i} delay={10 + i * 22} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%' }}>
+            <Sfx name="pop" at={10 + i * 22} volume={0.4} />
             <div style={{ ...sans, fontSize: 34, lineHeight: 1.3, padding: '20px 26px', borderRadius: 30, background: mine ? C.orange : light ? '#e9e3d8' : C.ink3, color: mine ? C.ink : light ? C.ink : C.ivory, fontWeight: mine ? 600 : 500 }}>{m}</div>
           </Pop>
         );
@@ -74,6 +87,7 @@ export function Visual({ type, items, frames }: { type: VisualType; items: strin
       const ring = Math.sin(frame / 3) * (frame < late ? 6 : 0);
       return (
         <Phone>
+          <Sfx name="buzz" at={2} volume={0.5} />
           <div style={{ ...sans, color: C.ivory, textAlign: 'center', marginTop: 60 }}>
             <div style={{ width: 170, height: 170, borderRadius: '50%', margin: '0 auto', background: frame < late ? C.ink3 : '#3a1612', display: 'grid', placeItems: 'center', transform: `rotate(${ring}deg)` }}><svg width={86} height={86} viewBox="0 0 24 24" fill="none" stroke={frame < late ? C.ivory : C.danger} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.8 2z" /></svg></div>
             <div style={{ fontSize: 46, fontWeight: 700, marginTop: 36 }}>{pick(items, 0, 'New customer')}</div>
@@ -136,6 +150,7 @@ export function Visual({ type, items, frames }: { type: VisualType; items: strin
       const p = usePop(late - 10);
       return (
         <Card>
+          <Sfx name="pop" at={late - 10} volume={0.5} />
           <div style={{ fontSize: 40, fontWeight: 800, fontFamily: 'Bricolage Grotesque', marginBottom: 26 }}>This week</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 14 }}>
             {days.map((d, i) => (
@@ -181,6 +196,7 @@ export function Visual({ type, items, frames }: { type: VisualType; items: strin
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, marginTop: 40 }}>
             {(items.length ? items : ['New booking received']).slice(0, 3).map((n, i) => (
               <Pop key={i} delay={12 + i * 22}>
+                <Sfx name="ding" at={12 + i * 22} volume={0.25} />
                 <div style={{ ...sans, borderRadius: 28, background: 'rgba(255,255,255,0.12)', padding: '24px 26px', color: C.ivory }}>
                   <div style={{ fontSize: 24, color: C.fog, fontWeight: 700 }}>AUTOMATIONWORKS · now</div>
                   <div style={{ fontSize: 34, fontWeight: 600, marginTop: 8 }}>{n}</div>
@@ -195,6 +211,7 @@ export function Visual({ type, items, frames }: { type: VisualType; items: strin
       const per = Math.max(14, Math.floor((frames - 20) / (steps.length + 1)));
       return (
         <Card>
+          {steps.map((_, i) => <Sfx key={`t${i}`} name="tick" at={17 + (i + 1) * per} volume={0.5} />)}
           {steps.map((s, i) => {
             const done = frame > 16 + (i + 1) * per;
             return (
@@ -227,6 +244,7 @@ export function Visual({ type, items, frames }: { type: VisualType; items: strin
       const p = usePop(4);
       return (
         <div style={{ textAlign: 'center', padding: 80, transform: `scale(${0.9 + p * 0.1})`, opacity: p }}>
+          <Sfx name="ding" at={6} volume={0.4} />
           <svg width={180} height={180} viewBox="0 0 48 48" aria-hidden="true">
             <rect width="48" height="48" rx="10" fill={C.orange} />
             <g transform="translate(6 8)" fill={C.ink}><path d="M1 29 13 3h7L8 29z" /><path d="m13 18 5 11h7L36 3h-8l-7 17-4-9z" /></g>
