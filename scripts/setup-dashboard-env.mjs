@@ -1,5 +1,6 @@
 // One-time setup for the marketing dashboard's secrets. Run it in your own terminal:
-//   node scripts/setup-dashboard-env.mjs
+//   node scripts/setup-dashboard-env.mjs          Claude key + dashboard and scheduler secrets
+//   node scripts/setup-dashboard-env.mjs --fal    only the fal key (voiceover)
 // It signs you in to Vercel if needed, creates two random secrets, asks for your Claude API key
 // (typing is hidden), saves all three in Vercel as sensitive variables (Production + Preview),
 // and saves the scheduler secret in GitHub. No value is printed or written to disk here.
@@ -65,18 +66,29 @@ if (!token) {
 }
 console.log('Signed in to Vercel.\n');
 
-console.log('Step 2 of 3: paste your Claude API key and press Enter. What you type stays hidden.');
-const anthropicKey = await askHidden('Claude API key: ');
-if (!anthropicKey.startsWith('sk-ant-')) {
-  console.error('That doesn’t look like a Claude API key (they start with "sk-ant-"). Nothing was saved. Run this again to retry.');
-  process.exit(1);
+const falOnly = process.argv.includes('--fal');
+let vars;
+if (falOnly) {
+  console.log('Step 2 of 3: paste your fal API key and press Enter. What you type stays hidden.');
+  const falKey = await askHidden('fal API key: ');
+  if (falKey.length < 20 || /\s/.test(falKey)) {
+    console.error('That doesn’t look like a fal API key. Nothing was saved. Run this again to retry.');
+    process.exit(1);
+  }
+  vars = { FAL_KEY: falKey };
+} else {
+  console.log('Step 2 of 3: paste your Claude API key and press Enter. What you type stays hidden.');
+  const anthropicKey = await askHidden('Claude API key: ');
+  if (!anthropicKey.startsWith('sk-ant-')) {
+    console.error('That doesn’t look like a Claude API key (they start with "sk-ant-"). Nothing was saved. Run this again to retry.');
+    process.exit(1);
+  }
+  vars = {
+    ANTHROPIC_API_KEY: anthropicKey,
+    DASHBOARD_SECRET: randomBytes(32).toString('base64url'),
+    CRON_SECRET: randomBytes(32).toString('base64url'),
+  };
 }
-
-const vars = {
-  ANTHROPIC_API_KEY: anthropicKey,
-  DASHBOARD_SECRET: randomBytes(32).toString('base64url'),
-  CRON_SECRET: randomBytes(32).toString('base64url'),
-};
 
 console.log('\nStep 3 of 3: saving to Vercel and GitHub…');
 const res = await fetch(`https://api.vercel.com/v10/projects/${PROJECT}/env?slug=${TEAM}&upsert=true`, {
@@ -89,7 +101,8 @@ if (!res.ok) {
   console.error(`Vercel refused the change (${res.status}): ${body?.error?.message || 'unknown error'}. Nothing else was changed.`);
   process.exit(1);
 }
-console.log('  Vercel: ANTHROPIC_API_KEY, DASHBOARD_SECRET, CRON_SECRET saved (Production + Preview).');
+console.log(`  Vercel: ${Object.keys(vars).join(', ')} saved (Production + Preview).`);
+if (falOnly) { console.log('\nAll done. Tell Claude "fal key saved".'); process.exit(0); }
 
 const gh = process.env.GH_BIN || 'gh';
 const out = spawnSync(gh, ['secret', 'set', 'MARKETING_CRON_SECRET', '--repo', REPO], { input: vars.CRON_SECRET, encoding: 'utf8' });

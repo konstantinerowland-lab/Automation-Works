@@ -10,6 +10,7 @@ import * as agents from '../lib/marketing/agents.js';
 import { createLoginToken, createSessionToken, readToken, COOKIE } from '../lib/marketing/auth.js';
 import { createMarketingHandler } from '../lib/marketing/handler.js';
 import { createHandler } from '../lib/consultation-handler.js';
+import { createRenderQueue } from '../lib/marketing/render-queue.js';
 
 const NOW = new Date('2026-12-01T15:00:00Z'); // 10:00 in Toronto
 const now = () => NOW;
@@ -133,6 +134,63 @@ const SCRIPT = () => ({
   assert.equal((await pipeline.tick()).paused, true);
 }
 
+// ---------------------------------------------------------------- Producer: voiceover + render queue
+{
+  const store = createMemoryStore();
+  const budget = createBudget({ store, now });
+  const spoken = [];
+  const voice = { voiceCostMicros: (t) => t.length * 20, speak: async (t) => { spoken.push(t); return `https://v3.fal.media/files/a/${spoken.length}.wav`; } };
+  const env = { FAL_KEY: 'k', VIDEOS_READ_WRITE_TOKEN: 'vercel_blob_rw_x' };
+  const client = fakeClient({ ideas: () => ({ ideas: [IDEA(3)] }), script: () => ({ ...SCRIPT(), scenes: [{ voiceover: 'A reply goes out right away.', onScreen: 'Reply', visual: 'Phone', visualType: 'text_message', items: ['Hi', 'Hello!'] }, { voiceover: 'Book a free audit at the link in our bio.', onScreen: 'Free audit', visual: 'Logo', visualType: 'cta', items: [] }] }), review: () => ({ pass: true, problems: [] }) });
+  scriptVersion = 1;
+  const pipeline = createPipeline({ store, budget, now, client, env, voice });
+  await pipeline.tick();
+  const [idea] = await store.listVideos({ sinceDay: '2026-12-01' });
+  await pipeline.decide(idea.id, 'approve');
+  await pipeline.tick();
+  let v = await store.getVideo(idea.id);
+  assert.equal(v.stage, 'produce'); assert.equal(v.status, 'render_queued');
+  assert.equal(spoken.length, 2);
+  assert.ok(v.data.scenes.every((s) => s.audioUrl.startsWith('https://')));
+  const voiceRows = store._ledger.filter((l) => l.service === 'voice');
+  assert.equal(voiceRows.length, 2);
+  assert.equal(voiceRows[0].micros, 'A reply goes out right away.'.length * 20);
+  // A second tick does not re-record (no double charge).
+  await pipeline.tick();
+  assert.equal(spoken.length, 2);
+
+  const tokens = [];
+  const queue = createRenderQueue({ store, now, env, generateToken: async (o) => { tokens.push(o); return 'client_token'; } });
+  assert.equal(await queue.pending(), 1);
+  const jobs = await queue.jobs();
+  assert.equal(jobs.length, 1);
+  assert.equal(jobs[0].uploadToken, 'client_token');
+  assert.equal(tokens[0].token, 'vercel_blob_rw_x');
+  assert.deepEqual(tokens[0].allowedContentTypes, ['video/mp4']);
+  assert.equal(jobs[0].scenes[1].visualType, 'cta');
+  assert.equal((await store.getVideo(idea.id)).status, 'rendering');
+  assert.equal(await queue.pending(), 0, 'claimed jobs are not handed out twice');
+  assert.equal((await queue.jobs()).length, 0);
+
+  await assert.rejects(queue.done(idea.id, { url: 'https://evil.test/x.mp4', seconds: 20 }), /Unexpected video address/);
+  await queue.failed(idea.id, 'boom');
+  assert.equal((await store.getVideo(idea.id)).status, 'render_queued', 'a failed render is retried');
+  await queue.jobs();
+  v = await queue.done(idea.id, { url: 'https://abc.public.blob.vercel-storage.com/videos/x.mp4', seconds: 21.4 });
+  assert.equal(v.stage, 'final_review'); assert.equal(v.status, 'waiting_you');
+  assert.equal(v.data.previewUrl, 'https://abc.public.blob.vercel-storage.com/videos/x.mp4');
+  assert.equal(v.data.videoSeconds, 21);
+
+  // Without the video store connected, production waits and spends nothing.
+  const store2 = createMemoryStore();
+  const p2 = createPipeline({ store: store2, budget: createBudget({ store: store2, now }), now, client, env: { FAL_KEY: 'k' }, voice });
+  await p2.tick();
+  const [i2] = await store2.listVideos({ sinceDay: '2026-12-01' });
+  await p2.decide(i2.id, 'approve'); await p2.tick();
+  assert.equal((await store2.getVideo(i2.id)).status, 'waiting_setup');
+  assert.equal(store2._ledger.filter((l) => l.service === 'voice').length, 0);
+}
+
 // ---------------------------------------------------------------- cap stops the pipeline
 {
   const store = createMemoryStore();
@@ -194,6 +252,8 @@ function call(handler, { method = 'GET', path, body, headers = {} }) {
   assert.equal((await call(handler, { path: '/api/marketing/state/' })).status, 401);
   assert.equal((await call(handler, { path: '/api/marketing/tick/' })).status, 401);
   assert.equal((await call(handler, { path: '/api/marketing/tick/', headers: { authorization: 'Bearer nope' } })).status, 401);
+  assert.equal((await call(handler, { path: '/api/marketing/render-jobs/' })).status, 401);
+  assert.deepEqual((await call(handler, { path: '/api/marketing/render-pending/', headers: { authorization: 'Bearer cron' } })).body, { count: 0 });
 
   // Login: same answer for any address; only the allowed one gets an email.
   let r = await call(handler, { method: 'POST', path: '/api/marketing/login/', body: { email: 'stranger@example.com' }, headers: { 'content-type': 'application/json' } });

@@ -16,6 +16,7 @@ const COLUMNS: { stage: Video['stage']; title: string; sub: string; you?: boolea
 const NOTE: Record<string, string> = {
   queued: 'Queued', working: 'Working on it', waiting_you: 'Needs your OK', waiting_setup: 'Waiting for setup',
   paused_cap: 'Paused: spending cap', sent_back: 'Sent back for a rewrite', done: '',
+  render_queued: 'Waiting for the render', rendering: 'Rendering the video',
 };
 
 const pill = 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold';
