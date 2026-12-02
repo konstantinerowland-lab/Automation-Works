@@ -29,6 +29,7 @@ export function wavSeconds(buf) {
   return null;
 }
 
+const CLIP_FRAMES = 4 * FPS; // cartoon shots are 4 s clips
 const estimateFrames = (text) => Math.max(75, Math.round((text.trim().split(/\s+/).length / 2.6) * FPS) + 18);
 
 async function sceneFrames(scene) {
@@ -50,8 +51,8 @@ async function api(action, body) {
   return data;
 }
 
-async function renderOne(serveUrl, props, outFile) {
-  const composition = await selectComposition({ serveUrl, id: 'ServiceDemo', inputProps: props });
+async function renderOne(serveUrl, props, outFile, id = 'ServiceDemo') {
+  const composition = await selectComposition({ serveUrl, id, inputProps: props });
   await renderMedia({ composition, serveUrl, codec: 'h264', outputLocation: outFile, inputProps: props, crf: 20, audioCodec: 'aac', concurrency: 4 });
   return { seconds: composition.durationInFrames / FPS, composition };
 }
@@ -106,10 +107,20 @@ async function main() {
   for (const job of jobs) {
     try {
       const scenes = [];
-      for (const s of job.scenes) scenes.push({ ...s, audioUrl: s.audioUrl || undefined, frames: await sceneFrames(s) });
-      const props = { title: job.title, service: job.service, industry: job.industry, scenes };
+      let props;
+      if (job.composition === 'CartoonEpisode') {
+        // A shot lasts its 4 s clip, or longer if its narration needs it (the clip then plays slower).
+        for (const s of job.scenes) scenes.push({ ...s, frames: Math.max(CLIP_FRAMES, s.voiceSeconds ? Math.ceil(s.voiceSeconds * FPS) + 12 : 0) });
+        const ctaFrames = Math.max(90, job.cta?.seconds ? Math.ceil(job.cta.seconds * FPS) + 30 : 0);
+        props = { title: job.title, service: job.service, industry: job.industry, scenes, cta: { ...job.cta, frames: ctaFrames }, music: job.music };
+      } else {
+        for (const s of job.scenes) scenes.push({ ...s, audioUrl: s.audioUrl || undefined, frames: await sceneFrames(s) });
+        props = job.composition === 'ServiceDemoV2'
+          ? { format: job.format || 'explainer', title: job.title, service: job.service, industry: job.industry, scenes, music: job.music || null }
+          : { title: job.title, service: job.service, industry: job.industry, scenes };
+      }
       const outFile = join(tmpdir(), `${job.code}.mp4`);
-      const { seconds, composition } = await renderOne(serveUrl, props, outFile);
+      const { seconds, composition } = await renderOne(serveUrl, props, outFile, job.composition || 'ServiceDemo');
       const blob = await put(job.pathname, await readFile(outFile), { access: 'public', token: job.uploadToken, contentType: 'video/mp4', multipart: true });
       const frames = await renderShotStills(serveUrl, composition, props, job).catch((error) => {
         console.error(`Stills for the shot check failed for ${job.code} (the check will be skipped):`, error?.message || error);

@@ -5,6 +5,13 @@ export interface HistoryItem { agent: string; text: string; at: string }
 export interface Video {
   id: string; code: string; stage: Stage; stageName: string; status: string;
   title: string; service: string; industry: string; rewrites: number; createdDay: string; updatedAt: string;
+  /** "cartoon": AI-animated cartoon episode (costs more). "explainer": the code-drawn illustrated explainer. */
+  style: 'cartoon' | 'explainer';
+  /** Estimated total cost of making it in its style (micro-dollars). */
+  estimate: number;
+  gag?: string;
+  /** Set while a cartoon waits for budget: what it needs (micro-dollars). */
+  budgetNeed?: number | null;
   hook?: string; shows?: string; format?: string;
   scenes: { voiceover: string; onScreen: string; visual: string }[] | null;
   captions: { instagram: string; tiktok: string; youtubeTitle: string; youtubeDescription: string } | null;
@@ -36,6 +43,16 @@ export interface DashState {
   videos: Video[];
   events: { videoId: string | null; agent: string; text: string; at: string; title: string | null }[];
   learning: Learning;
+  videoPlan: VideoPlan;
+}
+
+export interface VideoPlan {
+  cartoonsPerDay: number; quality: '480p' | '720p';
+  perStyle: { explainer: number; cartoon480: number; cartoon720: number };
+  perDay: number; perMonth: number; cartoonsThatFit: number;
+  look: { styleRef: string; music: string; styleRefFromEnv: boolean; musicFromEnv: boolean };
+  styles: { key: 'cartoon' | 'explainer'; name: string }[];
+  cast: { industry: string; url: string }[];
 }
 
 export interface Lesson {

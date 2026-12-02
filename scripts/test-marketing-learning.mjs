@@ -51,9 +51,10 @@ const PASS = () => ({ pass: true, problems: [] });
 const voice = { voiceCostMicros: (t) => t.length * 20, MODEL: 'fal-ai/kokoro/american-english', voiceInput: (t) => ({ prompt: t }), audioUrlFrom: (o) => o.audio.url };
 function fakeFal() {
   const spoken = [];
+  let n = 0;
   return {
     spoken,
-    submit: async (m, input) => { spoken.push(input.prompt); return { requestId: `r${spoken.length}`, statusUrl: `r${spoken.length}`, responseUrl: `r${spoken.length}` }; },
+    submit: async (m, input) => { if (m === voice.MODEL) spoken.push(input.prompt); n++; return { requestId: `r${n}`, statusUrl: `r${n}`, responseUrl: `r${n}` }; },
     collect: async (job) => ({ done: true, output: { audio: { url: `https://v3.fal.media/files/a/${job.statusUrl}.wav` } } }),
   };
 }
