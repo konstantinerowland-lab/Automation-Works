@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { createMemoryStore } from '../lib/marketing/store-memory.js';
 import { createBudget } from '../lib/marketing/budget.js';
-import { createPipeline } from '../lib/marketing/pipeline.js';
+import { createPipeline, spokenSeconds } from '../lib/marketing/pipeline.js';
 import { createRenderQueue } from '../lib/marketing/render-queue.js';
 import { hardCheck } from '../lib/marketing/agents.js';
 import { CARTOON, STORY, estimate, cleanPlan } from '../lib/marketing/styles.js';
@@ -57,7 +57,8 @@ function fakeFal() {
   const out = (model, id) => {
     if (model === STORY.pictureModel) return { images: [{ url: `https://fal.media/img/${id}.jpg` }] };
     if (model === CARTOON.clipModel) return { video: { url: `https://fal.media/clip/${id}.mp4` } };
-    if (model === STORY.voiceModel) return { audio: { url: `https://fal.media/vo/${id}.mp3` }, duration_ms: 2600 };
+    if (model === STORY.voiceModel) return STORY.voiceEngine === 'minimax' ? { audio: { url: `https://fal.media/vo/${id}.mp3` }, duration_ms: 2600 }
+      : { audio: { url: `https://fal.media/vo/${id}.mp3` }, timestamps: [{ text: 'This', start: 0.1, end: 0.4 }, { text: 'night.', start: 2.2, end: 2.6 }] };
     return { audio: { url: `https://fal.media/a/${id}.wav` } };
   };
   return {
@@ -97,6 +98,14 @@ async function runUntilMade(t, max = 12) {
   assert.equal(estimate('story', { newPictures: 2 }).total - e.total, 2 * STORY.pictureUsd * 1e6, 'new industry pictures add $0.08 each, once');
   assert.ok(e.total * 10 < 6_670_000 / 2, '10 stories a day use well under half of the daily cap');
   assert.equal(cleanPlan(null).mainStyle, 'story', 'stories are the main style');
+}
+
+// ---------------------------------------------------------------- narration length from either engine
+{
+  assert.equal(spokenSeconds({ duration_ms: 3200 }), 3.2, 'MiniMax reports the length');
+  assert.equal(spokenSeconds({ timestamps: [{ text: 'a', start: 0, end: 1.2 }, { text: 'b', start: 1.3, end: 2.75 }] }), 2.75, 'ElevenLabs: the last word ends it');
+  assert.equal(spokenSeconds({ timestamps: { words: [{ word: 'a', start_time: 0, end_time: 1.9 }] } }), 1.9);
+  assert.equal(spokenSeconds({ audio: { url: 'x' } }), null, 'unknown: the renderer measures the file');
 }
 
 // ---------------------------------------------------------------- figures check
@@ -159,8 +168,10 @@ async function runUntilMade(t, max = 12) {
 
   const voices = t.fal.submits.filter((s) => s.model === STORY.voiceModel);
   assert.equal(voices.length, 3 * 9, 'one narration call per scene');
-  assert.equal(voices[0].input.voice_setting.voice_id, STORY.voiceId);
-  assert.ok(!voices.some((s) => /[[\]]/.test(s.input.prompt)), 'the narrator never reads the [key word] markers');
+  assert.equal(STORY.voiceModel, 'fal-ai/elevenlabs/tts/eleven-v3', 'stories are narrated by ElevenLabs Hale');
+  assert.equal(voices[0].input.voice, 'dXtC3XhB9GtPusIpNtQx');
+  assert.equal(voices[0].input.timestamps, true, 'word timestamps give each line its length');
+  assert.ok(!voices.some((s) => /[[\]]/.test(s.input.text)), 'the narrator never reads the [key word] markers');
   assert.equal(t.fal.submits.filter((s) => s.model === STORY.pictureModel).length, 0, 'restaurants use the built-in pictures');
   assert.deepEqual(v.data.pictures.street, BUILT_IN_PICTURES['Restaurants and takeout'].street);
 

@@ -651,6 +651,12 @@ const LIBRARY: Record<string, (p: SceneProps) => React.ReactElement> = {
   checklist: (p) => <Checklist {...p} />, fix: (p) => <Checklist {...p} brand />, split: Split, printout: Printout, share: Share,
 };
 
+/**
+ * Every sound effect is scaled by this, so effects stay well under the voice and the music
+ * (the owner wants them quiet: 0.3 is about 10 dB below the levels in the table below).
+ */
+const SFX_LEVEL = 0.3;
+
 /** Sound cues for a scene, in frames from its start (they follow the animations above). */
 function cues(s: StoryScene): [Sfx, number, number][] {
   const f = s.frames;
@@ -662,7 +668,7 @@ function cues(s: StoryScene): [Sfx, number, number][] {
     case 'search': return [['typing', 6, 0.4], ['pop', 28, 0.3], ['tick', Math.max(40, f - 26), 0.4]];
     case 'call': return [['ring', 6, 0.45], ...(f > 80 ? [['ring', 40, 0.4] as [Sfx, number, number]] : []), ['buzz', Math.max(30, f - 40), s.lines[0]?.flag === 'good' ? 0 : 0.3]];
     case 'call_log': return s.lines.slice(0, 5).map((l, i) => [l.flag === 'bad' ? 'buzz' : 'tick', 10 + i * 7, l.flag === 'bad' ? 0.18 : 0.3] as [Sfx, number, number]);
-    case 'pile': return s.lines.slice(0, 8).map((_, i) => ['paper', 6 + i * 6, 0.35] as [Sfx, number, number]);
+    case 'pile': return s.lines.slice(0, 3).map((_, i) => ['paper', 6 + i * 10, 0.35] as [Sfx, number, number]);
     case 'checkout': return [['pop', 8, 0.25], ['tick', Math.max(40, f - 34), 0.4], ['ding', Math.max(40, f - 34) + 6, 0.4]];
     case 'receipt': return [['printer', 2, 0.45], ['whoosh', 26, 0.25]];
     case 'tally': return [['paper', 2, 0.35], ['tick', 28, 0.35], ['hit', 42, 0.45], ['cash', 66, 0.5]];
@@ -758,10 +764,10 @@ export const StoryExplainer = (props: StoryProps) => {
         ...(i > 0 ? [['whoosh', -8, 0.3] as [Sfx, number, number]] : []),
         ...cues(s),
       ].filter(([, at, vol]) => vol > 0 && at < s.frames).map(([name, at, vol], k) => (
-        <Sequence key={`s${i}-${k}`} from={Math.max(0, Math.round(starts[i] + at))} durationInFrames={70} layout="none"><Audio src={staticFile(`sfx/${name}.wav`)} volume={vol} /></Sequence>
+        <Sequence key={`s${i}-${k}`} from={Math.max(0, Math.round(starts[i] + at))} durationInFrames={70} layout="none"><Audio src={staticFile(`sfx/${name}.wav`)} volume={vol * SFX_LEVEL} /></Sequence>
       )))}
-      <Sequence from={Math.max(0, endAt - 8)} durationInFrames={70} layout="none"><Audio src={staticFile('sfx/whoosh.wav')} volume={0.3} /></Sequence>
-      <Sequence from={endAt + 6} durationInFrames={70} layout="none"><Audio src={staticFile('sfx/hit.wav')} volume={0.55} /></Sequence>
+      <Sequence from={Math.max(0, endAt - 8)} durationInFrames={70} layout="none"><Audio src={staticFile('sfx/whoosh.wav')} volume={0.3 * SFX_LEVEL} /></Sequence>
+      <Sequence from={endAt + 6} durationInFrames={70} layout="none"><Audio src={staticFile('sfx/hit.wav')} volume={0.55 * SFX_LEVEL} /></Sequence>
       {props.music?.url ? <Audio src={props.music.url} loop volume={musicVolume} /> : null}
     </AbsoluteFill>
   );

@@ -34,6 +34,30 @@ const CLIP_FRAMES = 4 * FPS; // cartoon shots are 4 s clips
 // Story scenes last as long as their narration (with a floor so each animation has room). Same
 // numbers as storyFrames() in src/StoryExplainer.tsx.
 const STORY_MIN = { tally: 100, checkout: 86, receipt: 80, pile: 80, chat: 84, texts: 84, share: 84, call: 76, number: 66 };
+/**
+ * Length of an MP3 in seconds from its frame headers (constant bit rate, as the narrators return),
+ * for narration lines that came without a length.
+ */
+function mp3Seconds(buf) {
+  let i = 0;
+  if (buf.slice(0, 3).toString() === 'ID3') i = 10 + ((buf[6] & 0x7f) << 21 | (buf[7] & 0x7f) << 14 | (buf[8] & 0x7f) << 7 | (buf[9] & 0x7f));
+  const KBPS = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
+  for (; i < Math.min(buf.length - 4, i + 10000); i++) {
+    if (buf[i] === 0xff && (buf[i + 1] & 0xe6) === 0xe2) {
+      const kbps = KBPS[buf[i + 2] >> 4];
+      if (kbps) return ((buf.length - i) * 8) / (kbps * 1000);
+    }
+  }
+  return 0;
+}
+async function measureVoice(s) {
+  if (s.voiceSeconds || !s.audioUrl) return s;
+  const res = await fetch(s.audioUrl);
+  if (!res.ok) throw new Error(`Could not download a narration line (${res.status})`);
+  const secs = mp3Seconds(Buffer.from(await res.arrayBuffer()));
+  return { ...s, voiceSeconds: secs > 0 ? Math.round(secs * 1000) / 1000 : null };
+}
+
 const storyFrames = (s) => {
   const words = String(s.spoken || s.voiceover || '').replace(/[[\]]/g, '').trim().split(/\s+/).filter(Boolean).length;
   const voice = s.voiceSeconds ? Math.ceil(s.voiceSeconds * FPS) + 10 : Math.round((words / 2.6) * FPS) + 16;
@@ -144,7 +168,10 @@ async function main() {
       const scenes = [];
       let props;
       if (job.composition === 'StoryExplainer') {
-        for (const s of job.scenes) scenes.push({ ...s, audioUrl: s.audioUrl || undefined, frames: storyFrames(s) });
+        for (const raw of job.scenes) {
+          const s = await measureVoice(raw);
+          scenes.push({ ...s, audioUrl: s.audioUrl || undefined, frames: storyFrames(s) });
+        }
         props = { title: job.title, industry: job.industry, business: job.business || '', pictures: job.pictures || {}, trades: job.trades || [], scenes, music: job.music || null };
       } else if (job.composition === 'CartoonEpisode') {
         // A shot lasts its 4 s clip, or longer if its narration needs it (the clip then plays slower).
