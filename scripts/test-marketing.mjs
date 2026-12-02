@@ -155,6 +155,16 @@ const SCRIPT = () => ({
   const voiceRows = store._ledger.filter((l) => l.service === 'voice');
   assert.equal(voiceRows.length, 2);
   assert.equal(voiceRows[0].micros, 'A reply goes out right away.'.length * 20);
+  // A failing voice service is tried once per round, not over and over.
+  {
+    const st = createMemoryStore(); let calls = 0;
+    const badVoice = { voiceCostMicros: () => 10, speak: async () => { calls++; throw new Error('Voice service responded 401'); } };
+    const pb = createPipeline({ store: st, budget: createBudget({ store: st, now }), now, client, env, voice: badVoice });
+    await pb.tick(); const [x] = await st.listVideos({ sinceDay: '2026-12-01' }); await pb.decide(x.id, 'approve'); await pb.tick();
+    assert.equal(calls, 1);
+    assert.equal((await st.getVideo(x.id)).status, 'queued');
+    assert.equal(st._ledger.filter((l) => l.service === 'voice').reduce((n, l) => n + l.micros, 0), 0, 'failed voice calls cost nothing');
+  }
   // A second tick does not re-record (no double charge).
   await pipeline.tick();
   assert.equal(spoken.length, 2);
