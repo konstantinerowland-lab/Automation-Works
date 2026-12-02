@@ -36,13 +36,20 @@ const STORY_SCRIPT = () => ({
   hashtags: { instagram: ['#restaurant'], tiktok: ['#smallbusiness'] },
 });
 
-function fakeClient({ ideas, script = STORY_SCRIPT }) {
+/** The Strategist's story rewrite: one entry per numbered idea, plus a stray number it must ignore. */
+const RESTORY = (text) => {
+  const n = Number(text.match(/Rewrite these (\d+) video ideas/)[1]);
+  const arcs = ['customer_view', 'three_signs', 'myth_fact', 'before_after'];
+  return { ideas: [...Array.from({ length: n }, (_, i) => ({ n: i + 1, title: `Why the phone rings out ${i + 1}`, hook: 'POV: you call and nobody picks up.', shows: 'A customer calls, it rings out, they order elsewhere; the fix at the end.', arc: arcs[i % arcs.length], hookStyle: 'pov' })), { n: 99, title: 'Stray', hook: 'Stray', shows: '', arc: 'money_leak', hookStyle: 'number' }] };
+};
+
+function fakeClient({ ideas, script = STORY_SCRIPT, restory = RESTORY }) {
   const calls = [];
   const respond = async (params) => {
     const text = typeof params.messages[0].content === 'string' ? params.messages[0].content : '';
-    const kind = { 6000: text.startsWith('Propose') ? 'ideas' : 'script', 8000: 'story', 2000: 'review', 2500: 'qc', 3000: 'fix', 1200: 'lesson', 1500: 'analyst' }[params.max_tokens];
+    const kind = { 6000: text.startsWith('Propose') ? 'ideas' : 'script', 7000: 'restory', 8000: 'story', 2000: 'review', 2500: 'qc', 3000: 'fix', 1200: 'lesson', 1500: 'analyst' }[params.max_tokens];
     calls.push({ kind, text, system: params.system });
-    const body = kind === 'ideas' ? ideas() : kind === 'story' ? script(text) : kind === 'review' ? { pass: true, problems: [] } : {};
+    const body = kind === 'ideas' ? ideas() : kind === 'restory' ? restory(text) : kind === 'story' ? script(text) : kind === 'review' ? { pass: true, problems: [] } : {};
     return { model: params.model, stop_reason: 'end_turn', usage: { input_tokens: 3000, output_tokens: 600 }, content: [{ type: 'text', text: JSON.stringify(body) }] };
   };
   return { calls, of: (k) => calls.filter((c) => c.kind === k), messages: { create: respond }, beta: { messages: { create: respond } } };
@@ -304,6 +311,28 @@ async function runUntilMade(t, max = 12) {
   assert.ok(!back.data.scenes && !back.data.previewUrl && !back.data.qc && !back.data.captions && !back.data.compliance, 'the made video is cleared');
   assert.equal((await t.store.getVideo(b.id)).stage, 'script', 'a video still being made is left alone');
   assert.match((await t.store.recentEvents(3)).map((e) => e.text).join('\n'), /Sent 1 finished video back to the Strategist's ideas/);
+}
+
+// ---------------------------------------------------------------- waiting ideas are rewritten as story ideas
+{
+  const t = setup({ ideas: IDEAS(3) });
+  await t.init();
+  await t.pipeline.tick();
+  const [a, b, c] = await t.store.listVideos({ sinceDay: '2026-12-01' });
+  await t.store.updateVideo(a.id, { title: 'Takeout Order Status Texts', data: { style: 'explainer', arc: '', hookStyle: '', hook: 'Your order texts itself.' } });
+  await t.store.updateVideo(b.id, { data: { style: 'cartoon' } });
+  await t.store.updateVideo(c.id, { stage: 'script', status: 'queued' });
+  assert.equal(await t.pipeline.rewriteIdeasAsStories([a.id, a.id, b.id, c.id, 'nope']), 1, 'only waiting, non-cartoon ideas, once each');
+  const call = t.client.of('restory')[0];
+  assert.match(call.text, /Takeout Order Status Texts/); assert.match(call.text, /never about AutomationWorks/);
+  const r = await t.store.getVideo(a.id);
+  assert.equal(r.title, 'Why the phone rings out 1'); assert.equal(r.data.hook, 'POV: you call and nobody picks up.');
+  assert.equal(r.data.arc, 'customer_view'); assert.equal(r.data.hookStyle, 'pov'); assert.equal(r.data.style, 'story');
+  assert.equal(r.service, a.service); assert.equal(r.industry, a.industry); assert.equal(r.stage, 'idea_review');
+  assert.equal((await t.store.getVideo(b.id)).data.style, 'cartoon', 'a cartoon idea is left alone');
+  assert.match((await t.store.recentEvents(5)).map((e) => e.text).join('\n'), /Rewritten as a story: "Why the phone rings out 1" \(was "Takeout Order Status Texts"\)/);
+  assert.equal(await t.pipeline.rewriteIdeasAsStories([c.id]), 0, 'nothing to rewrite, no call');
+  assert.equal(t.client.of('restory').length, 1);
 }
 
 console.log('Story explainer tests passed.');
