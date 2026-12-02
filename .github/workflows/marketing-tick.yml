@@ -1,0 +1,50 @@
+# Wakes the marketing agents every 10 minutes and renders any finished scripts into videos.
+# (Vercel's free plan only allows daily cron jobs; GitHub Actions is free for public repositories.)
+# The dashboard also wakes the agents right after you approve something.
+# Needs the repository secret MARKETING_CRON_SECRET (same value as CRON_SECRET in Vercel).
+name: Marketing agents
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: marketing-agents
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CRON_SECRET: ${{ secrets.MARKETING_CRON_SECRET }}
+      SITE_URL: https://www.automationworks.ca
+    steps:
+      - name: Run one round of agent work
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "MARKETING_CRON_SECRET is not set; skipping."; exit 0; fi
+          curl --fail-with-body --silent --show-error --max-time 90 \
+            -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/marketing/tick/"
+
+      - name: Check for videos to render
+        id: queue
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "count=0" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Peek without claiming: the render step claims the jobs itself.
+          count=$(curl --silent --max-time 30 -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/marketing/render-pending/" | sed -n 's/.*"count":\([0-9]*\).*/\1/p')
+          echo "count=${count:-0}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.queue.outputs.count != '0'
+      - uses: actions/setup-node@v4
+        if: steps.queue.outputs.count != '0'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+      - name: Render videos
+        if: steps.queue.outputs.count != '0'
+        working-directory: video
+        run: |
+          npm ci --no-audit --no-fund
+          node render.mjs

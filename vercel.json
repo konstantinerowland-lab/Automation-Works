@@ -9,6 +9,9 @@
   "functions": {
     "api/consultations.js": {
       "maxDuration": 15
+    },
+    "api/marketing.js": {
+      "maxDuration": 60
     }
   },
   "redirects": [
@@ -55,6 +58,16 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/marketing/:action/",
+      "destination": "/api/marketing?action=:action"
+    },
+    {
+      "source": "/api/marketing/:action",
+      "destination": "/api/marketing?action=:action"
     }
   ]
 }

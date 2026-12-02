@@ -1,0 +1,97 @@
+// Renders queued dashboard videos with Remotion, uploads them, and reports back.
+// Run by .github/workflows/marketing-tick.yml with SITE_URL and CRON_SECRET set.
+//   node render.mjs            render every queued job
+//   node render.mjs --sample   render the built-in sample to out/sample.mp4 (no network calls except the browser download)
+import { mkdir, readFile, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { bundle } from '@remotion/bundler';
+import { renderMedia, selectComposition, ensureBrowser } from '@remotion/renderer';
+import { put } from '@vercel/blob/client';
+
+const HERE = fileURLToPath(new URL('.', import.meta.url));
+const FPS = 30;
+const SITE = (process.env.SITE_URL || 'https://www.automationworks.ca').replace(/\/$/, '');
+const SECRET = process.env.CRON_SECRET;
+
+/** Length of a WAV file in seconds, read from its header. */
+export function wavSeconds(buf) {
+  if (buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WAVE') return null;
+  let off = 12, byteRate = 0;
+  while (off + 8 <= buf.length) {
+    const id = buf.toString('ascii', off, off + 4);
+    const size = buf.readUInt32LE(off + 4);
+    if (id === 'fmt ') byteRate = buf.readUInt32LE(off + 16);
+    if (id === 'data') return byteRate ? Math.min(size, buf.length - off - 8) / byteRate : null;
+    off += 8 + size + (size % 2);
+  }
+  return null;
+}
+
+const estimateFrames = (text) => Math.max(75, Math.round((text.trim().split(/\s+/).length / 2.6) * FPS) + 18);
+
+async function sceneFrames(scene) {
+  if (!scene.audioUrl) return estimateFrames(scene.voiceover);
+  const res = await fetch(scene.audioUrl);
+  if (!res.ok) throw new Error(`Could not download the voiceover (${res.status})`);
+  const secs = wavSeconds(Buffer.from(await res.arrayBuffer()));
+  return secs ? Math.ceil(secs * FPS) + 14 : estimateFrames(scene.voiceover);
+}
+
+async function api(action, body) {
+  const res = await fetch(`${SITE}/api/marketing/${action}/`, {
+    method: body ? 'POST' : 'GET',
+    headers: { Authorization: `Bearer ${SECRET}`, 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`${action} failed (${res.status}): ${data.error || ''}`);
+  return data;
+}
+
+async function renderOne(serveUrl, props, outFile) {
+  const composition = await selectComposition({ serveUrl, id: 'ServiceDemo', inputProps: props });
+  await renderMedia({ composition, serveUrl, codec: 'h264', outputLocation: outFile, inputProps: props, crf: 20, audioCodec: 'aac', concurrency: 4 });
+  return composition.durationInFrames / FPS;
+}
+
+async function main() {
+  const sample = process.argv.includes('--sample');
+  let jobs = [];
+  if (!sample) {
+    if (!SECRET) throw new Error('CRON_SECRET is not set');
+    jobs = (await api('render-jobs')).jobs || [];
+    console.log(`${jobs.length} video(s) to render.`);
+    if (!jobs.length) return;
+  }
+  await ensureBrowser();
+  const serveUrl = await bundle({ entryPoint: join(HERE, 'src/index.ts'), publicDir: join(HERE, '../public') });
+
+  if (sample) {
+    await mkdir(join(HERE, 'out'), { recursive: true });
+    const out = join(HERE, 'out/sample.mp4');
+    const composition = await selectComposition({ serveUrl, id: 'ServiceDemo' });
+    await renderMedia({ composition, serveUrl, codec: 'h264', outputLocation: out, crf: 20 });
+    console.log(`Sample rendered: ${out} (${(composition.durationInFrames / FPS).toFixed(1)} s, ${((await stat(out)).size / 1e6).toFixed(1)} MB)`);
+    return;
+  }
+
+  for (const job of jobs) {
+    try {
+      const scenes = [];
+      for (const s of job.scenes) scenes.push({ ...s, audioUrl: s.audioUrl || undefined, frames: await sceneFrames(s) });
+      const props = { title: job.title, service: job.service, industry: job.industry, scenes };
+      const outFile = join(tmpdir(), `${job.code}.mp4`);
+      const seconds = await renderOne(serveUrl, props, outFile);
+      const blob = await put(job.pathname, await readFile(outFile), { access: 'public', token: job.uploadToken, contentType: 'video/mp4', multipart: true });
+      await api('render-done', { id: job.id, url: blob.url, seconds });
+      console.log(`Rendered ${job.code} (${seconds.toFixed(1)} s)`);
+    } catch (error) {
+      console.error(`Render failed for ${job.code}:`, error?.message || error);
+      await api('render-failed', { id: job.id, error: String(error?.message || error) }).catch(() => {});
+    }
+  }
+}
+
+main().catch((error) => { console.error(error?.message || error); process.exit(1); });

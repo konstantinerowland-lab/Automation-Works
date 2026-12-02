@@ -1,0 +1,19 @@
+{
+  "name": "automationworks-video",
+  "private": true,
+  "type": "module",
+  "description": "Remotion template that turns a dashboard script into a vertical service-demo video. Rendered by the Marketing agents GitHub Action.",
+  "scripts": {
+    "sample": "node render.mjs --sample",
+    "render-jobs": "node render.mjs"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.548",
+    "@remotion/fonts": "4.0.548",
+    "@remotion/renderer": "4.0.548",
+    "@vercel/blob": "2.9.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.548"
+  }
+}

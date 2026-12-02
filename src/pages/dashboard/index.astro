@@ -1,0 +1,28 @@
+---
+/**
+ * Private marketing dashboard. Not linked from the site, not in the sitemap, blocked in robots.txt
+ * and marked noindex. All data comes from /api/marketing/ after sign-in; this page holds none.
+ */
+import '../../styles/fonts.css';
+import '../../styles/global.css';
+import Dashboard from '../../components/dashboard/Dashboard';
+---
+<!doctype html>
+<html lang="en-CA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#111214" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="AW Dashboard" />
+    <title>Marketing dashboard | AutomationWorks</title>
+    <link rel="manifest" href="/dashboard.webmanifest" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/dashboard-icon.png" />
+  </head>
+  <body>
+    <Dashboard client:only="react" />
+    <noscript>The dashboard needs JavaScript.</noscript>
+  </body>
+</html>
