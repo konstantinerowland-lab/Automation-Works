@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import type { Video } from './types';
 import { money, timeAgo, AGENT_LOOK, STATUS_LABEL } from './types';
 import { ViewToggle, type ViewProps } from './shared';
+import Learning from './Learning';
+import VideoMix, { StyleBadge } from './VideoMix';
 
 const COLUMNS: { stage: Video['stage']; title: string; sub: string; you?: boolean }[] = [
   { stage: 'idea_review', title: 'Your review 1', sub: 'Confirm the idea', you: true },
@@ -16,8 +18,45 @@ const COLUMNS: { stage: Video['stage']; title: string; sub: string; you?: boolea
 const NOTE: Record<string, string> = {
   queued: 'Queued', working: 'Working on it', waiting_you: 'Needs your OK', waiting_setup: 'Waiting for setup',
   paused_cap: 'Paused: spending cap', sent_back: 'Sent back for a rewrite', done: '',
-  render_queued: 'Waiting for the render', rendering: 'Rendering the video',
+  render_queued: 'Waiting for the render', rendering: 'Rendering the video', waiting_budget: 'Waiting for budget',
 };
+
+/** Whether a video's style can still change (before anything is made for it). */
+const styleEditable = (v: Video) => v.stage === 'idea_review'
+  || (['script', 'compliance'].includes(v.stage) && v.status !== 'working')
+  || (v.stage === 'produce' && ['waiting_budget', 'waiting_setup'].includes(v.status));
+
+function StylePicker({ video, state, act }: { video: Video; state: ViewProps['state']; act: ViewProps['act'] }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const p = state.videoPlan;
+  const editable = styleEditable(video);
+  const left = Math.max(0, Math.min(state.spend.dailyCap - state.spend.today, state.spend.monthlyCap - state.spend.month));
+  const choose = async (style: 'cartoon' | 'explainer') => {
+    if (style === video.style) return;
+    if (video.stage !== 'idea_review' && !window.confirm('Switching rewrites the script for the new style. Continue?')) return;
+    setBusy(true); setError('');
+    try { await act('style', { videoId: video.id, style }, video.stage !== 'idea_review'); } catch (err) { setError((err as Error).message); }
+    setBusy(false);
+  };
+  const cost = { cartoon: p.quality === '720p' ? p.perStyle.cartoon720 : p.perStyle.cartoon480, explainer: p.perStyle.explainer };
+  return (
+    <div className="flex flex-col gap-2">
+      <p id={`style-${video.id}`} className="text-sm font-semibold">Style</p>
+      <div role="radiogroup" aria-labelledby={`style-${video.id}`} className="grid grid-cols-2 gap-2">
+        {(['cartoon', 'explainer'] as const).map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={video.style === k} disabled={busy || !editable} onClick={() => choose(k)}
+            className={`flex min-h-14 flex-col items-start rounded-xl px-3 py-2 text-left disabled:cursor-not-allowed ${video.style === k ? 'bg-ink text-ivory' : 'border-2 border-line bg-white hover:border-ink/50'} ${!editable && video.style !== k ? 'opacity-50' : ''}`}>
+            <span className="text-sm font-semibold">{k === 'cartoon' ? 'Cartoon episode' : 'Illustrated explainer'}</span>
+            <span className={`text-xs ${video.style === k ? 'text-ivory/80' : 'text-muted'}`}>about {money(video.style === k ? video.estimate : cost[k])}</span>
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-subtle">{editable ? `Left to spend today: ${money(left)}.` : 'Already being made in this style.'}</p>
+      {error && <p className="text-sm text-danger" role="alert">{error}</p>}
+    </div>
+  );
+}
 
 const pill = 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold';
 const card = 'rounded-2xl border border-line bg-card';
@@ -31,7 +70,7 @@ function Bar({ value, max, tone = 'bg-orange' }: { value: number; max: number; t
   );
 }
 
-function Detail({ video, act, onClose, now }: { video: Video; act: ViewProps['act']; onClose: () => void; now: string }) {
+function Detail({ video, act, onClose, now, state }: { video: Video; act: ViewProps['act']; onClose: () => void; now: string; state: ViewProps['state'] }) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -46,6 +85,7 @@ function Detail({ video, act, onClose, now }: { video: Video; act: ViewProps['ac
     <section aria-labelledby="detail-title" className={`${card} flex flex-col gap-4 p-5`}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-wrap gap-1.5">
+          <StyleBadge video={video} />
           <span className={`${pill} bg-ivory-2 text-ink`}>{video.service}</span>
           <span className={`${pill} bg-ivory-2 text-ink`}>{video.industry}</span>
         </div>
@@ -67,8 +107,17 @@ function Detail({ video, act, onClose, now }: { video: Video; act: ViewProps['ac
           <p className="mt-2"><strong>Hook:</strong> {video.hook}</p>
           <p className="mt-1"><strong>Shows:</strong> {video.shows}</p>
           <p className="mt-1"><strong>Format:</strong> {video.format}</p>
+          {video.gag && <p className="mt-1"><strong>Gag:</strong> {video.gag}</p>}
         </div>
       )}
+
+      {video.status === 'waiting_budget' && (
+        <p className="rounded-xl border border-orange/50 bg-brand-soft/40 p-4 text-[15px]" role="status">
+          This cartoon needs about {money(video.budgetNeed)} and today’s budget can’t cover it yet. It starts on its own when the budget allows, or switch it to an explainer below.
+        </p>
+      )}
+
+      {!['posted', 'rejected', 'failed', 'scheduled', 'final_review', 'qc'].includes(video.stage) && <StylePicker video={video} state={state} act={act} />}
 
       {video.previewUrl && (
         <video src={video.previewUrl} controls playsInline className="mx-auto aspect-[9/16] w-full max-w-xs rounded-2xl bg-ink" />
@@ -79,7 +128,7 @@ function Detail({ video, act, onClose, now }: { video: Video; act: ViewProps['ac
           <summary className="cursor-pointer font-semibold">Script ({video.durationSeconds} s)</summary>
           <ol className="mt-3 flex flex-col gap-3">
             {video.scenes.map((s, i) => (
-              <li key={i}><p className="text-xs font-semibold text-muted">Scene {i + 1} · on screen: “{s.onScreen}”</p><p>{s.voiceover}</p><p className="text-sm text-subtle">{s.visual}</p></li>
+              <li key={i}><p className="text-xs font-semibold text-muted">{video.style === 'cartoon' ? 'Shot' : 'Scene'} {i + 1}{s.onScreen ? ` · on screen: “${s.onScreen}”` : ''}</p><p>{s.voiceover || <span className="italic text-muted">No narration (visual gag)</span>}</p><p className="text-sm text-subtle">{s.visual}</p></li>
             ))}
           </ol>
         </details>
@@ -96,6 +145,13 @@ function Detail({ video, act, onClose, now }: { video: Video; act: ViewProps['ac
           </dl>
         </details>
       )}
+
+      {video.qc?.shots?.some((s) => !s.pass) && !video.qc.redoing ? (
+        <div className="rounded-xl border border-danger/30 bg-danger-soft p-4 text-[15px] text-danger">
+          <p className="font-semibold">Shot check found{video.qc.attempt > 1 ? ' (after one redo)' : ''}:</p>
+          <ul className="mt-1 list-disc pl-5">{video.qc.shots.filter((s) => !s.pass).map((s) => <li key={s.scene}>Shot {s.scene}: {s.problems.map((p) => p.detail).join('; ')}</li>)}</ul>
+        </div>
+      ) : video.qc?.pass ? <p className="text-sm text-ok">Every shot passed the shot check{video.qc.attempt > 1 ? ' after one redo' : ''}.</p> : null}
 
       {video.compliance && !video.compliance.pass && video.compliance.problems?.length ? (
         <div className="rounded-xl border border-danger/30 bg-danger-soft p-4 text-[15px] text-danger">
@@ -208,7 +264,8 @@ export default function ProView({ state, act, view, switchView, signOut }: ViewP
   };
   const byStage = useMemo(() => {
     const m: Record<string, Video[]> = {};
-    for (const v of state.videos) (m[v.stage] ||= []).push(v);
+    // The shot check sits inside Production on the board.
+    for (const v of state.videos) (m[v.stage === 'qc' ? 'produce' : v.stage] ||= []).push(v);
     return m;
   }, [state.videos]);
   const waiting = (byStage.idea_review?.length || 0) + (byStage.final_review?.length || 0);
@@ -216,6 +273,7 @@ export default function ProView({ state, act, view, switchView, signOut }: ViewP
   const scheduledToday = state.videos.filter((v) => (v.stage === 'scheduled' || v.stage === 'posted') && v.slot?.startsWith(today)).length;
   const sel = state.videos.find((v) => v.id === selected) || null;
   const needsYou = [...(byStage.final_review || []), ...(byStage.idea_review || [])];
+  const lessonsWaiting = state.learning.lessons.filter((l) => l.status === 'proposed').length;
   const missing = Object.entries(state.connections).filter(([, ok]) => !ok).map(([k]) => ({ voice: 'voice (Kokoro)', clips: 'clips (fal)', render: 'rendering (AWS)', posting: 'posting (Composio)' } as Record<string, string>)[k]);
 
   return (
@@ -247,13 +305,17 @@ export default function ProView({ state, act, view, switchView, signOut }: ViewP
           <div className="flex min-w-0 flex-[999_1_640px] flex-col gap-6">
             <section id="needs-you" aria-labelledby="needs-title">
               <h2 id="needs-title" className="mb-3 text-xl">Needs you</h2>
-              {needsYou.length === 0 ? <p className="text-muted">Nothing to review right now.</p> : (
+              {lessonsWaiting > 0 && <a href="#learning" className="mb-3 block rounded-xl border border-orange/50 bg-brand-soft/40 p-3 text-[15px] font-semibold">{lessonsWaiting === 1 ? '1 lesson' : `${lessonsWaiting} lessons`} from your notes waiting for your OK</a>}
+              {needsYou.length === 0 ? <p className="text-muted">{lessonsWaiting ? 'No videos to review right now.' : 'Nothing to review right now.'}</p> : (
                 <ul className="grid gap-3 sm:grid-cols-2">
                   {needsYou.map((v) => (
                     <li key={v.id}>
                       <button type="button" onClick={() => select(v.id)} aria-pressed={selected === v.id}
                         className={`${card} flex w-full flex-col items-start gap-1.5 p-4 text-left ${selected === v.id ? 'ring-2 ring-orange' : 'hover:border-ink/40'}`}>
-                        <span className={`${pill} ${v.stage === 'final_review' ? 'bg-ink text-ivory' : 'bg-brand-soft text-orange-deep'}`}>{v.stage === 'final_review' ? 'Review 2 · finished video' : 'Review 1 · idea'}</span>
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <span className={`${pill} ${v.stage === 'final_review' ? 'bg-ink text-ivory' : 'bg-brand-soft text-orange-deep'}`}>{v.stage === 'final_review' ? 'Review 2 · finished video' : 'Review 1 · idea'}</span>
+                          <StyleBadge video={v} withCost={v.stage === 'idea_review'} />
+                        </span>
                         <span className="font-semibold leading-snug">{v.title}</span>
                         <span className="text-sm text-muted">{v.industry} · {v.service}</span>
                       </button>
@@ -296,10 +358,10 @@ export default function ProView({ state, act, view, switchView, signOut }: ViewP
                         {list.map((v) => (
                           <button key={v.id} type="button" onClick={() => select(v.id)} aria-pressed={selected === v.id}
                             className={`flex flex-col gap-1 rounded-xl bg-card p-3 text-left ${selected === v.id ? 'ring-2 ring-orange' : 'border border-line hover:border-ink/40'}`}>
-                            <span className="text-xs font-semibold text-orange-deep">{v.service.replace(' automation', '')}</span>
+                            <span className="flex items-center justify-between gap-1"><span className="text-xs font-semibold text-orange-deep">{v.service.replace(' automation', '')}</span><StyleBadge video={v} /></span>
                             <span className="text-sm font-semibold leading-snug">{v.title}</span>
                             <span className="text-xs text-muted">{v.industry}</span>
-                            <span className={`text-xs font-semibold ${v.status === 'paused_cap' || v.status === 'sent_back' ? 'text-danger' : 'text-muted'}`}>{v.stage === 'scheduled' && v.slot ? `Posting ${v.slot.slice(11)}` : NOTE[v.status]}</span>
+                            <span className={`text-xs font-semibold ${v.status === 'paused_cap' || v.status === 'sent_back' || v.status === 'waiting_budget' ? 'text-danger' : 'text-muted'}`}>{v.stage === 'scheduled' && v.slot ? `Posting ${v.slot.slice(11)}` : v.stage === 'qc' ? 'Checking each shot' : NOTE[v.status]}</span>
                           </button>
                         ))}
                       </div>
@@ -309,11 +371,15 @@ export default function ProView({ state, act, view, switchView, signOut }: ViewP
               </div>
             </section>
 
+            <VideoMix state={state} act={act} />
+
+            <Learning state={state} act={act} />
+
             <Spending state={state} act={act} />
           </div>
 
           <aside className="flex min-w-0 flex-[1_1_360px] flex-col gap-6 xl:sticky xl:top-24 xl:max-w-[460px]" aria-label="Details and activity">
-            {sel ? <Detail key={sel.id} video={sel} act={act} onClose={() => setSelected(null)} now={state.now} /> : (
+            {sel ? <Detail key={sel.id} video={sel} act={act} onClose={() => setSelected(null)} now={state.now} state={state} /> : (
               <p className={`${card} p-5 text-muted`}>Select a video to see its script, captions, cost and history.</p>
             )}
             <section aria-labelledby="activity-title" className={`${card} p-5`}>

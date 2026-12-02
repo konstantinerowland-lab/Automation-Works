@@ -76,4 +76,40 @@ assert.equal(state.spend.services.find((x) => x.key === 'posting').month, usdToM
 assert.ok(state.events.length > 3);
 assert.equal(state.agents.find((a) => a.key === 'producer').status, 'setup');
 
+// Lessons loop tables: lessons (with the seed list) and shot-check rows, on real SQL.
+const seeded = state.learning.lessons.filter((l) => l.status === 'active' && l.source === 'seed');
+assert.equal(seeded.length, 5, 'the seed lessons are added on first read');
+const draft = await store.addLesson({ status: 'drafting', source: 'review', videoId: v.id, note: 'Too much text', stage: 'idea_review' });
+assert.equal(draft.status, 'drafting'); assert.equal(draft.note, 'Too much text');
+const up = await store.updateLesson(draft.id, { status: 'proposed', text: 'Keep screen text short.', reason: 'General.' });
+assert.equal(up.text, 'Keep screen text short.'); assert.equal(up.status, 'proposed');
+assert.equal((await store.updateLesson(draft.id, { status: 'active' })).text, 'Keep screen text short.', 'unchanged fields stay');
+assert.equal((await store.getLesson(draft.id)).status, 'active');
+assert.equal(await store.getLesson('nope'), null);
+assert.equal((await store.listLessons({ statuses: ['active'] })).length, 6);
+await store.addQcShots([
+  { videoId: v.id, scene: 1, attempt: 1, pass: true, categories: [], detail: '', day: '2026-12-01' },
+  { videoId: v.id, scene: 2, attempt: 1, pass: false, categories: ['garbled_text', 'continuity'], detail: 'Scrambled text', day: '2026-12-01' },
+  { videoId: v.id, scene: 2, attempt: 2, pass: false, categories: ['garbled_text'], detail: 'Still scrambled', day: '2026-11-20' },
+]);
+assert.deepEqual(await store.qcStats('2026-11-25'), { shots: 2, failed: 1, byCategory: { garbled_text: 1, continuity: 1 } });
+assert.deepEqual(await store.qcStats('2026-11-01', '2026-11-25'), { shots: 1, failed: 1, byCategory: { garbled_text: 1 } });
+const recent = await store.recentQcFailures(5);
+assert.equal(recent.length, 2); assert.deepEqual(recent[0].categories, ['garbled_text']);
+const state2 = await buildState({ store, budget, now, env: {} });
+assert.equal(state2.learning.qc.categories.find((c) => c.key === 'garbled_text').thisWeek, 1);
+assert.equal(state2.learning.qc.categories.find((c) => c.key === 'garbled_text').last30, 2);
+
+// A database made by an older version (no lessons tables yet) gets them on first use.
+{
+  const old = new PGlite();
+  await old.query('create table mk_locks (name text primary key, until timestamptz not null)');
+  const oldStore = createPgStore(undefined, { driver: {
+    run: async (text, params = []) => (await old.query(text, params)).rows,
+    tx: (statements) => old.transaction(async (tx) => { const out = []; for (const [t, p = []] of statements) out.push((await tx.query(t, p)).rows); return out; }),
+  } });
+  assert.equal((await oldStore.addLesson({ status: 'active', source: 'you', text: 'A lesson.' })).text, 'A lesson.');
+  assert.equal((await oldStore.qcStats('2026-01-01')).shots, 0);
+}
+
 console.log('Postgres store tests passed.');

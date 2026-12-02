@@ -150,7 +150,8 @@ const SCRIPT = () => ({
   // Fake fal queue: each job finishes on its second status check.
   const falJobs = new Map();
   const fal = {
-    submit: async (model, input) => { spoken.push(input.prompt); const id = `r${spoken.length}`; falJobs.set(id, 0); return { requestId: id, statusUrl: id, responseUrl: id }; },
+    // Only voice lines are counted as spoken (the explainer's character drawing is a separate job).
+    submit: async (model, input) => { if (model === voice.MODEL) spoken.push(input.prompt); const id = `r${falJobs.size + 1}`; falJobs.set(id, 0); return { requestId: id, statusUrl: id, responseUrl: id }; },
     collect: async (job) => { const n = falJobs.get(job.statusUrl) + 1; falJobs.set(job.statusUrl, n); return n < 2 ? { done: false } : { done: true, output: { audio: { url: `https://v3.fal.media/files/a/${job.statusUrl}.wav` } } }; },
   };
   const sleep = async () => {};
@@ -175,7 +176,7 @@ const SCRIPT = () => ({
   // A failing voice service is tried once per round, not over and over.
   {
     const st = createMemoryStore(); let calls = 0;
-    const badFal = { submit: async () => { calls++; throw new Error('fal refused the job (401)'); }, collect: async () => ({ done: false }) };
+    const badFal = { submit: async (model) => { if (model === voice.MODEL) calls++; throw new Error('fal refused the job (401)'); }, collect: async () => ({ done: false }) };
     const pb = createPipeline({ store: st, budget: createBudget({ store: st, now }), now, client, env, voice, fal: badFal, sleep });
     await pb.tick(); const [x] = await st.listVideos({ sinceDay: '2026-12-01' }); await pb.decide(x.id, 'approve'); await pb.tick();
     assert.equal(calls, 1);

@@ -1,10 +1,17 @@
-export type Stage = 'idea_review' | 'script' | 'compliance' | 'produce' | 'final_review' | 'scheduled' | 'posted' | 'rejected' | 'failed';
+export type Stage = 'idea_review' | 'script' | 'compliance' | 'produce' | 'qc' | 'final_review' | 'scheduled' | 'posted' | 'rejected' | 'failed';
 
 export interface HistoryItem { agent: string; text: string; at: string }
 
 export interface Video {
   id: string; code: string; stage: Stage; stageName: string; status: string;
   title: string; service: string; industry: string; rewrites: number; createdDay: string; updatedAt: string;
+  /** "cartoon": AI-animated cartoon episode (costs more). "explainer": the code-drawn illustrated explainer. */
+  style: 'cartoon' | 'explainer';
+  /** Estimated total cost of making it in its style (micro-dollars). */
+  estimate: number;
+  gag?: string;
+  /** Set while a cartoon waits for budget: what it needs (micro-dollars). */
+  budgetNeed?: number | null;
   hook?: string; shows?: string; format?: string;
   scenes: { voiceover: string; onScreen: string; visual: string }[] | null;
   captions: { instagram: string; tiktok: string; youtubeTitle: string; youtubeDescription: string } | null;
@@ -15,6 +22,7 @@ export interface Video {
   compliance: { pass: boolean; problems?: { where: string; quote: string; rule: string; fix?: string }[]; checkedBy?: string } | null;
   notes: { from: string; text: string }[];
   previewUrl: string | null;
+  qc: { attempt: number; pass?: boolean; skipped?: boolean; redoing?: boolean; shots?: { scene: number; pass: boolean; problems: { category: string; detail: string }[] }[] } | null;
   cost: number; leads: number;
   history: HistoryItem[];
 }
@@ -34,6 +42,33 @@ export interface DashState {
   agents: Agent[];
   videos: Video[];
   events: { videoId: string | null; agent: string; text: string; at: string; title: string | null }[];
+  learning: Learning;
+  videoPlan: VideoPlan;
+}
+
+export interface VideoPlan {
+  cartoonsPerDay: number; quality: '480p' | '720p';
+  perStyle: { explainer: number; cartoon480: number; cartoon720: number };
+  perDay: number; perMonth: number; cartoonsThatFit: number;
+  look: { styleRef: string; music: string; styleRefFromEnv: boolean; musicFromEnv: boolean };
+  styles: { key: 'cartoon' | 'explainer'; name: string }[];
+  cast: { industry: string; url: string }[];
+}
+
+export interface Lesson {
+  id: string; text: string; status: 'proposed' | 'active' | 'skipped' | 'dismissed' | 'retired';
+  source: 'seed' | 'review' | 'you'; note: string; reason: string; videoId: string | null; updatedAt: string;
+}
+
+export interface Learning {
+  lessons: Lesson[];
+  drafting: number;
+  analyst: { learnings: string; updatedAt: string | null };
+  qc: {
+    categories: { key: string; name: string; thisWeek: number; lastWeek: number; last30: number }[];
+    thisWeek: { shots: number; failed: number }; lastWeek: { shots: number; failed: number }; last30: { shots: number; failed: number };
+    recent: { videoId: string; scene: number; attempt: number; categories: string[]; detail: string; at: string; title: string | null }[];
+  };
 }
 
 /** Micro-dollars to a currency string, e.g. 4100000 -> USD 4.10 shown with the local currency sign. */
