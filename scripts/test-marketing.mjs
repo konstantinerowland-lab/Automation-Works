@@ -13,6 +13,7 @@ import { createHandler } from '../lib/consultation-handler.js';
 import { createRenderQueue } from '../lib/marketing/render-queue.js';
 import { cleanKey } from '../lib/marketing/voice.js';
 import { startRender } from '../lib/marketing/render-trigger.js';
+import { createLab, LAB_MODELS } from '../lib/marketing/lab.js';
 
 assert.equal(cleanKey('fal_sk_ab:cdfal_sk_ab:cd'), 'fal_sk_ab:cd');
 assert.equal(cleanKey('fal_sk_ab:cd'), 'fal_sk_ab:cd');
@@ -232,6 +233,25 @@ const SCRIPT = () => ({
   const failing = async () => new Response('nope', { status: 403 });
   await assert.rejects(startRender({ store, env, now: later, fetchImpl: failing }), /403/);
   assert.deepEqual(await startRender({ store, env, now: later, fetchImpl }), { started: true }, 'a failed start does not block the next one');
+}
+
+// ---------------------------------------------------------------- lab (version 2 tests)
+{
+  const store = createMemoryStore();
+  const budget = createBudget({ store, now });
+  let checks = 0;
+  const fal = { submit: async (m) => ({ requestId: 'x', statusUrl: 's', responseUrl: 'r' }), collect: async () => (++checks < 2 ? { done: false } : { done: true, output: { audio: { url: 'https://v3.fal.media/a.mp3' } } }) };
+  const lab = createLab({ budget, env: { FAL_KEY: 'k' }, fal, sleep: async () => {} });
+  const r = await lab.run('fal-ai/minimax/speech-2.8-hd', { prompt: 'x'.repeat(500), output_format: 'url' });
+  assert.equal(r.output.audio.url, 'https://v3.fal.media/a.mp3');
+  const row = store._ledger.at(-1);
+  assert.equal(row.service, 'lab'); assert.equal(row.status, 'settled'); assert.equal(row.micros, 50001);
+  await assert.rejects(lab.run('some/other-model', {}), /approved list/);
+  await assert.rejects(lab.run('fal-ai/ltx-2.3/text-to-video', { prompt: 'x', duration: 20 }), /test limit/);
+  assert.ok(Object.keys(LAB_MODELS).length >= 10);
+  const failing = createLab({ budget, env: { FAL_KEY: 'k' }, fal: { submit: async () => { throw new Error('fal refused the job (401)'); } }, sleep: async () => {} });
+  await assert.rejects(failing.run('fal-ai/lyria2', { prompt: 'calm' }), /401/);
+  assert.equal(store._ledger.at(-1).micros, 0, 'a refused test costs nothing');
 }
 
 // ---------------------------------------------------------------- cap stops the pipeline
