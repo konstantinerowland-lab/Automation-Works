@@ -13,19 +13,19 @@ const ROOMS: { key: RoomKey; title: string; sub: string; you?: boolean; dock?: b
   { key: 'ideas', title: 'Strategy desk', sub: 'Strategist plans ideas' },
   { key: 'review1', title: 'Your review 1', sub: 'Confirm the idea', you: true },
   { key: 'script', title: 'Writers’ room', sub: 'Scripts and captions' },
-  { key: 'compliance', title: 'Rules check', sub: 'No prices, no invented results' },
+  { key: 'compliance', title: 'Rules check', sub: 'Rules, then every shot' },
   { key: 'studio', title: 'Studio', sub: 'Animation and voiceover' },
   { key: 'review2', title: 'Your review 2', sub: 'Confirm the look', you: true },
   { key: 'dock', title: 'Publishing dock', sub: 'Schedules each platform', dock: true },
-  { key: 'lab', title: 'Results lab', sub: 'What’s working' },
+  { key: 'lab', title: 'Results lab', sub: 'What’s working, lessons' },
 ];
 // Positions in % of the floor. Wide: a loop of 4 + 4. Narrow (phones): a 2-column path.
 const WIDE: Record<RoomKey, [number, number]> = { ideas: [13, 22], review1: [37.5, 22], script: [62, 22], compliance: [86.5, 22], studio: [86.5, 72], review2: [62, 72], dock: [37.5, 72], lab: [13, 72] };
 const NARROW: Record<RoomKey, [number, number]> = { ideas: [26, 11], review1: [74, 11], script: [74, 35], compliance: [26, 35], studio: [26, 59], review2: [74, 59], dock: [74, 85], lab: [26, 85] };
 
 const HOME: Record<string, RoomKey> = { strategist: 'ideas', scriptwriter: 'script', compliance: 'compliance', producer: 'studio', publisher: 'dock', analyst: 'lab' };
-const STAGE_ROOM: Record<Video['stage'], RoomKey> = { idea_review: 'review1', script: 'script', compliance: 'compliance', produce: 'studio', final_review: 'review2', scheduled: 'dock', posted: 'dock', rejected: 'ideas', failed: 'compliance' };
-const CARRY: Partial<Record<Video['stage'], string>> = { idea_review: 'Idea', script: 'Notes', compliance: 'Script', produce: 'Script', final_review: 'Video', scheduled: 'Video' };
+const STAGE_ROOM: Record<Video['stage'], RoomKey> = { idea_review: 'review1', script: 'script', compliance: 'compliance', produce: 'studio', qc: 'compliance', final_review: 'review2', scheduled: 'dock', posted: 'dock', rejected: 'ideas', failed: 'compliance' };
+const CARRY: Partial<Record<Video['stage'], string>> = { idea_review: 'Idea', script: 'Notes', compliance: 'Script', produce: 'Script', qc: 'Video', final_review: 'Video', scheduled: 'Video' };
 
 const OUTFIT: Record<string, { shirt: string; sleeve: string; pants: string; skin: string; hair: string }> = {
   strategist: { shirt: '#6D4FD6', sleeve: '#6D4FD6', pants: '#2B2350', skin: '#F1C7A3', hair: '#3B2A20' },

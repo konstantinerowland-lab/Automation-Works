@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Video } from './types';
 import { money, timeAgo, AGENT_LOOK, STATUS_LABEL } from './types';
 import { ViewToggle, type ViewProps } from './shared';
+import Learning from './Learning';
 
 const COLUMNS: { stage: Video['stage']; title: string; sub: string; you?: boolean }[] = [
   { stage: 'idea_review', title: 'Your review 1', sub: 'Confirm the idea', you: true },
@@ -96,6 +97,13 @@ function Detail({ video, act, onClose, now }: { video: Video; act: ViewProps['ac
           </dl>
         </details>
       )}
+
+      {video.qc?.shots?.some((s) => !s.pass) && !video.qc.redoing ? (
+        <div className="rounded-xl border border-danger/30 bg-danger-soft p-4 text-[15px] text-danger">
+          <p className="font-semibold">Shot check found{video.qc.attempt > 1 ? ' (after one redo)' : ''}:</p>
+          <ul className="mt-1 list-disc pl-5">{video.qc.shots.filter((s) => !s.pass).map((s) => <li key={s.scene}>Shot {s.scene}: {s.problems.map((p) => p.detail).join('; ')}</li>)}</ul>
+        </div>
+      ) : video.qc?.pass ? <p className="text-sm text-ok">Every shot passed the shot check{video.qc.attempt > 1 ? ' after one redo' : ''}.</p> : null}
 
       {video.compliance && !video.compliance.pass && video.compliance.problems?.length ? (
         <div className="rounded-xl border border-danger/30 bg-danger-soft p-4 text-[15px] text-danger">
@@ -208,7 +216,8 @@ export default function ProView({ state, act, view, switchView, signOut }: ViewP
   };
   const byStage = useMemo(() => {
     const m: Record<string, Video[]> = {};
-    for (const v of state.videos) (m[v.stage] ||= []).push(v);
+    // The shot check sits inside Production on the board.
+    for (const v of state.videos) (m[v.stage === 'qc' ? 'produce' : v.stage] ||= []).push(v);
     return m;
   }, [state.videos]);
   const waiting = (byStage.idea_review?.length || 0) + (byStage.final_review?.length || 0);
@@ -216,6 +225,7 @@ export default function ProView({ state, act, view, switchView, signOut }: ViewP
   const scheduledToday = state.videos.filter((v) => (v.stage === 'scheduled' || v.stage === 'posted') && v.slot?.startsWith(today)).length;
   const sel = state.videos.find((v) => v.id === selected) || null;
   const needsYou = [...(byStage.final_review || []), ...(byStage.idea_review || [])];
+  const lessonsWaiting = state.learning.lessons.filter((l) => l.status === 'proposed').length;
   const missing = Object.entries(state.connections).filter(([, ok]) => !ok).map(([k]) => ({ voice: 'voice (Kokoro)', clips: 'clips (fal)', render: 'rendering (AWS)', posting: 'posting (Composio)' } as Record<string, string>)[k]);
 
   return (
@@ -247,7 +257,8 @@ export default function ProView({ state, act, view, switchView, signOut }: ViewP
           <div className="flex min-w-0 flex-[999_1_640px] flex-col gap-6">
             <section id="needs-you" aria-labelledby="needs-title">
               <h2 id="needs-title" className="mb-3 text-xl">Needs you</h2>
-              {needsYou.length === 0 ? <p className="text-muted">Nothing to review right now.</p> : (
+              {lessonsWaiting > 0 && <a href="#learning" className="mb-3 block rounded-xl border border-orange/50 bg-brand-soft/40 p-3 text-[15px] font-semibold">{lessonsWaiting === 1 ? '1 lesson' : `${lessonsWaiting} lessons`} from your notes waiting for your OK</a>}
+              {needsYou.length === 0 ? <p className="text-muted">{lessonsWaiting ? 'No videos to review right now.' : 'Nothing to review right now.'}</p> : (
                 <ul className="grid gap-3 sm:grid-cols-2">
                   {needsYou.map((v) => (
                     <li key={v.id}>
@@ -299,7 +310,7 @@ export default function ProView({ state, act, view, switchView, signOut }: ViewP
                             <span className="text-xs font-semibold text-orange-deep">{v.service.replace(' automation', '')}</span>
                             <span className="text-sm font-semibold leading-snug">{v.title}</span>
                             <span className="text-xs text-muted">{v.industry}</span>
-                            <span className={`text-xs font-semibold ${v.status === 'paused_cap' || v.status === 'sent_back' ? 'text-danger' : 'text-muted'}`}>{v.stage === 'scheduled' && v.slot ? `Posting ${v.slot.slice(11)}` : NOTE[v.status]}</span>
+                            <span className={`text-xs font-semibold ${v.status === 'paused_cap' || v.status === 'sent_back' ? 'text-danger' : 'text-muted'}`}>{v.stage === 'scheduled' && v.slot ? `Posting ${v.slot.slice(11)}` : v.stage === 'qc' ? 'Checking each shot' : NOTE[v.status]}</span>
                           </button>
                         ))}
                       </div>
@@ -308,6 +319,8 @@ export default function ProView({ state, act, view, switchView, signOut }: ViewP
                 </div>
               </div>
             </section>
+
+            <Learning state={state} act={act} />
 
             <Spending state={state} act={act} />
           </div>

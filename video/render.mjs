@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bundle } from '@remotion/bundler';
-import { renderMedia, selectComposition, ensureBrowser } from '@remotion/renderer';
+import { renderMedia, renderStill, selectComposition, ensureBrowser } from '@remotion/renderer';
 import { put } from '@vercel/blob/client';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -53,7 +53,31 @@ async function api(action, body) {
 async function renderOne(serveUrl, props, outFile) {
   const composition = await selectComposition({ serveUrl, id: 'ServiceDemo', inputProps: props });
   await renderMedia({ composition, serveUrl, codec: 'h264', outputLocation: outFile, inputProps: props, crf: 20, audioCodec: 'aac', concurrency: 4 });
-  return composition.durationInFrames / FPS;
+  return { seconds: composition.durationInFrames / FPS, composition };
+}
+
+/** Where in a shot each sampled still is taken (share of the shot's length, after its entrance animation). */
+const STILL_AT = { start: 0.2, middle: 0.5, end: 0.9 };
+
+/**
+ * Half-size JPEG stills of every shot for the quality check, uploaded with the tokens the dashboard
+ * handed out. Any failure here only means the check is skipped; the video itself is still delivered.
+ */
+async function renderShotStills(serveUrl, composition, props, job) {
+  const starts = [];
+  let from = 0;
+  for (const s of props.scenes) { starts.push(from); from += s.frames; }
+  const frames = [];
+  for (const u of job.frameUploads || []) {
+    const scene = props.scenes[u.scene - 1];
+    if (!scene) continue;
+    const frame = Math.min(composition.durationInFrames - 1, starts[u.scene - 1] + Math.floor(scene.frames * (STILL_AT[u.at] ?? 0.5)));
+    const output = join(tmpdir(), `${job.code}-s${u.scene}-${u.at}.jpg`);
+    await renderStill({ composition, serveUrl, output, inputProps: props, frame, imageFormat: 'jpeg', jpegQuality: 80, scale: 0.5 });
+    const blob = await put(u.pathname, await readFile(output), { access: 'public', token: u.uploadToken, contentType: 'image/jpeg' });
+    frames.push({ scene: u.scene, at: u.at, url: blob.url });
+  }
+  return frames;
 }
 
 async function main() {
@@ -83,9 +107,13 @@ async function main() {
       for (const s of job.scenes) scenes.push({ ...s, audioUrl: s.audioUrl || undefined, frames: await sceneFrames(s) });
       const props = { title: job.title, service: job.service, industry: job.industry, scenes };
       const outFile = join(tmpdir(), `${job.code}.mp4`);
-      const seconds = await renderOne(serveUrl, props, outFile);
+      const { seconds, composition } = await renderOne(serveUrl, props, outFile);
       const blob = await put(job.pathname, await readFile(outFile), { access: 'public', token: job.uploadToken, contentType: 'video/mp4', multipart: true });
-      await api('render-done', { id: job.id, url: blob.url, seconds });
+      const frames = await renderShotStills(serveUrl, composition, props, job).catch((error) => {
+        console.error(`Stills for the shot check failed for ${job.code} (the check will be skipped):`, error?.message || error);
+        return [];
+      });
+      await api('render-done', { id: job.id, url: blob.url, seconds, frames });
       console.log(`Rendered ${job.code} (${seconds.toFixed(1)} s)`);
     } catch (error) {
       console.error(`Render failed for ${job.code}:`, error?.message || error);
