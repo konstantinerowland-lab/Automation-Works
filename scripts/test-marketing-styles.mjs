@@ -119,8 +119,8 @@ const ledger = (store, service) => store._ledger.filter((l) => l.service === ser
   const e = estimate('explainer');
   assert.ok(e.total < 100_000, 'an explainer costs cents');
   assert.equal(estimate('explainer', { newCast: true }).total - e.total, 80_000, 'a new character adds $0.08 once');
-  assert.deepEqual(cleanPlan(null), { mainStyle: 'story', cartoonsPerDay: 0, quality: '480p' }, 'stories are the main style until the owner picks another mix');
-  assert.deepEqual(cleanPlan({ cartoonsPerDay: 99, quality: '4k', mainStyle: 'cartoon' }), { mainStyle: 'story', cartoonsPerDay: 20, quality: '480p' });
+  assert.deepEqual(cleanPlan(null), { mainStyle: 'story', videosPerDay: 10, cartoonsPerDay: 0, quality: '480p' }, 'stories are the main style until the owner picks another mix');
+  assert.deepEqual(cleanPlan({ cartoonsPerDay: 99, quality: '4k', mainStyle: 'cartoon' }), { mainStyle: 'story', videosPerDay: 10, cartoonsPerDay: 20, quality: '480p' });
   assert.equal(cleanPlan({ mainStyle: 'explainer' }).mainStyle, 'explainer');
 }
 
@@ -328,7 +328,7 @@ const ledger = (store, service) => store._ledger.filter((l) => l.service === ser
   const post = (action, body) => call(handler, { method: 'POST', path: `/api/marketing/${action}/`, body, headers: { cookie, origin: 'https://www.automationworks.ca' } });
 
   assert.equal((await post('settings', { plan: { cartoonsPerDay: 3, quality: '720p' } })).status, 200);
-  assert.deepEqual(await t.store.getSetting('video_plan'), { mainStyle: 'explainer', cartoonsPerDay: 3, quality: '720p' }, 'the saved main style is kept when only the cartoons change');
+  assert.deepEqual(await t.store.getSetting('video_plan'), { mainStyle: 'explainer', videosPerDay: 10, cartoonsPerDay: 3, quality: '720p' }, 'the saved main style is kept when only the cartoons change');
   assert.equal((await post('settings', { plan: { mainStyle: 'story', cartoonsPerDay: 0 } })).status, 200);
   assert.equal((await t.store.getSetting('video_plan')).mainStyle, 'story');
   assert.equal((await post('settings', { plan: { mainStyle: 'cartoon', cartoonsPerDay: 0 } })).status, 400, 'cartoons are a mix-in, not the main style');

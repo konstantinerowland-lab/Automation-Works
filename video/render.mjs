@@ -113,19 +113,29 @@ async function main() {
     const id = process.argv[process.argv.indexOf('--sample') + 1]?.match(/^[A-Z]\w+$/)?.[0] || 'StoryExplainer';
     await mkdir(join(HERE, 'out/stills'), { recursive: true });
     const out = join(HERE, `out/sample-${id}.mp4`);
-    const composition = await selectComposition({ serveUrl, id });
-    await renderMedia({ composition, serveUrl, codec: 'h264', outputLocation: out, crf: 20, audioCodec: 'aac' });
+    let composition = await selectComposition({ serveUrl, id });
+    // --voices file.json: { voices: [{ url, seconds }] per scene, music?: { url, volume } } to hear the
+    // sample with real narration (scenes are then timed by their lines, as in production).
+    const voicesAt = process.argv.indexOf('--voices');
+    let inputProps;
+    if (voicesAt > 0) {
+      const v = JSON.parse(await readFile(process.argv[voicesAt + 1], 'utf8'));
+      inputProps = { ...composition.props, music: v.music || composition.props.music,
+        scenes: composition.props.scenes.map((s, i) => ({ ...s, frames: 0, audioUrl: v.voices[i]?.url, voiceSeconds: v.voices[i]?.seconds })) };
+      composition = await selectComposition({ serveUrl, id, inputProps });
+    }
+    await renderMedia({ composition, serveUrl, codec: 'h264', outputLocation: out, crf: 20, audioCodec: 'aac', inputProps });
     console.log(`Sample rendered: ${out} (${(composition.durationInFrames / FPS).toFixed(1)} s, ${((await stat(out)).size / 1e6).toFixed(1)} MB)`);
     const scenes = composition.props.scenes || [];
     let from = 0;
     for (const [i, s] of scenes.entries()) {
       for (const [name, share] of Object.entries(STORY_STILL_AT)) {
         const frame = Math.min(composition.durationInFrames - 1, from + Math.floor(s.frames * share));
-        await renderStill({ composition, serveUrl, output: join(HERE, `out/stills/${String(i + 1).padStart(2, '0')}-${s.kind || 'scene'}-${name}.jpg`), frame, imageFormat: 'jpeg', jpegQuality: 80, scale: 0.5 });
+        await renderStill({ composition, serveUrl, inputProps, output: join(HERE, `out/stills/${String(i + 1).padStart(2, '0')}-${s.kind || 'scene'}-${name}.jpg`), frame, imageFormat: 'jpeg', jpegQuality: 80, scale: 0.5 });
       }
       from += s.frames;
     }
-    if (composition.id === 'StoryExplainer') await renderStill({ composition, serveUrl, output: join(HERE, 'out/stills/99-end-card.jpg'), frame: composition.durationInFrames - 20, imageFormat: 'jpeg', jpegQuality: 80, scale: 0.5 });
+    if (composition.id === 'StoryExplainer') await renderStill({ composition, serveUrl, inputProps, output: join(HERE, 'out/stills/99-end-card.jpg'), frame: composition.durationInFrames - 20, imageFormat: 'jpeg', jpegQuality: 80, scale: 0.5 });
     return;
   }
 

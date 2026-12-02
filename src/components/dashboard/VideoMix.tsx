@@ -33,8 +33,8 @@ function Dot({ on }: { on: boolean }) {
 
 export default function VideoMix({ state, act }: Pick<ViewProps, 'state' | 'act'>) {
   const p = state.videoPlan;
-  const target = state.dailyTarget;
   const [main, setMain] = useState(p.mainStyle);
+  const [target, setTarget] = useState(p.videosPerDay);
   const [count, setCount] = useState(p.cartoonsPerDay);
   const [quality, setQuality] = useState(p.quality);
   const [styleRef, setStyleRef] = useState(p.look.styleRef);
@@ -52,7 +52,7 @@ export default function VideoMix({ state, act }: Pick<ViewProps, 'state' | 'act'
   const perMonth = perDay * days;
   const fit = Math.max(0, Math.floor((state.spend.dailyCap - target * mainEach) / Math.max(1, cartoonEach - mainEach)));
   const over = perDay > state.spend.dailyCap;
-  const changed = main !== p.mainStyle || count !== p.cartoonsPerDay || quality !== p.quality;
+  const changed = main !== p.mainStyle || target !== p.videosPerDay || count !== p.cartoonsPerDay || quality !== p.quality;
   const lookReady = Boolean(p.look.styleRef || p.look.styleRefFromEnv);
 
   const run = async (body: Record<string, unknown>, ok: string) => {
@@ -84,6 +84,15 @@ export default function VideoMix({ state, act }: Pick<ViewProps, 'state' | 'act'
       </div>
 
       <div className="flex flex-col gap-4 rounded-xl bg-ivory p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <span id="mix-total-label" className="text-sm font-semibold">Videos a day</span>
+          <div className="flex items-center gap-1" role="group" aria-labelledby="mix-total-label">
+            <button type="button" onClick={() => setTarget((n) => Math.max(1, n - 1))} disabled={target <= 1} className="grid size-11 place-items-center rounded-full border-2 border-ink text-lg font-bold disabled:opacity-40" aria-label="One fewer video a day">−</button>
+            <output aria-live="polite" className="w-10 text-center text-2xl font-semibold tabular-nums">{target}</output>
+            <button type="button" onClick={() => setTarget((n) => Math.min(20, n + 1))} disabled={target >= 20} className="grid size-11 place-items-center rounded-full border-2 border-ink text-lg font-bold disabled:opacity-40" aria-label="One more video a day">+</button>
+          </div>
+          <span className="text-sm text-muted">Ideas arrive each morning ({target + 2}, so you can reject a couple). Posts are spread through the day.</span>
+        </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <div className="flex items-center gap-3">
             <span id="mix-count-label" className="text-sm font-semibold">Cartoon episodes a day <span className="font-normal text-muted">(about {money(cartoonEach)} each)</span></span>
@@ -117,8 +126,8 @@ export default function VideoMix({ state, act }: Pick<ViewProps, 'state' | 'act'
           <p className="text-sm text-ok" role="status">This mix fits inside your cap.</p>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" disabled={busy || !changed} onClick={() => run({ plan: { mainStyle: main, cartoonsPerDay: count, quality } }, 'Mix saved. Tomorrow’s ideas follow it.')} className={`${btn} bg-ink text-ivory`}>Save the mix</button>
-          {changed && <button type="button" onClick={() => { setMain(p.mainStyle); setCount(p.cartoonsPerDay); setQuality(p.quality); }} className={`${btn} text-muted`}>Undo</button>}
+          <button type="button" disabled={busy || !changed} onClick={() => run({ plan: { mainStyle: main, videosPerDay: target, cartoonsPerDay: Math.min(count, target), quality } }, 'Mix saved. Tomorrow’s ideas follow it.')} className={`${btn} bg-ink text-ivory`}>Save the mix</button>
+          {changed && <button type="button" onClick={() => { setMain(p.mainStyle); setTarget(p.videosPerDay); setCount(p.cartoonsPerDay); setQuality(p.quality); }} className={`${btn} text-muted`}>Undo</button>}
           <span role="status" className="text-sm text-muted">{msg}</span>
         </div>
       </div>

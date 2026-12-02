@@ -203,6 +203,19 @@ async function runUntilMade(t, max = 12) {
   assert.equal(t.store._ledger.filter((l) => l.service === 'images').length, 2);
 }
 
+// ---------------------------------------------------------------- 10 to 15 a day: the owner sets the count
+{
+  assert.equal(cleanPlan({ videosPerDay: 15 }).videosPerDay, 15);
+  assert.equal(cleanPlan({ videosPerDay: 99 }).videosPerDay, 20, 'at most 20 a day');
+  assert.equal(cleanPlan({ videosPerDay: 0 }).videosPerDay, 10, 'nonsense falls back to the default');
+  const many = () => ({ ideas: Array.from({ length: 17 }, (_, i) => ({ ...IDEAS(1)().ideas[0], title: `Everyday problem number ${i + 1} ${'abcdefghijklmnopq'[i].repeat(5)}` })) });
+  const t = setup({ ideas: many, plan: { mainStyle: 'story', videosPerDay: 15, cartoonsPerDay: 0, quality: '480p' } });
+  await t.init();
+  await t.pipeline.tick();
+  assert.match(t.client.of('ideas')[0].text, /\b17\b/, '15 a day means 17 ideas (two spare)');
+  assert.equal((await t.store.listVideos({ sinceDay: '2026-12-01' })).length, 17);
+}
+
 // ---------------------------------------------------------------- the owner can keep illustrated explainers as the main style
 {
   const t = setup({ ideas: IDEAS(2), plan: { mainStyle: 'explainer', cartoonsPerDay: 0, quality: '480p' } });
