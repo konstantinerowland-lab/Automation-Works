@@ -18,15 +18,18 @@ const ENV = { FAL_KEY: 'k', VIDEOS_READ_WRITE_TOKEN: 'vercel_blob_rw_x' };
 const voice = { voiceCostMicros: (t) => t.length * 20, MODEL: 'fal-ai/kokoro/american-english', voiceInput: (t) => ({ prompt: t }), audioUrlFrom: (o) => o.audio.url };
 
 const L = (text, amount = 0, flag = '') => ({ text, amount, flag });
+const COUCH = 'A person on a couch at seven in the evening holding a phone to their ear, takeout menus on the coffee table.';
+const DRIVER = 'A delivery driver waiting by a busy takeout counter at dusk, bags piling up behind the glass.';
 /** The "Friday night" mock as a script: the issue first, AutomationWorks only in the last part. */
 const STORY_SCRIPT = () => ({
   durationSeconds: 44, business: 'Marigold Kitchen',
   scenes: [
     { kind: 'number', voiceover: 'This takeout spot lost [$672] in one Friday night.', label: 'gone in one Friday night', lines: [], count: 0, amount: 672 },
     { kind: 'street', voiceover: "It's [seven] o'clock. You're hungry, so you [call.]", label: 'Marigold Kitchen', lines: [L('Thai takeout · Fri 7:00 PM')], count: 0, amount: 0 },
-    { kind: 'call', voiceover: 'It rings. And [rings.] [Nobody] picks up.', label: 'Marigold Kitchen', lines: [L('No answer', 0, 'bad')], count: 0, amount: 48 },
-    { kind: 'place', voiceover: "[Inside,] the phone hasn't [stopped] ringing.", label: 'Right now', lines: [L('Phone: 4 callers waiting', 0, 'bad'), L('Cook: plating 6 orders')], count: 0, amount: 0 },
-    { kind: 'checkout', voiceover: 'So you order on a delivery [app] instead.', label: 'Checkout · delivery app', lines: [L('2× Pad thai', 32), L('Spring rolls', 9), L('Thai iced tea', 7)], count: 0, amount: 0 },
+    { kind: 'call', voiceover: 'It rings. And [rings.] [Nobody] picks up.', label: 'Marigold Kitchen', lines: [L('No answer', 0, 'bad')], count: 0, amount: 48, backdrop: COUCH },
+    { kind: 'place', voiceover: "[Inside,] the phone hasn't [stopped] ringing.", label: 'Right now', lines: [L('Phone: 4 callers waiting', 0, 'bad'), L('Cook: plating 6 orders')], count: 0, amount: 0, backdrop: 'ignored: the place scene shows its own picture' },
+    { kind: 'moment', voiceover: 'Out front, a [driver] is already waiting.', label: 'Fri · 7:12 PM', lines: [], count: 0, amount: 0, backdrop: DRIVER },
+    { kind: 'checkout', voiceover: 'So you order on a delivery [app] instead.', label: 'Checkout · delivery app', lines: [L('2× Pad thai', 32), L('Spring rolls', 9), L('Thai iced tea', 7)], count: 0, amount: 0, backdrop: COUCH },
     { kind: 'receipt', voiceover: 'Same [food,] but the app keeps a [cut] of every order.', label: 'Delivery app payout', lines: [L('Customer paid for food', 48), L('Kept by the app', -14.4, 'highlight')], count: 0, amount: 0 },
     { kind: 'tally', voiceover: '[14] missed calls on one Friday is more than [$600] gone.', label: 'Friday night', lines: [L('Missed calls'), L('Average order')], count: 14, amount: 48 },
     { kind: 'fix', voiceover: 'At [AutomationWorks,] we set up an assistant that picks up when you [can’t.]', label: 'Missed-call assistant', lines: [L('Answers every call'), L('Takes the order')], count: 0, amount: 0 },
@@ -70,7 +73,7 @@ function fakeFal() {
     return [chunk];
   };
   const out = (model, id, input) => {
-    if (model === STORY.pictureModel) return { images: [{ url: `https://fal.media/img/${id}.jpg` }] };
+    if (model === STORY.pictureModel || model === STORY.backdropModel) return { images: [{ url: `https://fal.media/img/${id}.jpg` }] };
     if (model === CARTOON.clipModel) return { video: { url: `https://fal.media/clip/${id}.mp4` } };
     if (model === STORY.voiceModel) return STORY.voiceEngine === 'minimax' ? { audio: { url: `https://fal.media/vo/${id}.mp3` }, duration_ms: 2600 }
       : { audio: { url: `https://fal.media/vo/${id}.mp3` }, timestamps: timings(input.text) };
@@ -109,7 +112,7 @@ async function runUntilMade(t, max = 12) {
 // ---------------------------------------------------------------- cost and plan
 {
   const e = estimate('story');
-  assert.ok(e.total > 200_000 && e.total < 600_000, `a story costs about 40 cents: written by Opus and edited (got ${e.total})`);
+  assert.ok(e.total > 400_000 && e.total < 700_000, `a story costs about 60 cents: written by Opus and edited, with its own pictures (got ${e.total})`);
   assert.equal(estimate('story', { newPictures: 2 }).total - e.total, 2 * STORY.pictureUsd * 1e6, 'new industry pictures add $0.08 each, once');
   assert.ok(e.total * 10 < 6_670_000, '10 stories a day fit under the default daily cap');
   assert.equal(cleanPlan(null).mainStyle, 'story', 'stories are the main style');
@@ -172,9 +175,9 @@ async function runUntilMade(t, max = 12) {
   assert.ok(figuresCheck(wrong).some((p) => p.where === 'Scene 1' && /match a figure/.test(p.rule)), 'a dollar amount that matches nothing fails');
   const big = scenes.map((s) => (s.kind === 'number' ? { ...s, amount: 700 } : s));
   assert.ok(figuresCheck(big).some((p) => /big number/.test(p.rule)), 'the big number must equal a figure in the story');
-  const words = scenes.map((s, i) => (i === 6 ? { ...s, voiceover: 'That is six hundred dollars gone.' } : s));
+  const words = scenes.map((s) => (s.kind === 'tally' ? { ...s, voiceover: 'That is six hundred dollars gone.' } : s));
   assert.ok(figuresCheck(words).some((p) => /digits/.test(p.rule)), 'money in words is refused');
-  const hedges = scenes.map((s, i) => (i === 6 ? { ...s, voiceover: 'Almost [$700] gone, about $670 really.' } : s));
+  const hedges = scenes.map((s) => (s.kind === 'tally' ? { ...s, voiceover: 'Almost [$700] gone, about $670 really.' } : s));
   assert.deepEqual(figuresCheck(hedges), [], '"almost" and "about" allow a close figure');
   const tally = scenes.map((s) => (s.kind === 'tally' ? { ...s, count: 0 } : s));
   assert.ok(figuresCheck(tally).some((p) => /tally needs/.test(p.rule)));
@@ -186,7 +189,8 @@ async function runUntilMade(t, max = 12) {
   assert.deepEqual(brandPlacementCheck(scenes), [], 'the company only shows up at the end');
   const early = scenes.map((s, i) => (i === 1 ? { ...s, voiceover: 'Our assistant answers every call.' } : s));
   assert.equal(brandPlacementCheck(early)[0].where, 'Scene 2', 'the company may not appear in the first two thirds');
-  const earlyFix = [scenes[0], { ...scenes[7] }, ...scenes.slice(1, 7), scenes[8]];
+  const fixAt = scenes.findIndex((x) => x.kind === 'fix');
+  const earlyFix = [scenes[0], { ...scenes[fixAt] }, ...scenes.slice(1, fixAt), ...scenes.slice(fixAt + 1)];
   assert.equal(brandPlacementCheck(earlyFix).length, 1, 'neither may the fix scene');
 
   const video = (s) => ({ title: 'Why nobody picks up on a Friday night', data: { style: 'story', scenes: s, captions: STORY_SCRIPT().captions } });
@@ -215,6 +219,7 @@ async function runUntilMade(t, max = 12) {
 
   const made = await runUntilMade(t);
   const v = made.find((x) => x.id === ideas[0].id);
+  const ledger_ = (service) => t.store._ledger.filter((l) => l.service === service);
   assert.equal(v.stage, 'produce'); assert.equal(v.status, 'render_queued');
   assert.equal(v.data.business, 'Marigold Kitchen');
   const voices = t.fal.submits.filter((s) => s.model === STORY.voiceModel);
@@ -230,6 +235,16 @@ async function runUntilMade(t, max = 12) {
   assert.ok(v.data.scenes.every((s, i) => s.voiceSeconds > 0 && (!i || s.audioFrom >= v.data.scenes[i - 1].audioFrom + v.data.scenes[i - 1].voiceSeconds - 1e-6)), 'lines follow one another without overlapping');
   assert.ok(!voices.some((s) => /[[\]]/.test(s.input.text)), 'the narrator never reads the [key word] markers');
   assert.equal(t.fal.submits.filter((s) => s.model === STORY.pictureModel).length, 0, 'restaurants use the built-in pictures');
+
+  // The story's own pictures: one per different backdrop sentence, on FLUX.2, reused within the story.
+  const own = t.fal.submits.filter((s) => s.model === STORY.backdropModel);
+  assert.equal(own.length, 6, 'two pictures for each of the three stories (the couch and the driver)');
+  assert.ok(own.every((s) => s.input.image_size.height > s.input.image_size.width && /No text/.test(s.input.prompt) && /restaurants and takeout/.test(s.input.prompt)), 'portrait, no text, in the story\'s world');
+  const couch = v.data.scenes.filter((s) => s.backdrop === COUCH);
+  assert.equal(couch.length, 2); assert.ok(couch[0].backdropUrl.startsWith('https://fal.media/img/') && couch[0].backdropUrl === couch[1].backdropUrl, 'scenes in the same place share one picture');
+  assert.ok(v.data.scenes.find((s) => s.kind === 'moment').backdropUrl, 'the moment has its picture');
+  assert.equal(v.data.scenes.find((s) => s.kind === 'place').backdrop, '', 'the place scene keeps the industry picture');
+  assert.ok(ledger_('images').every((l) => l.status === 'settled'), 'the story pictures are charged and settled');
   assert.deepEqual(v.data.pictures.street, BUILT_IN_PICTURES['Restaurants and takeout'].street);
 
   // Living pictures: animated once per industry from the built-in source, shared by every story.
@@ -238,7 +253,7 @@ async function runUntilMade(t, max = 12) {
   assert.deepEqual(clips.map((c) => c.input.image_url).sort(), [BUILT_IN_PICTURES['Restaurants and takeout'].placeSource, BUILT_IN_PICTURES['Restaurants and takeout'].streetSource].sort());
   const pack = await t.store.getSetting('story_pictures');
   assert.ok(pack['Restaurants and takeout'].streetClipUrl.startsWith('https://fal.media/clip/'));
-  const ledger = (service) => t.store._ledger.filter((l) => l.service === service);
+  const ledger = ledger_;
   assert.ok(ledger('voice').every((l) => l.status === 'settled') && ledger('clips').every((l) => l.status === 'settled'), 'every cost is settled and shows on the dashboard');
 
   const queue = createRenderQueue({ store: t.store, now, env: ENV, generateToken: async (o) => `tok:${o.pathname}` });
@@ -247,7 +262,9 @@ async function runUntilMade(t, max = 12) {
   assert.equal(job.composition, 'StoryExplainer');
   assert.equal(job.business, 'Marigold Kitchen');
   assert.ok(job.trades.length >= 4, 'the share scene names trades in the same industry');
-  assert.equal(job.scenes.length, 9);
+  assert.equal(job.scenes.length, 10);
+  assert.ok(job.scenes.find((x) => x.kind === 'moment').backdropUrl.startsWith('https://'), 'the render gets each scene\'s picture');
+  assert.equal(job.scenes.find((x) => x.kind === 'fix').backdropUrl, null);
   assert.equal(job.scenes[0].spoken, 'This takeout spot lost $672 in one Friday night.');
   assert.equal(job.scenes[0].voiceover, 'This takeout spot lost [$672] in one Friday night.', 'the template still sees the key words');
   assert.ok(job.scenes.every((s) => s.audioUrl && s.voiceSeconds && typeof s.audioFrom === 'number'));
@@ -268,7 +285,7 @@ async function runUntilMade(t, max = 12) {
   assert.ok(pictures.every((p) => p.input.aspect_ratio === '9:16'));
   assert.ok(made.every((v) => v.data.pictures.street?.startsWith('https://fal.media/img/')), 'both stories use the same pictures');
   assert.equal(t.fal.submits.filter((s) => s.model === CARTOON.clipModel).length, 0, 'no living pictures without $3 of room in the budget');
-  assert.equal(t.store._ledger.filter((l) => l.service === 'images').length, 2);
+  assert.equal(t.store._ledger.filter((l) => l.service === 'images').length, 2 + 2 * 2, 'two industry pictures, once, plus each story\'s own two');
 }
 
 // ---------------------------------------------------------------- 10 to 15 a day: the owner sets the count

@@ -16,6 +16,8 @@ export interface StoryLine { text: string; amount: number; flag: '' | 'bad' | 'g
 export interface StoryScene {
   kind: string; voiceover: string; label: string; lines: StoryLine[]; count: number; amount: number;
   audioUrl?: string | null; audioFrom?: number | null; voiceSeconds?: number | null; frames: number;
+  /** A picture of the place where this beat happens, drawn for this story (moments and backdrops). */
+  backdropUrl?: string | null;
 }
 export interface StoryProps extends Record<string, unknown> {
   title: string; industry: string; business: string;
@@ -27,7 +29,7 @@ export interface StoryProps extends Record<string, unknown> {
 type Sfx = 'pop' | 'tick' | 'ding' | 'buzz' | 'whoosh' | 'rise' | 'ring' | 'printer' | 'cash' | 'hit' | 'typing' | 'paper';
 
 /** Shortest a scene may be, so its animation has room even when the line is short. */
-const MIN_FRAMES: Record<string, number> = { tally: 100, checkout: 86, receipt: 80, pile: 80, chat: 84, texts: 84, share: 84, call: 76, number: 66 };
+const MIN_FRAMES: Record<string, number> = { moment: 72, tally: 100, checkout: 86, receipt: 80, pile: 80, chat: 84, texts: 84, share: 84, call: 76, number: 66 };
 export const storyFrames = (s: Pick<StoryScene, 'kind' | 'voiceover' | 'voiceSeconds'>) => {
   const words = spokenText(s.voiceover).split(/\s+/).filter(Boolean).length;
   const voice = s.voiceSeconds ? Math.ceil(s.voiceSeconds * FPS) + 10 : Math.round((words / 2.6) * FPS) + 16;
@@ -124,12 +126,14 @@ const card: React.CSSProperties = { position: 'absolute', background: '#17191c',
 const paper: React.CSSProperties = { position: 'absolute', background: C.ivory, color: '#16171a', borderRadius: 10, boxShadow: '0 40px 90px rgba(0,0,0,0.65)', fontFamily: 'DM Sans' };
 const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 20 };
 
+const HAND_MASK = 'radial-gradient(ellipse 58% 50% at 47% 50%, #000 72%, transparent 100%), linear-gradient(transparent 30%, #000 46%)';
 /** A hand holding a phone (photo), with a screen drawn in code at normal phone size. */
 function Phone({ children, t }: { children: React.ReactNode; t: number }) {
   const lift = ease(t, 0, 14);
   return (
     <div style={{ position: 'absolute', inset: 0, transform: `translateY(${(1 - lift) * 120}px)`, opacity: lift }}>
-      <Img src={staticFile('story/hand.jpg')} style={{ position: 'absolute', left: -49, top: 41, width: 1180, WebkitMaskImage: 'radial-gradient(ellipse 58% 50% at 47% 50%, #000 72%, transparent 100%)', maskImage: 'radial-gradient(ellipse 58% 50% at 47% 50%, #000 72%, transparent 100%)' }} />
+      {/* The photo's dark backdrop above the fingers fades out, so the place behind the phone shows. */}
+      <Img src={staticFile('story/hand.jpg')} style={{ position: 'absolute', left: -49, top: 41, width: 1180, WebkitMaskImage: HAND_MASK, maskImage: HAND_MASK, WebkitMaskComposite: 'source-in', maskComposite: 'intersect' }} />
       <div style={{ position: 'absolute', left: 271, top: 516, width: 540, height: 1159, borderRadius: 58, background: '#000' }} />
       <div style={{ position: 'absolute', left: 275, top: 520, width: 390, height: 844, transform: 'scale(1.3628)', transformOrigin: '0 0', borderRadius: 40, overflow: 'hidden', background: '#fff', color: '#16171a', fontFamily: 'DM Sans' }}>
         {children}
@@ -221,6 +225,58 @@ function Drift({ cam, frame }: { cam: { x: number; y: number }; frame: number })
         return <div key={i} style={{ ...style, width: sh.size * 0.55, borderRadius: sh.size * 0.12, border: '4px solid' }} />;
       })}
     </div>
+  );
+}
+
+// ------------------------------------------------------------------ story pictures
+
+/** A steady pseudo-random number from a string, so each picture always drifts the same way. */
+const seed = (str: string) => { let h = 7; for (const ch of String(str)) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h / 9973; };
+
+/**
+ * The place where the beat happens, behind the scene's phone, paper or number: dimmed, edges fading
+ * into the dark grid, slowly drifting and zooming (slower than the camera, so it feels deep).
+ */
+function Backdrop({ s, t }: { s: StoryScene; t: number }) {
+  if (!s.backdropUrl) return null;
+  const k = t / Math.max(1, s.frames + 30);
+  const dir = seed(s.backdropUrl) > 0.5 ? 1 : -1;
+  const mask = 'radial-gradient(ellipse 62% 56% at 50% 52%, #000 62%, transparent 100%)';
+  return (
+    <AbsoluteFill style={{ overflow: 'hidden', WebkitMaskImage: mask, maskImage: mask, opacity: ease(t, 0, 14) }}>
+      <Img src={picSrc(s.backdropUrl)} style={{ position: 'absolute', left: -60, top: -100, width: 1200, height: 2120, objectFit: 'cover', filter: 'brightness(0.5) saturate(0.85)', transform: `translate(${dir * -50 * k}px, ${-30 * k}px) scale(${1.06 + 0.08 * k})` }} />
+      <AbsoluteFill style={{ background: 'linear-gradient(rgba(13,14,16,0.75) 0%, rgba(13,14,16,0.15) 32%, rgba(13,14,16,0.2) 70%, rgba(13,14,16,0.7) 100%)' }} />
+    </AbsoluteFill>
+  );
+}
+
+/** A moment in the story, full screen: the picture glides and pushes in, a warm light drifts across, and a small card can say when and where. */
+function Moment({ s, t, ctx }: SceneProps) {
+  const k = t / Math.max(1, s.frames + 20);
+  const r = seed(s.backdropUrl || s.voiceover);
+  const dx = (r > 0.5 ? 1 : -1) * 70;
+  const mask = 'radial-gradient(ellipse 70% 62% at 50% 52%, #000 70%, transparent 100%)';
+  const sweep = interpolate(t, [0, s.frames + 20], [-40, 120], clamp);
+  return (
+    <AbsoluteFill>
+      {s.backdropUrl ? (
+        <AbsoluteFill style={{ overflow: 'hidden', WebkitMaskImage: mask, maskImage: mask }}>
+          <Img src={picSrc(s.backdropUrl)} style={{ position: 'absolute', left: -90, top: -160, width: 1260, height: 2240, objectFit: 'cover', filter: `brightness(${0.82 + 0.1 * ease(t, 0, 20)})`, transform: `translate(${dx * (k - 0.5)}px, ${-40 * k}px) scale(${1.02 + 0.12 * k})` }} />
+          <AbsoluteFill style={{ background: `linear-gradient(100deg, rgba(255,170,90,0) ${sweep - 30}%, rgba(255,170,90,0.12) ${sweep}%, rgba(255,170,90,0) ${sweep + 30}%)` }} />
+          <AbsoluteFill style={{ background: 'linear-gradient(rgba(13,14,16,0.7) 0%, rgba(13,14,16,0) 30%, rgba(13,14,16,0) 72%, rgba(13,14,16,0.55) 100%)' }} />
+        </AbsoluteFill>
+      ) : (
+        <div style={{ ...card, left: 140, top: 600, width: 800, height: 520, display: 'grid', placeItems: 'center', fontSize: 60, fontWeight: 800, fontFamily: 'Bricolage Grotesque', textAlign: 'center', padding: 40 }}>{s.label || ctx.business}</div>
+      )}
+      {s.backdropUrl && (s.label || s.lines.length > 0) && (
+        <div style={{ ...card, left: 110, top: 1180, maxWidth: 760, padding: '18px 26px', borderRadius: 20, background: 'rgba(23,25,28,0.88)', opacity: ease(t, 14, 24), transform: `translateY(${(1 - ease(t, 14, 24)) * 30}px)` }}>
+          {s.label && <div style={{ fontSize: 30, fontWeight: 800 }}>{s.label}</div>}
+          {s.lines.slice(0, 2).map((l, i) => (
+            <div key={i} style={{ fontSize: 25, marginTop: 6, opacity: ease(t, 20 + i * 6, 28 + i * 6), color: l.flag === 'bad' ? '#ff8f82' : l.flag === 'good' ? '#8fd6a8' : '#c9c5bd' }}>{l.text}</div>
+          ))}
+        </div>
+      )}
+    </AbsoluteFill>
   );
 }
 
@@ -634,7 +690,7 @@ function EndCard({ t }: { t: number }) {
 }
 
 const LIBRARY: Record<string, (p: SceneProps) => React.ReactElement> = {
-  street: Street, place: Place, number: BigNumber, search: Search, call: Call, call_log: CallLog, pile: Pile,
+  street: Street, place: Place, moment: Moment, number: BigNumber, search: Search, call: Call, call_log: CallLog, pile: Pile,
   checkout: Checkout, receipt: Receipt, tally: Tally, chat: Chat, texts: Texts, calendar: Calendar,
   checklist: (p) => <Checklist {...p} />, fix: (p) => <Checklist {...p} brand />, split: Split, printout: Printout, share: Share,
 };
@@ -652,6 +708,7 @@ function cues(s: StoryScene): [Sfx, number, number][] {
   switch (s.kind) {
     case 'street': return [['rise', 0, 0.35], ['pop', 8, 0.3], ['pop', 13, 0.3], ['pop', 18, 0.3]];
     case 'place': return s.lines.slice(0, 3).map((_, i) => ['tick', 14 + i * 7, 0.35] as [Sfx, number, number]);
+    case 'moment': return [['rise', 0, 0.25], ...(s.label ? [['tick', 16, 0.3] as [Sfx, number, number]] : [])];
     case 'number': return [['hit', 0, 0.6], [s.amount > 0 ? 'cash' : 'ding', 26, 0.45]];
     case 'search': return [['typing', 6, 0.4], ['pop', 28, 0.3], ['tick', Math.max(40, f - 26), 0.4]];
     case 'call': return [['ring', 6, 0.45], ...(f > 80 ? [['ring', 40, 0.4] as [Sfx, number, number]] : []), ['buzz', Math.max(30, f - 40), s.lines[0]?.flag === 'good' ? 0 : 0.3]];
@@ -729,6 +786,7 @@ export const StoryExplainer = (props: StoryProps) => {
           const push = 1 + 0.04 * interpolate(t, [0, s.frames + 20], [0, 1], clamp);
           return (
             <div key={i} style={{ position: 'absolute', left: spots[i].x, top: spots[i].y, width: 1080, height: 1920, transform: `scale(${push})`, transformOrigin: '50% 55%' }}>
+              {s.kind !== 'moment' && <Backdrop s={s} t={Math.max(0, t + 8)} />}
               <Sequence from={starts[i] - 40} layout="none"><Comp s={s} t={Math.max(0, t)} ctx={props} /></Sequence>
               <SceneBursts s={s} t={t} />
             </div>

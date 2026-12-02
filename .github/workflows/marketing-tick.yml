@@ -37,7 +37,7 @@ jobs:
           installed=0; stuck=0; round=0
           while :; do
             round=$((round + 1))
-            out=$(curl --silent --show-error --max-time 90 -H "$auth" -H "x-marketing-worker: 1" "$SITE_URL/api/marketing/tick/" || echo '{}')
+            out=$(curl --silent --show-error --max-time 310 -H "$auth" -H "x-marketing-worker: 1" "$SITE_URL/api/marketing/tick/" || echo '{}')
             echo "Round $round: $out" | cut -c1-400
             active=$(echo "$out" | jq -r 'if .busy then 1 else (.inProgress // 0) end' 2>/dev/null || echo 0)
             moved=$(echo "$out" | jq -r '(.done // []) | length' 2>/dev/null || echo 0)

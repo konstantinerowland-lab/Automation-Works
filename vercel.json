@@ -11,7 +11,7 @@
       "maxDuration": 15
     },
     "api/marketing.js": {
-      "maxDuration": 60
+      "maxDuration": 300
     }
   },
   "redirects": [
