@@ -4,7 +4,19 @@
 // In-memory store, fake Claude and fake fal, so nothing is spent or sent. Run: npm test
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { createMemoryStore } from '../lib/marketing/store-memory.js';
+import { createMemoryStore as newMemoryStore } from '../lib/marketing/store-memory.js';
+
+// These tests cover the older styles, so their store keeps illustrated explainers as the main style
+// unless a test picks another (stories have their own tests in test-marketing-story.mjs).
+function createMemoryStore() {
+  const store = newMemoryStore();
+  const get = store.getSetting.bind(store);
+  store.getSetting = async (key, fallback) => {
+    const value = await get(key, fallback);
+    return key === 'video_plan' ? { mainStyle: 'explainer', ...(value || {}) } : value;
+  };
+  return store;
+}
 import { createBudget } from '../lib/marketing/budget.js';
 import { createPipeline } from '../lib/marketing/pipeline.js';
 import { createRenderQueue } from '../lib/marketing/render-queue.js';
@@ -107,8 +119,9 @@ const ledger = (store, service) => store._ledger.filter((l) => l.service === ser
   const e = estimate('explainer');
   assert.ok(e.total < 100_000, 'an explainer costs cents');
   assert.equal(estimate('explainer', { newCast: true }).total - e.total, 80_000, 'a new character adds $0.08 once');
-  assert.deepEqual(cleanPlan(null), { cartoonsPerDay: 0, quality: '480p' }, 'nothing changes until the owner picks a mix');
-  assert.deepEqual(cleanPlan({ cartoonsPerDay: 99, quality: '4k' }), { cartoonsPerDay: 20, quality: '480p' });
+  assert.deepEqual(cleanPlan(null), { mainStyle: 'story', cartoonsPerDay: 0, quality: '480p' }, 'stories are the main style until the owner picks another mix');
+  assert.deepEqual(cleanPlan({ cartoonsPerDay: 99, quality: '4k', mainStyle: 'cartoon' }), { mainStyle: 'story', cartoonsPerDay: 20, quality: '480p' });
+  assert.equal(cleanPlan({ mainStyle: 'explainer' }).mainStyle, 'explainer');
 }
 
 // ---------------------------------------------------------------- the daily mix decides each idea's style
@@ -135,7 +148,7 @@ const ledger = (store, service) => store._ledger.filter((l) => l.service === ser
   assert.equal(a.data.style, 'explainer');
   await t.pipeline.setStyle(a.id, 'cartoon');
   assert.equal((await t.store.getVideo(a.id)).data.style, 'cartoon');
-  await assert.rejects(t.pipeline.setStyle(a.id, 'anime'), /Choose cartoon or explainer/);
+  await assert.rejects(t.pipeline.setStyle(a.id, 'anime'), /Choose story, explainer or cartoon/);
   // Approving with a style sets it too.
   await t.pipeline.decide(b.id, 'approve', '', 'cartoon');
   assert.equal((await t.store.getVideo(b.id)).data.style, 'cartoon');
@@ -315,7 +328,11 @@ const ledger = (store, service) => store._ledger.filter((l) => l.service === ser
   const post = (action, body) => call(handler, { method: 'POST', path: `/api/marketing/${action}/`, body, headers: { cookie, origin: 'https://www.automationworks.ca' } });
 
   assert.equal((await post('settings', { plan: { cartoonsPerDay: 3, quality: '720p' } })).status, 200);
-  assert.deepEqual(await t.store.getSetting('video_plan'), { cartoonsPerDay: 3, quality: '720p' });
+  assert.deepEqual(await t.store.getSetting('video_plan'), { mainStyle: 'explainer', cartoonsPerDay: 3, quality: '720p' }, 'the saved main style is kept when only the cartoons change');
+  assert.equal((await post('settings', { plan: { mainStyle: 'story', cartoonsPerDay: 0 } })).status, 200);
+  assert.equal((await t.store.getSetting('video_plan')).mainStyle, 'story');
+  assert.equal((await post('settings', { plan: { mainStyle: 'cartoon', cartoonsPerDay: 0 } })).status, 400, 'cartoons are a mix-in, not the main style');
+  assert.equal((await post('settings', { plan: { cartoonsPerDay: 3, quality: '720p' } })).status, 200);
   assert.equal((await post('settings', { plan: { cartoonsPerDay: -1 } })).status, 400);
   assert.equal((await post('settings', { plan: { cartoonsPerDay: 2, quality: '4k' } })).status, 400);
   assert.equal((await post('settings', { look: { styleRef: 'http://insecure.example/x.jpg' } })).status, 400, 'links must be https');

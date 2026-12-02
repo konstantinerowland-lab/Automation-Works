@@ -2,6 +2,29 @@ import { Composition } from 'remotion';
 import { ServiceDemo, type DemoProps, FPS } from './ServiceDemo';
 import { ServiceDemoV2, type DemoV2Props } from './ServiceDemoV2';
 import { CartoonEpisode, type CartoonProps } from './CartoonEpisode';
+import { StoryExplainer, type StoryProps, END_FRAMES, storyFrames } from './StoryExplainer';
+
+// The first story (curiosity first, the company only at the end). Without narration files the
+// scenes are timed by their words, which is enough to check the look and the timing.
+const L = (text: string, amount = 0, flag: '' | 'bad' | 'good' | 'highlight' = '') => ({ text, amount, flag });
+export const SAMPLE_STORY: StoryProps = {
+  title: 'The $672 Friday night', industry: 'Restaurants and takeout', business: 'Marigold Kitchen',
+  pictures: { street: 'static:story/street-restaurants.jpg', place: 'static:story/place-restaurants.jpg' },
+  trades: ['Thai place', 'Pizzeria', 'Café', 'Diner', 'Food truck', 'Bakery'], music: null,
+  scenes: [
+    { kind: 'number', voiceover: 'This takeout spot lost [$672] in one Friday night.', label: 'gone in one Friday night', lines: [], count: 0, amount: 672, frames: 0 },
+    { kind: 'street', voiceover: "It's [seven] o'clock. You're hungry, so you [call.]", label: 'Marigold Kitchen', lines: [L('Thai takeout · Fri 7:00 PM')], count: 0, amount: 0, frames: 0 },
+    { kind: 'call', voiceover: 'It rings. And [rings.] [Nobody] picks up.', label: 'Marigold Kitchen', lines: [L('No answer', 0, 'bad')], count: 0, amount: 48, frames: 0 },
+    { kind: 'place', voiceover: "[Inside,] the phone hasn't [stopped] ringing.", label: 'Right now', lines: [L('Phone: 4 callers waiting', 0, 'bad'), L('Cook: plating 6 orders'), L('Front counter: bagging pickups')], count: 0, amount: 0, frames: 0 },
+    { kind: 'pile', voiceover: 'Every cook is [buried] in tickets.', label: 'Orders waiting', lines: ['#1041 · 2× Pad thai', '#1042 · Green curry', '#1043 · Pad see ew', '#1044 · 3× Pad thai', '#1045 · Massaman', '#1046 · Tom yum', '#1047 · Basil chicken'].map((t) => L(t)), count: 0, amount: 0, frames: 0 },
+    { kind: 'checkout', voiceover: 'So you order on a delivery [app] instead.', label: 'Checkout · delivery app', lines: [L('2× Pad thai', 32), L('Spring rolls', 9), L('Thai iced tea', 7)], count: 0, amount: 0, frames: 0 },
+    { kind: 'receipt', voiceover: 'Same [food,] but the app keeps a [cut] of every order.', label: 'Delivery app payout', lines: [L('Customer paid for food', 48), L('Kept by the app', -14.4, 'highlight')], count: 0, amount: 0, frames: 0 },
+    { kind: 'tally', voiceover: '[14] missed calls on one Friday is [$672] gone.', label: 'Friday night · 5 PM to 10 PM', lines: [L('Missed calls'), L('Average order'), L('Walked out the door')], count: 14, amount: 48, frames: 0 },
+    { kind: 'fix', voiceover: 'At [AutomationWorks,] we set up an assistant that picks up when you [can’t,]', label: 'Missed-call assistant', lines: [L('Answers every call'), L('Takes the order'), L('Sends it to the kitchen')], count: 0, amount: 0, frames: 0 },
+    { kind: 'printout', voiceover: 'and sends the order straight to the [kitchen.]', label: '#1048', lines: [L('2× Pad thai'), L('Pickup 7:55 PM'), L('VIA ASSISTANT')], count: 0, amount: 0, frames: 0 },
+    { kind: 'share', voiceover: 'Know someone who runs a [restaurant?] [Send] this to them.', label: 'Dana', lines: [], count: 0, amount: 0, frames: 0 },
+  ],
+};
 
 const SAMPLE: DemoProps = {
   title: 'Missed-call text-back for contractors',
@@ -30,6 +53,19 @@ const SAMPLE_V2: DemoV2Props = { ...SAMPLE, format: 'pov', music: null, scenes: 
 
 export const Root = () => (
   <>
+  <Composition
+    id="StoryExplainer"
+    component={StoryExplainer}
+    width={1080}
+    height={1920}
+    fps={FPS}
+    durationInFrames={300}
+    defaultProps={SAMPLE_STORY}
+    calculateMetadata={({ props }) => {
+      const scenes = props.scenes.map((s) => ({ ...s, frames: s.frames || storyFrames(s) }));
+      return { durationInFrames: scenes.reduce((n, s) => n + s.frames, 0) + END_FRAMES, props: { ...props, scenes } };
+    }}
+  />
   <Composition
     id="CartoonEpisode"
     component={CartoonEpisode}

@@ -5,15 +5,17 @@ export interface HistoryItem { agent: string; text: string; at: string }
 export interface Video {
   id: string; code: string; stage: Stage; stageName: string; status: string;
   title: string; service: string; industry: string; rewrites: number; createdDay: string; updatedAt: string;
-  /** "cartoon": AI-animated cartoon episode (costs more). "explainer": the code-drawn illustrated explainer. */
-  style: 'cartoon' | 'explainer';
+  /** "story": the story explainer (main format). "cartoon": AI-animated cartoon episode (costs more). "explainer": the code-drawn illustrated explainer. */
+  style: Style;
+  /** Story explainers: the story's shape, hook style and the fictional business it follows. */
+  arc?: string; hookStyle?: string; business?: string;
   /** Estimated total cost of making it in its style (micro-dollars). */
   estimate: number;
   gag?: string;
   /** Set while a cartoon waits for budget: what it needs (micro-dollars). */
   budgetNeed?: number | null;
   hook?: string; shows?: string; format?: string;
-  scenes: { voiceover: string; onScreen: string; visual: string }[] | null;
+  scenes: Scene[] | null;
   captions: { instagram: string; tiktok: string; youtubeTitle: string; youtubeDescription: string } | null;
   hashtags: { instagram: string[]; tiktok: string[] } | null;
   durationSeconds: number | null;
@@ -25,6 +27,14 @@ export interface Video {
   qc: { attempt: number; pass?: boolean; skipped?: boolean; redoing?: boolean; shots?: { scene: number; pass: boolean; problems: { category: string; detail: string }[] }[] } | null;
   cost: number; leads: number;
   history: HistoryItem[];
+}
+
+export type Style = 'story' | 'cartoon' | 'explainer';
+
+/** A scene of any style: explainers and cartoons use onScreen/visual, stories use kind/label/lines. */
+export interface Scene {
+  voiceover: string; onScreen?: string; visual?: string;
+  kind?: string; label?: string; lines?: { text: string; amount?: number; flag?: string }[]; count?: number; amount?: number;
 }
 
 export interface Agent {
@@ -47,12 +57,14 @@ export interface DashState {
 }
 
 export interface VideoPlan {
-  cartoonsPerDay: number; quality: '480p' | '720p';
-  perStyle: { explainer: number; cartoon480: number; cartoon720: number };
+  mainStyle: 'story' | 'explainer'; cartoonsPerDay: number; quality: '480p' | '720p';
+  perStyle: { story: number; explainer: number; cartoon480: number; cartoon720: number };
   perDay: number; perMonth: number; cartoonsThatFit: number;
   look: { styleRef: string; music: string; styleRefFromEnv: boolean; musicFromEnv: boolean };
-  styles: { key: 'cartoon' | 'explainer'; name: string }[];
+  styles: { key: Style; name: string }[];
   cast: { industry: string; url: string }[];
+  /** Story pictures drawn so far (once per industry, reused by every story). */
+  pictures: { industry: string; kind: string; url: string }[];
 }
 
 export interface Lesson {

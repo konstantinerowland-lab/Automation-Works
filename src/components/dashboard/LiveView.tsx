@@ -18,7 +18,7 @@ interface Runner { x: number; y: number; loc: Loc; facing: 1 | -1; moving: boole
 interface Trip { carry: string; title: string; style: Video['style'] | null; dest: RoomKey; phase: 'out' | 'there' }
 
 const ROOM_TITLE = Object.fromEntries(ROOMS.map((r) => [r.key, r.title])) as Record<RoomKey, string>;
-const STYLE_NAME: Record<Video['style'], string> = { cartoon: 'Cartoon', explainer: 'Explainer' };
+const STYLE_NAME: Record<Video['style'], string> = { story: 'Story', cartoon: 'Cartoon', explainer: 'Explainer' };
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
 function skyAt(now: string): Sky {
@@ -349,7 +349,7 @@ export default function LiveView({ state, act, view, switchView, signOut }: View
               );
             })()}
           </div>
-          <p className="mt-2 text-xs text-fog">Tap an agent for details, or a stack of cards to see the videos in each room. Orange cards are cartoon episodes, light cards are explainers.</p>
+          <p className="mt-2 text-xs text-fog">Tap an agent for details, or a stack of cards to see the videos in each room. Orange cards are cartoon episodes, light cards are stories and explainers.</p>
         </div>
 
         <aside aria-label="Live activity" className="flex flex-[1_1_300px] flex-col gap-4 rounded-2xl bg-ink-2 p-5 ring-1 ring-ink-3 xl:max-w-[420px]">

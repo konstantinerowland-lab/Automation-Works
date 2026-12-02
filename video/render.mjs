@@ -30,6 +30,15 @@ export function wavSeconds(buf) {
 }
 
 const CLIP_FRAMES = 4 * FPS; // cartoon shots are 4 s clips
+
+// Story scenes last as long as their narration (with a floor so each animation has room). Same
+// numbers as storyFrames() in src/StoryExplainer.tsx.
+const STORY_MIN = { tally: 100, checkout: 86, receipt: 80, pile: 80, chat: 84, texts: 84, share: 84, call: 76, number: 66 };
+const storyFrames = (s) => {
+  const words = String(s.spoken || s.voiceover || '').replace(/[[\]]/g, '').trim().split(/\s+/).filter(Boolean).length;
+  const voice = s.voiceSeconds ? Math.ceil(s.voiceSeconds * FPS) + 10 : Math.round((words / 2.6) * FPS) + 16;
+  return Math.max(STORY_MIN[s.kind] || 60, voice);
+};
 const estimateFrames = (text) => Math.max(75, Math.round((text.trim().split(/\s+/).length / 2.6) * FPS) + 18);
 
 async function sceneFrames(scene) {
@@ -59,6 +68,8 @@ async function renderOne(serveUrl, props, outFile, id = 'ServiceDemo') {
 
 /** Where in a shot each sampled still is taken (share of the shot's length, after its entrance animation). */
 const STILL_AT = { start: 0.2, middle: 0.5, end: 0.9 };
+/** Story scenes settle after the camera arrives, so their first still is taken a little later. */
+const STORY_STILL_AT = { start: 0.38, middle: 0.62, end: 0.93 };
 
 /**
  * Half-size JPEG stills of every shot for the quality check, uploaded with the tokens the dashboard
@@ -72,7 +83,8 @@ async function renderShotStills(serveUrl, composition, props, job) {
   for (const u of job.frameUploads || []) {
     const scene = props.scenes[u.scene - 1];
     if (!scene) continue;
-    const frame = Math.min(composition.durationInFrames - 1, starts[u.scene - 1] + Math.floor(scene.frames * (STILL_AT[u.at] ?? 0.5)));
+    const at = (composition.id === 'StoryExplainer' ? STORY_STILL_AT : STILL_AT)[u.at] ?? 0.5;
+    const frame = Math.min(composition.durationInFrames - 1, starts[u.scene - 1] + Math.floor(scene.frames * at));
     const output = join(tmpdir(), `${job.code}-s${u.scene}-${u.at}.jpg`);
     await renderStill({ composition, serveUrl, output, inputProps: props, frame, imageFormat: 'jpeg', jpegQuality: 80, scale: 0.5 });
     const blob = await put(u.pathname, await readFile(output), { access: 'public', token: u.uploadToken, contentType: 'image/jpeg' });
@@ -96,11 +108,24 @@ async function main() {
   const serveUrl = await bundle({ entryPoint: join(HERE, 'src/index.ts'), publicDir: join(HERE, 'public') });
 
   if (sample) {
-    await mkdir(join(HERE, 'out'), { recursive: true });
-    const out = join(HERE, 'out/sample.mp4');
-    const composition = await selectComposition({ serveUrl, id: 'ServiceDemo' });
-    await renderMedia({ composition, serveUrl, codec: 'h264', outputLocation: out, crf: 20 });
+    // node render.mjs --sample [CompositionId]   (default: the story explainer). Also writes a still
+    // of every scene to out/stills/ so the look can be checked without watching the video.
+    const id = process.argv[process.argv.indexOf('--sample') + 1]?.match(/^[A-Z]\w+$/)?.[0] || 'StoryExplainer';
+    await mkdir(join(HERE, 'out/stills'), { recursive: true });
+    const out = join(HERE, `out/sample-${id}.mp4`);
+    const composition = await selectComposition({ serveUrl, id });
+    await renderMedia({ composition, serveUrl, codec: 'h264', outputLocation: out, crf: 20, audioCodec: 'aac' });
     console.log(`Sample rendered: ${out} (${(composition.durationInFrames / FPS).toFixed(1)} s, ${((await stat(out)).size / 1e6).toFixed(1)} MB)`);
+    const scenes = composition.props.scenes || [];
+    let from = 0;
+    for (const [i, s] of scenes.entries()) {
+      for (const [name, share] of Object.entries(STORY_STILL_AT)) {
+        const frame = Math.min(composition.durationInFrames - 1, from + Math.floor(s.frames * share));
+        await renderStill({ composition, serveUrl, output: join(HERE, `out/stills/${String(i + 1).padStart(2, '0')}-${s.kind || 'scene'}-${name}.jpg`), frame, imageFormat: 'jpeg', jpegQuality: 80, scale: 0.5 });
+      }
+      from += s.frames;
+    }
+    if (composition.id === 'StoryExplainer') await renderStill({ composition, serveUrl, output: join(HERE, 'out/stills/99-end-card.jpg'), frame: composition.durationInFrames - 20, imageFormat: 'jpeg', jpegQuality: 80, scale: 0.5 });
     return;
   }
 
@@ -108,7 +133,10 @@ async function main() {
     try {
       const scenes = [];
       let props;
-      if (job.composition === 'CartoonEpisode') {
+      if (job.composition === 'StoryExplainer') {
+        for (const s of job.scenes) scenes.push({ ...s, audioUrl: s.audioUrl || undefined, frames: storyFrames(s) });
+        props = { title: job.title, industry: job.industry, business: job.business || '', pictures: job.pictures || {}, trades: job.trades || [], scenes, music: job.music || null };
+      } else if (job.composition === 'CartoonEpisode') {
         // A shot lasts its 4 s clip, or longer if its narration needs it (the clip then plays slower).
         for (const s of job.scenes) scenes.push({ ...s, frames: Math.max(CLIP_FRAMES, s.voiceSeconds ? Math.ceil(s.voiceSeconds * FPS) + 12 : 0) });
         const ctaFrames = Math.max(90, job.cta?.seconds ? Math.ceil(job.cta.seconds * FPS) + 30 : 0);
