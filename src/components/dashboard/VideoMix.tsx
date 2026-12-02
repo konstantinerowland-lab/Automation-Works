@@ -21,6 +21,10 @@ export function StyleBadge({ video, withCost = false }: { video: Pick<Video, 'st
   );
 }
 
+function Dot({ on }: { on: boolean }) {
+  return <span aria-hidden="true" className={`grid size-4 shrink-0 place-items-center rounded-full border-2 ${on ? 'border-ink' : 'border-subtle'}`}>{on && <span className="size-2 rounded-full bg-ink" />}</span>;
+}
+
 export default function VideoMix({ state, act }: Pick<ViewProps, 'state' | 'act'>) {
   const p = state.videoPlan;
   const target = state.dailyTarget;
@@ -54,17 +58,19 @@ export default function VideoMix({ state, act }: Pick<ViewProps, 'state' | 'act'
         <p className="text-sm text-muted">Choose how many of each day’s videos are cartoon episodes. You can also switch any single video before it’s made. Costs are typical estimates; real charges show under Spending.</p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5 rounded-xl border-2 border-orange/60 bg-brand-soft/30 p-4">
-          <p className="flex items-center justify-between gap-2"><span className="font-semibold">Cartoon episode</span><span className="text-sm font-semibold text-orange-deep">about {money(cartoonEach)}</span></p>
-          <p className="text-sm text-muted">Like Episode 1: a funny silent gag, then the narrated fix. Every shot is drawn and animated by AI, with a narrator, music and the logo end card. Screen text is drawn in code so it stays readable.</p>
-          <p className="text-xs text-subtle">About 6 animated shots at {quality}. Takes 20–40 minutes to make.</p>
-        </div>
-        <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-ivory p-4">
-          <p className="flex items-center justify-between gap-2"><span className="font-semibold">Illustrated explainer</span><span className="text-sm font-semibold">about {money(p.perStyle.explainer)}</span></p>
-          <p className="text-sm text-muted">Like Sample B: an illustrated character beside the phone screens, word-by-word headlines, voiceover and captions. Drawn in code, so it costs cents.</p>
-          <p className="text-xs text-subtle">Each industry’s character is drawn once (about 8 cents) and reused.</p>
-        </div>
+      <div role="radiogroup" aria-label="Which videos to make" className="grid gap-3 sm:grid-cols-2">
+        <button type="button" role="radio" aria-checked={count === 0} onClick={() => setCount(0)}
+          className={`flex flex-col gap-1.5 rounded-xl p-4 text-left ${count === 0 ? 'border-2 border-ink bg-white' : 'border-2 border-line bg-ivory hover:border-ink/50'}`}>
+          <span className="flex w-full items-center justify-between gap-2"><span className="flex items-center gap-2 font-semibold"><Dot on={count === 0} />Illustrated explainers only</span><span className="text-sm font-semibold">about {money(p.perStyle.explainer)} each</span></span>
+          <span className="text-sm text-muted">Like Sample B: an illustrated character beside the phone screens, word-by-word headlines, voiceover and captions. Drawn in code, so it costs cents.</span>
+          <span className="text-xs text-subtle">Each industry’s character is drawn once (about 8 cents) and reused.</span>
+        </button>
+        <button type="button" role="radio" aria-checked={count > 0} onClick={() => setCount((n) => n || 1)}
+          className={`flex flex-col gap-1.5 rounded-xl p-4 text-left ${count > 0 ? 'border-2 border-orange bg-brand-soft/30' : 'border-2 border-line bg-ivory hover:border-ink/50'}`}>
+          <span className="flex w-full items-center justify-between gap-2"><span className="flex items-center gap-2 font-semibold"><Dot on={count > 0} />Mix in cartoon episodes</span><span className="text-sm font-semibold text-orange-deep">about {money(cartoonEach)} each</span></span>
+          <span className="text-sm text-muted">Like Episode 1: a funny silent gag, then the narrated fix. Every shot is drawn and animated by AI, with a narrator, music and the logo end card. The rest of the day’s videos stay explainers.</span>
+          <span className="text-xs text-subtle">About 6 animated shots at {quality}. Takes 20–40 minutes to make.</span>
+        </button>
       </div>
 
       <div className="flex flex-col gap-4 rounded-xl bg-ivory p-4">
