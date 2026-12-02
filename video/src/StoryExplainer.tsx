@@ -720,12 +720,12 @@ export const StoryExplainer = (props: StoryProps) => {
 
   // Music: low under the narrator, up in the gaps, a swell on the end card.
   const voiced = scenes.map((s, i) => [starts[i], starts[i] + Math.ceil((s.voiceSeconds || (s.frames - 14) / FPS) * FPS)]);
-  const base = props.music?.volume ?? 0.22;
+  const base = props.music?.volume ?? 0.3;
   const musicVolume = (f: number) => {
     const talking = voiced.some(([a, b]) => f >= a - 4 && f <= b + 4);
     const end = f >= endAt;
     const fadeOut = interpolate(f, [endAt + END_FRAMES - 20, endAt + END_FRAMES], [1, 0], clamp);
-    return (end ? base * 1.4 : talking ? base * 0.36 : base) * fadeOut;
+    return (end ? base * 1.3 : talking ? base * 0.5 : base) * fadeOut;
   };
 
   return (
@@ -768,7 +768,7 @@ export const StoryExplainer = (props: StoryProps) => {
       )))}
       <Sequence from={Math.max(0, endAt - 8)} durationInFrames={70} layout="none"><Audio src={staticFile('sfx/whoosh.wav')} volume={0.3 * SFX_LEVEL} /></Sequence>
       <Sequence from={endAt + 6} durationInFrames={70} layout="none"><Audio src={staticFile('sfx/hit.wav')} volume={0.55 * SFX_LEVEL} /></Sequence>
-      {props.music?.url ? <Audio src={props.music.url} loop volume={musicVolume} /> : null}
+      {props.music?.url ? <Audio src={picSrc(props.music.url)} loop volume={musicVolume} /> : null}
     </AbsoluteFill>
   );
 };

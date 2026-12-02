@@ -10,7 +10,7 @@ const L = (text: string, amount = 0, flag: '' | 'bad' | 'good' | 'highlight' = '
 export const SAMPLE_STORY: StoryProps = {
   title: 'The $672 Friday night', industry: 'Restaurants and takeout', business: 'Marigold Kitchen',
   pictures: { street: 'static:story/street-restaurants.jpg', place: 'static:story/place-restaurants.jpg' },
-  trades: ['Thai place', 'Pizzeria', 'Café', 'Diner', 'Food truck', 'Bakery'], music: null,
+  trades: ['Thai place', 'Pizzeria', 'Café', 'Diner', 'Food truck', 'Bakery'], music: { url: 'static:story/music-dark.mp3' },
   scenes: [
     { kind: 'number', voiceover: 'This takeout spot lost [$672] in one Friday night.', label: 'gone in one Friday night', lines: [], count: 0, amount: 672, frames: 0 },
     { kind: 'street', voiceover: "It's [seven] o'clock. You're hungry, so you [call.]", label: 'Marigold Kitchen', lines: [L('Thai takeout · Fri 7:00 PM')], count: 0, amount: 0, frames: 0 },
