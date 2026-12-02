@@ -138,14 +138,14 @@ async function main() {
     await mkdir(join(HERE, 'out/stills'), { recursive: true });
     const out = join(HERE, `out/sample-${id}.mp4`);
     let composition = await selectComposition({ serveUrl, id });
-    // --voices file.json: { voices: [{ url, seconds }] per scene, music?: { url, volume } } to hear the
+    // --voices file.json: { voices: [{ url, seconds, from? }] per scene, music?: { url, volume } } to hear the
     // sample with real narration (scenes are then timed by their lines, as in production).
     const voicesAt = process.argv.indexOf('--voices');
     let inputProps;
     if (voicesAt > 0) {
       const v = JSON.parse(await readFile(process.argv[voicesAt + 1], 'utf8'));
       inputProps = { ...composition.props, music: v.music || composition.props.music,
-        scenes: composition.props.scenes.map((s, i) => ({ ...s, frames: 0, audioUrl: v.voices[i]?.url, voiceSeconds: v.voices[i]?.seconds })) };
+        scenes: composition.props.scenes.map((s, i) => ({ ...s, frames: 0, audioUrl: v.voices[i]?.url, audioFrom: v.voices[i]?.from ?? null, voiceSeconds: v.voices[i]?.seconds })) };
       composition = await selectComposition({ serveUrl, id, inputProps });
     }
     await renderMedia({ composition, serveUrl, codec: 'h264', outputLocation: out, crf: 20, audioCodec: 'aac', inputProps });

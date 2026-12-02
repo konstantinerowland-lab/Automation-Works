@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { createMemoryStore } from '../lib/marketing/store-memory.js';
 import { createBudget } from '../lib/marketing/budget.js';
-import { createPipeline, spokenSeconds } from '../lib/marketing/pipeline.js';
+import { createPipeline, spokenSeconds, takeWords, splitTake } from '../lib/marketing/pipeline.js';
 import { createRenderQueue } from '../lib/marketing/render-queue.js';
 import { hardCheck } from '../lib/marketing/agents.js';
 import { CARTOON, STORY, estimate, cleanPlan } from '../lib/marketing/styles.js';
@@ -54,17 +54,22 @@ function fakeFal() {
   const jobs = new Map();
   const submits = [];
   let n = 0;
-  const out = (model, id) => {
+  // ElevenLabs returns a timing for each word it was sent (0.3 s a word, a 0.5 s pause after each sentence).
+  const timings = (text) => {
+    let t = 0;
+    return text.split(/\s+/).filter(Boolean).map((w) => { const word = { text: w, start: t, end: t + 0.25 }; t += /[.?!,]$/.test(w) ? 0.8 : 0.3; return word; });
+  };
+  const out = (model, id, input) => {
     if (model === STORY.pictureModel) return { images: [{ url: `https://fal.media/img/${id}.jpg` }] };
     if (model === CARTOON.clipModel) return { video: { url: `https://fal.media/clip/${id}.mp4` } };
     if (model === STORY.voiceModel) return STORY.voiceEngine === 'minimax' ? { audio: { url: `https://fal.media/vo/${id}.mp3` }, duration_ms: 2600 }
-      : { audio: { url: `https://fal.media/vo/${id}.mp3` }, timestamps: [{ text: 'This', start: 0.1, end: 0.4 }, { text: 'night.', start: 2.2, end: 2.6 }] };
+      : { audio: { url: `https://fal.media/vo/${id}.mp3` }, timestamps: timings(input.text) };
     return { audio: { url: `https://fal.media/a/${id}.wav` } };
   };
   return {
     submits,
-    submit: async (model, input) => { const id = `r${++n}`; submits.push({ model, input, id }); jobs.set(id, { model, checks: 0 }); return { requestId: id, statusUrl: id, responseUrl: id }; },
-    collect: async (job) => { const j = jobs.get(job.statusUrl); j.checks++; return j.checks < 2 ? { done: false } : { done: true, output: out(j.model, job.statusUrl) }; },
+    submit: async (model, input) => { const id = `r${++n}`; submits.push({ model, input, id }); jobs.set(id, { model, input, checks: 0 }); return { requestId: id, statusUrl: id, responseUrl: id }; },
+    collect: async (job) => { const j = jobs.get(job.statusUrl); j.checks++; return j.checks < 2 ? { done: false } : { done: true, output: out(j.model, job.statusUrl, j.input) }; },
   };
 }
 
@@ -106,6 +111,16 @@ async function runUntilMade(t, max = 12) {
   assert.equal(spokenSeconds({ timestamps: [{ text: 'a', start: 0, end: 1.2 }, { text: 'b', start: 1.3, end: 2.75 }] }), 2.75, 'ElevenLabs: the last word ends it');
   assert.equal(spokenSeconds({ timestamps: { words: [{ word: 'a', start_time: 0, end_time: 1.9 }] } }), 1.9);
   assert.equal(spokenSeconds({ audio: { url: 'x' } }), null, 'unknown: the renderer measures the file');
+
+  // Cutting a one-take narration into lines (shaped like ElevenLabs' real word timings).
+  const words = takeWords({ timestamps: [
+    { text: 'Lost', start: 0, end: 0.3 }, { text: '$672.', start: 0.4, end: 1.1 },
+    { text: 'You', start: 1.6, end: 1.7 }, { text: "can't,", start: 1.8, end: 2.2 }, { text: 'and', start: 2.24, end: 2.3 }, { text: 'so', start: 2.4, end: 2.6 }] });
+  assert.equal(words.length, 6);
+  assert.deepEqual(takeWords({ wordTimings: [{ text: 'Hi', startSeconds: 0, endSeconds: 0.2 }, { text: '—', startSeconds: 0.2, endSeconds: 0.3 }] }), [{ text: 'Hi', start: 0, end: 0.2 }], 'punctuation alone is not a word');
+  assert.deepEqual(splitTake(words, ['Lost $672.', "You can't,", 'and so']), [
+    { from: 0, seconds: 1.25 }, { from: 1.55, seconds: 0.67 }, { from: 2.22, seconds: 0.53 }], 'each line ends just before the next one starts, and no sound plays twice');
+  assert.equal(splitTake(words, ['Lost $672.', 'You']), null, 'words that do not match the script mean recording line by line');
 }
 
 // ---------------------------------------------------------------- figures check
@@ -164,13 +179,17 @@ async function runUntilMade(t, max = 12) {
   const v = made.find((x) => x.id === ideas[0].id);
   assert.equal(v.stage, 'produce'); assert.equal(v.status, 'render_queued');
   assert.equal(v.data.business, 'Marigold Kitchen');
-  assert.ok(v.data.scenes.every((s) => s.audioUrl?.startsWith('https://') && s.voiceSeconds === 2.6), 'one narration line per scene, with its length');
-
   const voices = t.fal.submits.filter((s) => s.model === STORY.voiceModel);
-  assert.equal(voices.length, 3 * 9, 'one narration call per scene');
-  assert.equal(STORY.voiceModel, 'fal-ai/elevenlabs/tts/eleven-v3', 'stories are narrated by ElevenLabs Hale');
+  assert.equal(voices.length, 3, 'one continuous narration take per story');
+  assert.equal(STORY.voiceModel, 'elevenlabs/tts/eleven-v4', 'stories are narrated by ElevenLabs v4 Hale, like the first mock');
   assert.equal(voices[0].input.voice, 'dXtC3XhB9GtPusIpNtQx');
-  assert.equal(voices[0].input.timestamps, true, 'word timestamps give each line its length');
+  assert.equal(voices[0].input.similarity_boost, 0.75);
+  assert.equal(voices[0].input.timestamps, true, 'word timestamps cut the take into lines');
+  assert.ok(voices[0].input.text.startsWith('This takeout spot lost $672 in one Friday night. '), 'the whole story in one read');
+  const take = v.data.scenes[0].audioUrl;
+  assert.ok(take.startsWith('https://') && v.data.scenes.every((s) => s.audioUrl === take), 'every scene plays its stretch of the one take');
+  assert.equal(v.data.scenes[0].audioFrom, 0);
+  assert.ok(v.data.scenes.every((s, i) => s.voiceSeconds > 0 && (!i || s.audioFrom >= v.data.scenes[i - 1].audioFrom + v.data.scenes[i - 1].voiceSeconds)), 'lines follow one another without overlapping');
   assert.ok(!voices.some((s) => /[[\]]/.test(s.input.text)), 'the narrator never reads the [key word] markers');
   assert.equal(t.fal.submits.filter((s) => s.model === STORY.pictureModel).length, 0, 'restaurants use the built-in pictures');
   assert.deepEqual(v.data.pictures.street, BUILT_IN_PICTURES['Restaurants and takeout'].street);
@@ -193,7 +212,7 @@ async function runUntilMade(t, max = 12) {
   assert.equal(job.scenes.length, 9);
   assert.equal(job.scenes[0].spoken, 'This takeout spot lost $672 in one Friday night.');
   assert.equal(job.scenes[0].voiceover, 'This takeout spot lost [$672] in one Friday night.', 'the template still sees the key words');
-  assert.ok(job.scenes.every((s) => s.audioUrl && s.voiceSeconds));
+  assert.ok(job.scenes.every((s) => s.audioUrl && s.voiceSeconds && typeof s.audioFrom === 'number'));
   assert.ok(jobs.some((j) => j.pictures.streetClip?.startsWith('https://')), 'stories made after the clip exists use the living picture');
 }
 

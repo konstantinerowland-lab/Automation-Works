@@ -15,7 +15,7 @@ const MOVE = 26; // frames the camera takes to glide to the next scene (starts 8
 export interface StoryLine { text: string; amount: number; flag: '' | 'bad' | 'good' | 'highlight' }
 export interface StoryScene {
   kind: string; voiceover: string; label: string; lines: StoryLine[]; count: number; amount: number;
-  audioUrl?: string | null; voiceSeconds?: number | null; frames: number;
+  audioUrl?: string | null; audioFrom?: number | null; voiceSeconds?: number | null; frames: number;
 }
 export interface StoryProps extends Record<string, unknown> {
   title: string; industry: string; business: string;
@@ -758,7 +758,12 @@ export const StoryExplainer = (props: StoryProps) => {
       <Captions words={words} end={endAt} />
 
       {scenes.map((s, i) => s.audioUrl ? (
-        <Sequence key={`v${i}`} from={starts[i]} durationInFrames={s.frames} layout="none"><Audio src={s.audioUrl} /></Sequence>
+        <Sequence key={`v${i}`} from={starts[i]} durationInFrames={s.frames} layout="none">
+          {/* A line from the one-take narration plays only its own stretch of the file. */}
+          {typeof s.audioFrom === 'number'
+            ? <Audio src={s.audioUrl} trimBefore={Math.round(s.audioFrom * FPS)} trimAfter={Math.round((s.audioFrom + (s.voiceSeconds || s.frames / FPS)) * FPS)} />
+            : <Audio src={s.audioUrl} />}
+        </Sequence>
       ) : null)}
       {scenes.flatMap((s, i) => [
         ...(i > 0 ? [['whoosh', -8, 0.3] as [Sfx, number, number]] : []),
