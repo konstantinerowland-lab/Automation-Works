@@ -1,6 +1,7 @@
 // One-time setup for the marketing dashboard's secrets. Run it in your own terminal:
 //   node scripts/setup-dashboard-env.mjs          Claude key + dashboard and scheduler secrets
 //   node scripts/setup-dashboard-env.mjs --fal    only the fal key (voiceover)
+//   node scripts/setup-dashboard-env.mjs --github only the GitHub token that starts renders
 // It signs you in to Vercel if needed, creates two random secrets, asks for your Claude API key
 // (typing is hidden), saves all three in Vercel as sensitive variables (Production + Preview),
 // and saves the scheduler secret in GitHub. No value is printed or written to disk here.
@@ -67,8 +68,20 @@ if (!token) {
 console.log('Signed in to Vercel.\n');
 
 const falOnly = process.argv.includes('--fal');
+const githubOnly = process.argv.includes('--github');
 let vars;
-if (falOnly) {
+if (githubOnly) {
+  console.log('Step 2 of 3: paste the GitHub token (Cmd+V once), then press Enter. What you type stays hidden.');
+  let tok = '';
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    tok = await askHidden('GitHub token: ');
+    if (tok.length % 2 === 0 && tok.slice(0, tok.length / 2) === tok.slice(tok.length / 2)) tok = tok.slice(0, tok.length / 2);
+    if (/^github_pat_\w{20,}$/.test(tok)) break;
+    console.log(tok ? 'That doesn’t look like a GitHub token (they start with "github_pat_"). Paste it again, then Enter.' : 'Nothing was pasted. Press Cmd+V first, then Enter.');
+    if (attempt === 3) { console.error('Nothing was saved. Run this again to retry.'); process.exit(1); }
+  }
+  vars = { GITHUB_DISPATCH_TOKEN: tok };
+} else if (falOnly) {
   console.log('Step 2 of 3: paste your fal API key and press Enter. What you type stays hidden.');
   let falKey = '';
   for (let attempt = 1; attempt <= 3; attempt++) {
@@ -106,7 +119,7 @@ if (!res.ok) {
   process.exit(1);
 }
 console.log(`  Vercel: ${Object.keys(vars).join(', ')} saved (Production + Preview).`);
-if (falOnly) { console.log('\nAll done. Tell Claude "fal key saved".'); process.exit(0); }
+if (falOnly || githubOnly) { console.log(`\nAll done. Tell Claude "${githubOnly ? 'GitHub token' : 'fal key'} saved".`); process.exit(0); }
 
 const gh = process.env.GH_BIN || 'gh';
 const out = spawnSync(gh, ['secret', 'set', 'MARKETING_CRON_SECRET', '--repo', REPO], { input: vars.CRON_SECRET, encoding: 'utf8' });
