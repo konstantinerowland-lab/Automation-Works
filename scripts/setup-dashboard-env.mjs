@@ -73,6 +73,8 @@ if (falOnly) {
   let falKey = '';
   for (let attempt = 1; attempt <= 3; attempt++) {
     falKey = await askHidden('fal API key: ');
+    // Pasted twice by accident? Keep one copy.
+    if (falKey.length % 2 === 0 && falKey.slice(0, falKey.length / 2) === falKey.slice(falKey.length / 2)) falKey = falKey.slice(0, falKey.length / 2);
     if (falKey.length >= 20 && !/\s/.test(falKey)) break;
     console.log(falKey ? 'That doesn’t look like a fal key. Paste it again (Cmd+V), then press Enter.' : 'Nothing was pasted. Press Cmd+V first, then Enter.');
     if (attempt === 3) { console.error('Nothing was saved. Run this again to retry.'); process.exit(1); }

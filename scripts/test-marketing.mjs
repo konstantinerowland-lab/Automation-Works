@@ -11,6 +11,11 @@ import { createLoginToken, createSessionToken, readToken, COOKIE } from '../lib/
 import { createMarketingHandler } from '../lib/marketing/handler.js';
 import { createHandler } from '../lib/consultation-handler.js';
 import { createRenderQueue } from '../lib/marketing/render-queue.js';
+import { cleanKey } from '../lib/marketing/voice.js';
+
+assert.equal(cleanKey('fal_sk_ab:cdfal_sk_ab:cd'), 'fal_sk_ab:cd');
+assert.equal(cleanKey('fal_sk_ab:cd'), 'fal_sk_ab:cd');
+assert.equal(cleanKey(' aa '), 'a');
 
 const NOW = new Date('2026-12-01T15:00:00Z'); // 10:00 in Toronto
 const now = () => NOW;
