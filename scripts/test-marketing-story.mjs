@@ -47,7 +47,7 @@ function fakeClient({ ideas, script = STORY_SCRIPT, restory = RESTORY }) {
   const calls = [];
   const respond = async (params) => {
     const text = typeof params.messages[0].content === 'string' ? params.messages[0].content : '';
-    const kind = { 6000: text.startsWith('Propose') ? 'ideas' : 'script', 7000: 'restory', 8000: 'story', 2000: 'review', 2500: 'qc', 3000: 'fix', 1200: 'lesson', 1500: 'analyst' }[params.max_tokens];
+    const kind = { 10000: 'ideas', 6000: text.startsWith('Propose') ? 'ideas' : 'script', 7000: 'restory', 8000: 'story', 2000: 'review', 2500: 'qc', 3000: 'fix', 1200: 'lesson', 1500: 'analyst' }[params.max_tokens];
     calls.push({ kind, text, system: params.system });
     const body = kind === 'ideas' ? ideas() : kind === 'restory' ? restory(text) : kind === 'story' ? script(text) : kind === 'review' ? { pass: true, problems: [] } : {};
     return { model: params.model, stop_reason: 'end_turn', usage: { input_tokens: 3000, output_tokens: 600 }, content: [{ type: 'text', text: JSON.stringify(body) }] };
@@ -109,9 +109,9 @@ async function runUntilMade(t, max = 12) {
 // ---------------------------------------------------------------- cost and plan
 {
   const e = estimate('story');
-  assert.ok(e.total > 80_000 && e.total < 250_000, `a story costs well under a quarter (got ${e.total})`);
+  assert.ok(e.total > 200_000 && e.total < 600_000, `a story costs about 40 cents: written by Opus and edited (got ${e.total})`);
   assert.equal(estimate('story', { newPictures: 2 }).total - e.total, 2 * STORY.pictureUsd * 1e6, 'new industry pictures add $0.08 each, once');
-  assert.ok(e.total * 10 < 6_670_000 / 2, '10 stories a day use well under half of the daily cap');
+  assert.ok(e.total * 10 < 6_670_000, '10 stories a day fit under the default daily cap');
   assert.equal(cleanPlan(null).mainStyle, 'story', 'stories are the main style');
 }
 
@@ -333,6 +333,81 @@ async function runUntilMade(t, max = 12) {
   assert.match((await t.store.recentEvents(5)).map((e) => e.text).join('\n'), /Rewritten as a story: "Why the phone rings out 1" \(was "Takeout Order Status Texts"\)/);
   assert.equal(await t.pipeline.rewriteIdeasAsStories([c.id]), 0, 'nothing to rewrite, no call');
   assert.equal(t.client.of('restory').length, 1);
+}
+
+// ---------------------------------------------------------------- the story editor sharpens ideas and scripts
+{
+  // A client that answers the idea editor (7500 tokens) and the story editor (9000) as scripted.
+  const editRounds = [];
+  const ideaEdits = [];
+  const base = fakeClient({ ideas: IDEAS(3) });
+  const strong = (over = {}) => ({ hook: 9, immersion: 9, escalation: 9, hidden_loss: 9, twist: 9, reframe: 9, ending: 9, visuals: 9, voice: 9, ...over });
+  const better = () => ({ ...STORY_SCRIPT(), scenes: [{ kind: 'number', voiceover: 'The busiest takeout spot on your street could be [losing] money.', label: 'gone in one Friday night', lines: [], count: 0, amount: 672 }, ...STORY_SCRIPT().scenes.slice(1)] });
+  const respond = async (params) => {
+    const text = params.messages[0].content;
+    if (params.max_tokens === 7500) {
+      ideaEdits.push({ text, model: params.model });
+      const body = { ideas: [{ n: 1, score: 5, weakest: 'plain complaint', title: 'Why the busiest kitchen loses Friday', hook: 'The busiest kitchen on your street could be losing money.', shows: 'x', thesis: 'Busy looks like winning; the calls nobody answers cost more than the orders.', beats: 'rings out → app order → app cut → 14 calls', twist: 'more ads bring more calls nobody answers', payoff: 'Sometimes it is the busiest way to lose money.' }, { n: 2, score: 9, weakest: '', title: 'KEEP', hook: 'KEEP', shows: '', thesis: '', beats: '', twist: '', payoff: '' }, { n: 7, score: 1, title: 'Stray', hook: 'Stray' }] };
+      return { model: params.model, stop_reason: 'end_turn', usage: { input_tokens: 3000, output_tokens: 600 }, content: [{ type: 'text', text: JSON.stringify(body) }] };
+    }
+    if (params.max_tokens === 9000) {
+      editRounds.push({ text, model: params.model });
+      const body = editRounds.length === 1
+        ? { scores: strong({ hook: 5, twist: 6 }), notes: 'The hook is a complaint; there is no twist.', rewrite: true, script: better() }
+        : { scores: strong(), notes: '', rewrite: false, script: better() };
+      return { model: params.model, stop_reason: 'end_turn', usage: { input_tokens: 3000, output_tokens: 600 }, content: [{ type: 'text', text: JSON.stringify(body) }] };
+    }
+    return base.messages.create(params);
+  };
+  const client = { messages: { create: respond }, beta: { messages: { create: respond } } };
+  const store = createMemoryStore();
+  const budget = createBudget({ store, now });
+  const pipeline = createPipeline({ store, budget, now, client, env: ENV, voice, fal: fakeFal(), sleep: async () => {}, startRender: async () => ({ started: true }) });
+  await store.setSetting('video_plan', { mainStyle: 'story', cartoonsPerDay: 0, quality: '480p' });
+  await pipeline.tick();
+  const ideas = await store.listVideos({ sinceDay: '2026-12-01' });
+  assert.equal(ideaEdits.length, 1, 'the story editor reads the day\'s ideas once');
+  assert.equal(ideaEdits[0].model, 'claude-opus-5-5');
+  assert.match(ideaEdits[0].text, /counterintuitive/);
+  const [first, second] = ideas;
+  assert.equal(first.title, 'Why the busiest kitchen loses Friday', 'a weak idea is rewritten');
+  assert.match(first.data.thesis, /Busy looks like winning/); assert.match(first.data.twist, /more ads/); assert.equal(first.data.editorScore, 5);
+  assert.equal(second.title, 'KEEP', 'the editor returns every idea in its final form');
+  assert.match((await store.recentEvents(10)).map((e) => e.text).join('\n'), /The story editor rewrote 2 weak ideas/);
+
+  await pipeline.decide(first.id, 'approve');
+  await pipeline.tick();
+  const v = await store.getVideo(first.id);
+  assert.equal(editRounds.length, 2, 'rewritten once, then passed');
+  assert.ok(editRounds.every((r) => r.model === 'claude-opus-5-5'));
+  assert.match(editRounds[0].text, /Rubric:[\s\S]*hidden_loss/); assert.match(editRounds[0].text, /Thesis: Busy looks like winning/);
+  assert.match(v.data.scenes[0].voiceover, /busiest takeout spot/, 'the rewritten script is the one that goes on');
+  assert.equal(v.data.editor.length, 2); assert.equal(v.data.editor[0].low, 5); assert.equal(v.data.editor[0].rewrote, true);
+  assert.match((await store.recentEvents(30)).map((e) => e.text).join('\n'), /Story editor, round 1: lowest scores hook 5, twist 6. Rewrote it/);
+}
+
+// ---------------------------------------------------------------- an editor answer that can't be used changes nothing
+{
+  const { editStory } = await import('../lib/marketing/agents.js');
+  const store = createMemoryStore();
+  const budget = createBudget({ store, now });
+  const bad = async (params) => ({ model: params.model, stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 10 }, content: [{ type: 'text', text: JSON.stringify({ scores: { hook: 3 }, notes: 'x', rewrite: true, script: { scenes: [] } }) }] });
+  const client = { messages: { create: bad }, beta: { messages: { create: bad } } };
+  const script = { business: 'Marigold Kitchen', ...STORY_SCRIPT() };
+  const r = await editStory({ budget, video: { id: 'x', title: 'T', service: 'Operations automation', industry: 'Restaurants and takeout', code: 'VABCDE', data: { hook: 'h', shows: 's' } }, script, client });
+  assert.equal(r.script, script, 'a broken rewrite is ignored');
+  assert.equal(r.history.length, 1);
+}
+
+// ---------------------------------------------------------------- a spending limit for today only
+{
+  const store = createMemoryStore();
+  const budget = createBudget({ store, now });
+  const normal = (await budget.caps()).daily;
+  await store.setSetting('daily_cap_override', { day: '2026-12-01', usd: 10 });
+  assert.equal((await budget.caps()).daily, 10_000_000, 'today allows $10');
+  const tomorrow = createBudget({ store, now: () => new Date('2026-12-02T15:00:00Z') });
+  assert.equal((await tomorrow.caps()).daily, normal, 'tomorrow goes back to the monthly share');
 }
 
 console.log('Story explainer tests passed.');
