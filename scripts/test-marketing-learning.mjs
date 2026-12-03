@@ -35,7 +35,7 @@ function fakeClient(answers) {
   const calls = [];
   const kindOf = (p) => {
     const text = typeof p.messages[0].content === 'string' ? p.messages[0].content : '';
-    return { 18000: 'ideas', 6000: text.startsWith('Propose') ? 'ideas' : 'script', 2000: 'review', 1200: 'lesson', 2500: 'qc', 3000: 'fix', 1500: 'analyst' }[p.max_tokens];
+    return (Array.isArray(p.messages[0].content) && /^Check the finished video/.test(p.messages[0].content[0]?.text || '')) ? 'qc' : { 18000: 'ideas', 6000: text.startsWith('Propose') ? 'ideas' : 'script', 2000: 'review', 1200: 'lesson', 3000: 'fix', 1500: 'analyst' }[p.max_tokens];
   };
   const respond = async (params) => {
     const kind = kindOf(params);

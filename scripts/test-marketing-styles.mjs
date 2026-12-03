@@ -35,7 +35,7 @@ function fakeClient({ ideas, script }) {
   const calls = [];
   const respond = async (params) => {
     const text = typeof params.messages[0].content === 'string' ? params.messages[0].content : '';
-    const kind = { 18000: 'ideas', 6000: text.startsWith('Propose') ? 'ideas' : 'script', 2000: 'review', 2500: 'qc', 3000: 'fix', 1200: 'lesson', 1500: 'analyst' }[params.max_tokens];
+    const kind = (Array.isArray(params.messages[0].content) && /^Check the finished video/.test(params.messages[0].content[0]?.text || '')) ? 'qc' : { 18000: 'ideas', 6000: text.startsWith('Propose') ? 'ideas' : 'script', 2000: 'review', 3000: 'fix', 1200: 'lesson', 1500: 'analyst' }[params.max_tokens];
     calls.push({ kind, text });
     const body = kind === 'ideas' ? ideas() : kind === 'script' ? script(text) : kind === 'review' ? { pass: true, problems: [] } : {};
     return { model: params.model, stop_reason: 'end_turn', usage: { input_tokens: 3000, output_tokens: 600 }, content: [{ type: 'text', text: JSON.stringify(body) }] };

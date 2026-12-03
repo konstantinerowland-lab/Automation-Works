@@ -52,7 +52,7 @@ function fakeClient({ ideas, script = STORY_SCRIPT, restory = RESTORY }) {
   const calls = [];
   const respond = async (params) => {
     const text = typeof params.messages[0].content === 'string' ? params.messages[0].content : '';
-    const kind = { 18000: 'ideas', 6000: text.startsWith('Propose') ? 'ideas' : 'script', 7000: 'restory', 15000: 'story', 2000: 'review', 2500: 'qc', 3000: 'fix', 1200: 'lesson', 1500: 'analyst' }[params.max_tokens];
+    const kind = (Array.isArray(params.messages[0].content) && /^Check the finished video/.test(params.messages[0].content[0]?.text || '')) ? 'qc' : { 18000: 'ideas', 6000: text.startsWith('Propose') ? 'ideas' : 'script', 7000: 'restory', 15000: 'story', 2000: 'review', 3000: 'fix', 1200: 'lesson', 1500: 'analyst' }[params.max_tokens];
     calls.push({ kind, text, system: params.system });
     const body = kind === 'ideas' ? ideas() : kind === 'restory' ? restory(text) : kind === 'story' ? script(text) : kind === 'review' ? { pass: true, problems: [] } : {};
     return { model: params.model, stop_reason: 'end_turn', usage: { input_tokens: 3000, output_tokens: 600 }, content: [{ type: 'text', text: JSON.stringify(body) }] };
@@ -470,6 +470,46 @@ async function runUntilMade(t, max = 12) {
   assert.deepEqual(await t.pipeline.holdVideos(rest.map((v) => v.id), false), { changed: 2, busy: 0 });
   assert.ok((await Promise.all(rest.map((v) => t.store.getVideo(v.id)))).every((v) => v.status === 'queued'), 'let go, they carry on');
   assert.deepEqual(await t.pipeline.holdVideos([first.id]), { changed: 0, busy: 0 }, 'a video already being made is not held');
+}
+
+// ---------------------------------------------------------------- render a finished video again with the latest template
+{
+  const t = setup({ ideas: IDEAS(1) });
+  await t.init();
+  await t.pipeline.tick();
+  const [idea] = await t.store.listVideos({ sinceDay: '2026-12-01' });
+  await assert.rejects(t.pipeline.decide(idea.id, 'rerender'), /Only a finished video/, 'an idea is not rendered (or rejected) by a re-render');
+  assert.equal((await t.store.getVideo(idea.id)).stage, 'idea_review');
+  await t.pipeline.approveIdeas([idea.id]);
+  for (let i = 0; i < 12; i++) await t.pipeline.tick();
+  const queue = createRenderQueue({ store: t.store, now, env: ENV, generateToken: async (o) => `tok:${o.pathname}` });
+  const [first] = await queue.jobs();
+  await queue.done(idea.id, { url: 'https://x.public.blob.vercel-storage.com/videos/a-1.mp4', seconds: 60, frames: [] });
+  const made = await t.store.getVideo(idea.id);
+  assert.equal(made.stage, 'final_review');
+  const calls = t.client.calls.length;
+  const spent = (await t.budget.status()).today;
+  const lessons = (await t.store.listLessons()).length;
+  await t.pipeline.decide(idea.id, 'rerender', 'Fresh template please');
+  const again = await t.store.getVideo(idea.id);
+  assert.equal(again.stage, 'produce');
+  assert.equal(again.status, 'render_queued');
+  assert.deepEqual(again.data.scenes, made.data.scenes, 'same script');
+  assert.equal(again.data.music, made.data.music, 'same music');
+  const [job] = await queue.jobs();
+  assert.equal(job.pathname, first.pathname.replace('-1.mp4', '-2.mp4'), 'a new file, so the earlier cut stays');
+  assert.deepEqual(job.scenes, first.scenes, 'rendered from the same scenes and narration');
+  assert.equal(t.client.calls.length, calls, 'no Claude call');
+  assert.equal((await t.budget.status()).today, spent, 'nothing spent');
+  assert.equal((await t.store.listLessons()).length, lessons, 'a re-render note is not a lesson');
+}
+
+// ---------------------------------------------------------------- the shot check has room for a long story
+{
+  const { qcMaxTokens } = await import('../lib/marketing/config.js');
+  assert.ok(qcMaxTokens(18) >= 7000, 'an 18-shot story gets room to answer (2,500 was cut off)');
+  assert.ok(qcMaxTokens(6) >= 2500, 'never less than before');
+  assert.equal(qcMaxTokens(200), 16000, 'capped');
 }
 
 // ---------------------------------------------------------------- figures written in a card count (two real stories, Dec 2 2026)
