@@ -65,6 +65,8 @@ export interface VisualPlan extends Record<string, unknown> {
   cues: Record<string, string>;
   audioUrl: string;
   music?: { url: string; volume?: number } | null;
+  /** Beats whose captions are hidden because the picture already says the words (an end card). */
+  quiet?: string[];
   beats: Beat[];
 }
 

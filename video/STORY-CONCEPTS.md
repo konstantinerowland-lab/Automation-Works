@@ -12,7 +12,7 @@ AutomationWorks' own prices are never shown.
 | # | Story | Business problem | Industry | Hook (first line) | Recurring object | Reuses |
 |---|-------|------------------|----------|-------------------|------------------|--------|
 | 1 | The quiet yes *(baseline)* | No follow-up after a quote | Trades | "The customer said yes. The plumber never knew." | The yes on two phones | Everything |
-| 2 | The 9:47 PM call | Missed calls after hours | Restaurants & takeout | "They called to order. Nobody picked up." | A ringing phone on a counter | Town, phone, calendar inserts; needs a restaurant set |
+| 2 | Fully booked, six tables empty *(sample built)* | Reservation no-shows, no reminders | Restaurants | "Saturday night. Fully booked, so they turned this couple away." | Reserved cards on empty tables | Built: `StageNoShow` (restaurant set, list and end-card inserts) |
 | 3 | The showing nobody booked | Slow reply to listing enquiries | Real estate | "She asked to see the house. The agent replied the next day." | The enquiry message, and a SOLD sign | Phone, calendar; needs a house-for-sale set |
 | 4 | Where's my truck? | "Where is it" calls tie up dispatch | Shipping & logistics | "The customer called four times. The answer was on a screen nobody shared." | A tracking map pin | Phone inserts; needs a road, truck and depot |
 | 5 | The review that never came | Happy customers never asked for a review | Contractors & construction | "Ten happy customers. Zero reviews." | Five empty stars that fill | Town, phone; needs a review card insert |
@@ -47,3 +47,24 @@ A missing platform number is "unknown", not zero. Nothing is reported that wasn'
 1. Produce concept 2 or 5 next (they reuse the most), as a short sequence like `quiet-yes-short`.
 2. Post the Instagram and link-in-profile cuts of the baseline, and record their numbers.
 3. Switch on the Instagram replies once the owner's Meta app token is in place (see the Instagram notes in the PR).
+
+## Sample 2: "Fully booked, six tables empty" (`StageNoShow`)
+
+Three candidates were developed; the sample produces only the first.
+
+| Candidate | Who cares / why they'd send it | What's surprising | How it differs from the plumber story |
+|---|---|---|---|
+| **Fully booked, six tables empty** (chosen) | Every restaurant owner and anyone who's been turned away at a door; you send it to the friend who runs a place | The contradiction is on screen from the first frame: "fully booked" in front of empty tables | The customer forgets, not the business; the loss is visible (empty seats), the fix gives the table back the same night |
+| The 9:47 PM enquiry (real estate) | Agents and buyers | A night-time enquiry goes to whoever replies first | Close to the plumber's "slow reply" lesson; less visual |
+| Where's my truck? (logistics) | Dispatchers, shippers | Four calls for an answer that was already on a screen | Strong, but the payoff (a quiet phone) is hard to show |
+
+Story: conflict (turned away while six reserved tables sit empty) → escalation (the couple eats next door, the bookings never come; six × $140 = $840) → reveal (nobody cancelled; they booked weeks ago and were never reminded) → resolution (the same Saturday with a morning-of text: four confirm, two tables are freed, the same couple is seated, every table full) → offer.
+
+The recurring object changes form instead of repeating: reserved card → "Reserved" tag → $140 → the $840 total → a reservation list stamped "No-show" → the same list answering "Confirmed / Table freed" → people at those tables.
+
+Post copy (the end card stays short; details go here and in the DM):
+
+- **Caption:** see `cast.caption` in `video/src/stage/samples/no-show.json`.
+- **DM:** "Here's your link to book your free business automation audit: <tracked /free-audit/ link>" (sent by `lib/marketing/instagram-dm.js` once Instagram is connected).
+
+Reusable pieces added for the dashboard: `restaurant.tsx` (DiningTable, ReservedCard, Pendant, HostStand, Storefront, BladeSign, a walking Person), `StatusList` (a list whose status column changes on cue), `PinTag` (a label pinned to a world point that can glide and change), `CommentCard` (the short end card), lock-screen time on `PhoneInsert`, and `plan.quiet` (hide captions where an end card already says the words).
