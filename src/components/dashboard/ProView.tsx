@@ -17,7 +17,7 @@ const COLUMNS: { stage: Video['stage']; title: string; sub: string; you?: boolea
 
 const NOTE: Record<string, string> = {
   queued: 'Queued', working: 'Working on it', waiting_you: 'Needs your OK', waiting_setup: 'Waiting for setup',
-  paused_cap: 'Paused: spending cap', sent_back: 'Sent back for a rewrite', done: '',
+  paused_cap: 'Paused: spending cap', sent_back: 'Sent back for a rewrite', held: 'On hold', done: '',
   render_queued: 'Waiting for the render', rendering: 'Rendering the video', waiting_budget: 'Waiting for budget',
 };
 

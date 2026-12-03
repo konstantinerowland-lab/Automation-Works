@@ -450,6 +450,28 @@ async function runUntilMade(t, max = 12) {
   assert.equal(r.history.length, 1);
 }
 
+// ---------------------------------------------------------------- hold approved stories until you've seen one
+{
+  const t = setup({ ideas: IDEAS(3) });
+  await t.init();
+  await t.pipeline.tick();
+  const ideas = await t.store.listVideos({ sinceDay: '2026-12-01' });
+  await t.pipeline.approveIdeas(ideas.map((v) => v.id));
+  const [first, ...rest] = ideas;
+  assert.deepEqual(await t.pipeline.holdVideos(rest.map((v) => v.id)), { changed: 2, busy: 0 });
+  assert.ok((await Promise.all(rest.map((v) => t.store.getVideo(v.id)))).every((v) => v.status === 'held'));
+  for (let i = 0; i < 12; i++) await t.pipeline.tick();
+  assert.equal((await t.store.getVideo(first.id)).status, 'render_queued', 'the one you want to see is made');
+  const held = await Promise.all(rest.map((v) => t.store.getVideo(v.id)));
+  assert.ok(held.every((v) => v.stage === 'script' && v.status === 'held' && !v.data.draft), 'the held ones wait, with nothing spent on them');
+  assert.equal(t.client.of('story').length, 1, 'only one story was written');
+  const r = await t.pipeline.tick();
+  assert.equal(r.inProgress, 1, 'only the video waiting for its render counts; held ones don\'t keep the run going');
+  assert.deepEqual(await t.pipeline.holdVideos(rest.map((v) => v.id), false), { changed: 2, busy: 0 });
+  assert.ok((await Promise.all(rest.map((v) => t.store.getVideo(v.id)))).every((v) => v.status === 'queued'), 'let go, they carry on');
+  assert.deepEqual(await t.pipeline.holdVideos([first.id]), { changed: 0, busy: 0 }, 'a video already being made is not held');
+}
+
 // ---------------------------------------------------------------- figures written in a card count (two real stories, Dec 2 2026)
 {
   const { figuresCheck } = await import('../lib/marketing/story.js');
