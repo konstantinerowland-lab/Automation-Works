@@ -201,10 +201,12 @@ function SceneBursts({ s, t }: { s: StoryScene; t: number }) {
     case 'checkout': return <Burst t={t} at={Math.max(40, f - 34) + 8} items={[{ text: '✓ Paid', bg: C.ok, fg: '#fff' }, coin, coin]} x={540} y={1450} />;
     case 'call': return s.lines[0]?.flag === 'bad' ? <Burst t={t} at={Math.max(30, f - 40) + 4} items={[missed, missed]} x={540} y={980} spread={1.3} /> : null;
     case 'call_log': return <Burst t={t} at={10 + Math.min(4, s.lines.length - 1) * 7 + 6} items={s.lines.filter((l) => l.flag === 'bad').slice(0, 4).map(() => missed)} x={900} y={720} spread={0.8} />;
-    case 'pile': return <Burst t={t} at={20} items={[{ text: 'New order', bg: C.orange, fg: C.ink }, { text: 'New order', bg: C.orange, fg: C.ink }, { text: 'Where’s my food?', bg: '#fff', fg: C.ink }]} x={540} y={820} spread={1.2} />;
+    // Words that fit any industry (this said "New order" / "Where's my food?" in an engineering story).
+    case 'pile': return <Burst t={t} at={20} items={[{ text: 'New', bg: C.orange, fg: C.ink }, { text: 'New', bg: C.orange, fg: C.ink }, { text: 'Still waiting', bg: '#fff', fg: C.ink }]} x={540} y={820} spread={1.2} />;
     // On the fix scene the checks rise from under the card, clear of the logo and the card's title.
     case 'fix': case 'printout': return <Burst t={t} at={f - 30} items={[{ text: '✓', bg: C.ok, fg: '#fff' }, { text: '✓', bg: C.ok, fg: '#fff' }, { text: '✓', bg: C.ok, fg: '#fff' }]} x={540} y={s.kind === 'fix' ? 1260 : 760} />;
-    case 'share': return <Burst t={t} at={Math.max(36, f * 0.55) + 8} items={[{ text: '♥', bg: '#ff4d6d', fg: '#fff' }, { text: '♥', bg: '#ff4d6d', fg: '#fff' }, { text: '♥', bg: '#ff4d6d', fg: '#fff' }]} x={540} y={1250} />;
+    // The hearts rise in the empty top of the phone screen, clear of the contacts' names.
+    case 'share': return <Burst t={t} at={Math.max(36, f * 0.55) + 8} items={[{ text: '♥', bg: '#ff4d6d', fg: '#fff' }, { text: '♥', bg: '#ff4d6d', fg: '#fff' }, { text: '♥', bg: '#ff4d6d', fg: '#fff' }]} x={540} y={760} />;
     default: return null;
   }
 }
@@ -538,7 +540,7 @@ function Chat({ s, t }: SceneProps) {
           {answered && <div style={{ padding: '10px 20px', borderRadius: 24, background: C.ok, color: '#fff', fontWeight: 800, fontSize: 22, transform: `scale(${pop(t, 10, 10)})` }}>✓ Answered by assistant</div>}
         </div>
       </div>
-      <div style={{ position: 'absolute', left: 90, width: 900, top: 820 }}><Bubbles lines={s.lines} t={t} frames={s.frames} /></div>
+      <div style={{ position: 'absolute', left: 90, width: 900, top: 820, fontFamily: 'DM Sans' }}><Bubbles lines={s.lines} t={t} frames={s.frames} /></div>
     </AbsoluteFill>
   );
 }
