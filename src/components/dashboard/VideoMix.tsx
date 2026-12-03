@@ -45,7 +45,8 @@ export default function VideoMix({ state, act }: Pick<ViewProps, 'state' | 'act'
 
   const cartoonEach = quality === '720p' ? p.perStyle.cartoon720 : p.perStyle.cartoon480;
   const cartoons = Math.min(count, target);
-  const mainEach = p.perStyle[main];
+  const storyEach = direction === 'editorial' ? (p.perStyle.editorial ?? p.perStyle.story) : p.perStyle.story;
+  const mainEach = main === 'story' ? storyEach : p.perStyle[main];
   const mainName = main === 'story' ? 'stor' : 'explainer';
   const plural = (n: number) => (main === 'story' ? `${n} stor${n === 1 ? 'y' : 'ies'}` : `${n} explainer${n === 1 ? '' : 's'}`);
   const perDay = cartoons * cartoonEach + (target - cartoons) * mainEach;
@@ -72,7 +73,7 @@ export default function VideoMix({ state, act }: Pick<ViewProps, 'state' | 'act'
       <div role="radiogroup" aria-label="Main style" className="grid gap-3 sm:grid-cols-2">
         <button type="button" role="radio" aria-checked={main === 'story'} onClick={() => setMain('story')}
           className={`flex flex-col gap-1.5 rounded-xl p-4 text-left ${main === 'story' ? 'border-2 border-ink bg-white' : 'border-2 border-line bg-ivory hover:border-ink/50'}`}>
-          <span className="flex w-full items-center justify-between gap-2"><span className="flex items-center gap-2 font-semibold"><Dot on={main === 'story'} />Story explainers</span><span className="text-sm font-semibold">about {money(p.perStyle.story)} each</span></span>
+          <span className="flex w-full items-center justify-between gap-2"><span className="flex items-center gap-2 font-semibold"><Dot on={main === 'story'} />Story explainers</span><span className="text-sm font-semibold">about {money(storyEach)} each</span></span>
           <span className="text-sm text-muted">An everyday problem told as a story in an illustrated street: the business and the customer’s home open up to show who’s inside, vans drive by, and phones, receipts and tickets float over it, with a new cut every few seconds and word-by-word captions. AutomationWorks only shows up at the end.</span>
           <span className="text-xs text-subtle">The whole world is drawn by the video template, so a story only pays for its writing and narration.</span>
         </button>
@@ -89,7 +90,7 @@ export default function VideoMix({ state, act }: Pick<ViewProps, 'state' | 'act'
         <div className="flex flex-wrap gap-2">
           {([['scenes', 'Scene drawings'], ['editorial', 'Editorial 3D']] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={direction === value} onClick={() => setDirection(value)} className={`${btn} ${direction === value ? 'bg-ink text-ivory' : 'border-2 border-line bg-white'}`}>{label}</button>)}
         </div>
-        <p className="mt-2 text-sm text-muted">Editorial 3D uses product close-ups, neighbourhoods and connected phone-to-booking sequences. The first asset kit covers fencing and backyards; other industries keep scene drawings. Both idea and finished-video reviews stay in place.</p>
+        <p className="mt-2 text-sm text-muted">Editorial 3D uses product close-ups, neighbourhoods and connected phone-to-booking sequences. The first asset kit covers fencing and backyards; other industries keep scene drawings. Its estimate includes a direction allowance; actual usage stays in the spending log. Both idea and finished-video reviews stay in place.</p>
       </fieldset>}
 
       <div className="flex flex-col gap-4 rounded-xl bg-ivory p-4">

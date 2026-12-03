@@ -124,6 +124,9 @@ const ledger = (store, service) => store._ledger.filter((l) => l.service === ser
   assert.equal(cleanPlan({ mainStyle: 'explainer' }).mainStyle, 'explainer');
   assert.equal(cleanPlan({ storyDirection: 'editorial' }).storyDirection, 'editorial');
   assert.equal(cleanPlan({ storyDirection: 'unknown' }).storyDirection, 'scenes');
+  const editorial = estimate('story', { storyDirection: 'editorial' });
+  assert.ok(editorial.parts.directing > 0);
+  assert.equal(editorial.total, estimate('story').total + editorial.parts.directing, 'direction is visible in the estimate');
 }
 
 // ---------------------------------------------------------------- the daily mix decides each idea's style
@@ -357,6 +360,7 @@ const ledger = (store, service) => store._ledger.filter((l) => l.service === ser
   assert.equal(state.videoPlan.cartoonsPerDay, 3); assert.equal(state.videoPlan.quality, '720p');
   assert.equal(state.videoPlan.look.styleRef, LOOK);
   assert.ok(state.videoPlan.perStyle.cartoon720 > state.videoPlan.perStyle.cartoon480);
+  assert.ok(state.videoPlan.perStyle.editorial > state.videoPlan.perStyle.story);
   assert.equal(state.videoPlan.perMonth, state.videoPlan.perDay * 31);
   const sv = state.videos.find((x) => x.id === v.id);
   assert.equal(sv.style, 'cartoon');
