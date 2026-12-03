@@ -100,14 +100,14 @@ assert.deepEqual(checkVisualPlan(full, { scenes }), [], 'full sample plan passes
 // the creative director: valid plan back, retries once with the problems, falls back to null
 {
   const answer = (body) => async (params) => ({ model: params.model, stop_reason: 'end_turn', usage: { input_tokens: 4000, output_tokens: 3000 }, content: [{ type: 'text', text: JSON.stringify(typeof body === 'function' ? body(params) : body) }] });
-  const run = async (body, direction = 'scenes', scriptScenes = scenes) => {
+  const run = async (body, direction = 'scenes', scriptScenes = scenes, recentPlans = []) => {
     const store = createMemoryStore();
     const budget = createBudget({ store, now: () => new Date('2026-12-03T15:00:00Z') });
     const calls = [];
     const create = async (params) => { calls.push(params); return answer(body)(params); };
     const client = { messages: { create }, beta: { messages: { create } } };
     const video = { id: 'v1', title: full.title, industry: 'Contractors and construction', data: { business: 'Northside Plumbing' } };
-    const r = await creativeDirector({ budget, video, scenes: scriptScenes, direction, client });
+    const r = await creativeDirector({ budget, video, scenes: scriptScenes, direction, recentPlans, client });
     return { r, calls };
   };
   const { beats, ...rest } = full;
@@ -134,6 +134,9 @@ assert.deepEqual(checkVisualPlan(full, { scenes }), [], 'full sample plan passes
   assert.equal(calls.length, 1);
   assert.match(calls[0].messages[0].content, /cover EVERY narrated scene/);
   assert.doesNotMatch(calls[0].messages[0].content, /### quiet-yes/);
+  ({ r, calls } = await run(editorial, 'editorial', editorialScenes, [editorial]));
+  assert.equal(r.plan, null, 'repeated shot order receives one retry, then falls back');
+  assert.match(calls[1].messages[0].content, /repeats a recent video/);
   ({ r, calls } = await run(answerPlan, 'editorial'));
   assert.equal(r.plan, null, 'a valid old plan cannot silently replace the selected profile');
   assert.match(calls[1].messages[0].content, /selected story direction/);

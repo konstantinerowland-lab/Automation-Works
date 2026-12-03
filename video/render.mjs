@@ -86,7 +86,7 @@ async function api(action, body) {
 
 async function renderOne(serveUrl, props, outFile, id = 'ServiceDemo') {
   const editorial = props.sequence === 'editorial-demand';
-  const chromiumOptions = editorial ? { gl: process.platform === 'linux' ? 'swiftshader' : 'angle' } : undefined;
+  const chromiumOptions = editorial ? { gl: process.platform === 'linux' ? 'swangle' : 'angle' } : undefined;
   const composition = await selectComposition({ serveUrl, id, inputProps: props, chromiumOptions });
   await renderMedia({ composition, serveUrl, codec: 'h264', outputLocation: outFile, inputProps: props, crf: 20, audioCodec: 'aac', concurrency: editorial ? 2 : 4, chromiumOptions });
   return { seconds: composition.durationInFrames / FPS, composition };
@@ -130,7 +130,7 @@ async function renderShotStills(serveUrl, composition, props, job) {
     const at = (composition.id === 'StageStory' || composition.id === 'StoryExplainer' ? STORY_STILL_AT : STILL_AT)[u.at] ?? 0.5;
     const frame = Math.min(composition.durationInFrames - 1, span.start + Math.floor(span.frames * at));
     const output = join(tmpdir(), `${job.code}-s${u.scene}-${u.at}.jpg`);
-    await renderStill({ composition, serveUrl, output, inputProps: props, frame, imageFormat: 'jpeg', jpegQuality: 80, scale: 0.5, chromiumOptions: props.sequence === 'editorial-demand' ? { gl: process.platform === 'linux' ? 'swiftshader' : 'angle' } : undefined });
+    await renderStill({ composition, serveUrl, output, inputProps: props, frame, imageFormat: 'jpeg', jpegQuality: 80, scale: 0.5, chromiumOptions: props.sequence === 'editorial-demand' ? { gl: process.platform === 'linux' ? 'swangle' : 'angle' } : undefined });
     const blob = await put(u.pathname, await readFile(output), { access: 'public', token: u.uploadToken, contentType: 'image/jpeg' });
     frames.push({ scene: u.scene, at: u.at, url: blob.url });
   }

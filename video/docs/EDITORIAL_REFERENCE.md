@@ -44,13 +44,13 @@ From `video/`, run `npm ci`, `npm run typecheck`, then `npm run sample:editorial
 
 The checked-in WAV narration is a local macOS Daniel preview voice, generated without a paid API call. It is not the selected production Hale voice. Production still uses the existing voice configuration and ledger. The sample uses an existing repository music bed; reference music was not reused.
 
-`.github/workflows/editorial-sample.yml` renders the preview on feature-branch video changes without production secrets or database access. Software WebGL is selected on Linux. Do not activate this profile in the live dashboard until the resulting motion, legibility and render time have been reviewed.
+`.github/workflows/editorial-sample.yml` renders the preview on feature-branch video changes without production secrets or database access. Linux uses `swangle` (SwiftShader through ANGLE) for WebGL2, following [Remotion's GPU-free rendering guidance](https://www.remotion.dev/docs/troubleshooting/webgl2-context). Do not activate this profile in the live dashboard until the resulting motion, legibility and render time have been reviewed.
 
 ## Five videos per day
 
 The default daily target is now five, with two spare ideas. Existing saved dashboard counts and environment overrides retain their values. Under Story explainers, Story direction offers Scene drawings or Editorial 3D. Saving Editorial enables direction without the legacy `story_stage` flag; `MARKETING_STORY_STAGE=off` remains an explicit emergency override. Existing completed videos keep their saved plans when re-rendered; a mix change applies to newly directed stories.
 
-Keep both approval gates. Approve one sample first; do not manufacture fourteen videos to evaluate an unapproved design. A five-per-day target is throughput, not evidence of originality or likely views. The current checks enforce shot variety inside each plan, not uniqueness across five separate scripts. The existing story editor and idea-history loop remain responsible for topic, hook and narrative variety.
+Keep both approval gates. Approve one sample first; do not manufacture fourteen videos to evaluate an unapproved design. A five-per-day target is throughput, not evidence of originality or likely views. The director sees the last five editorial plans from a two-week window, and exact repeated shot orders are rejected with one budgeted retry. This does not establish conceptual uniqueness: the existing story editor and idea-history loop remain responsible for topic, hook and narrative variety.
 
 The monthly cap remains USD 200. Writing, direction retries, voice and checks continue through the existing budget ledger. Reusing geometry creates no per-shot image/video API bill. GitHub runner availability, storage, bandwidth and renderer licensing still need to fit the operator’s actual account terms; this change does not promise unlimited rendering or a guaranteed monthly total.
 

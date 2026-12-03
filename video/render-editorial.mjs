@@ -13,7 +13,7 @@ await ensureBrowser();
 console.log('Bundling compositions');
 const serveUrl = await bundle({ entryPoint: join(here, 'src/index.ts'), publicDir: join(here, 'public'), enableCaching: false });
 console.log('Selecting composition');
-const chromiumOptions = { gl: process.platform === 'linux' ? 'swiftshader' : 'angle' };
+const chromiumOptions = { gl: process.platform === 'linux' ? 'swangle' : 'angle' };
 const composition = await selectComposition({ serveUrl, id: 'EditorialDemand', chromiumOptions });
 const plan = JSON.parse(await readFile(join(here, 'src/stage/samples/editorial-demand.json'), 'utf8'));
 let at = 0;
