@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { createMemoryStore } from '../lib/marketing/store-memory.js';
 import { createBudget } from '../lib/marketing/budget.js';
 import { createPipeline, spokenSeconds, takeWords, splitTake } from '../lib/marketing/pipeline.js';
-import { judgeTrack, STORY_MUSIC_PROMPT, STORY_MUSIC_RULE } from '../lib/marketing/music.js';
+import { judgeTrack, STORY_MUSIC_PROMPT, STORY_MUSIC_RULE, STORY_MUSIC_TRACKS, pickStoryTrack } from '../lib/marketing/music.js';
+import { existsSync } from 'node:fs';
 import { createRenderQueue } from '../lib/marketing/render-queue.js';
 import { hardCheck } from '../lib/marketing/agents.js';
 import { buildState } from '../lib/marketing/state.js';
@@ -127,6 +128,15 @@ async function runUntilMade(t, max = 12) {
   assert.equal(spokenSeconds({ timestamps: [{ text: 'a', start: 0, end: 1.2 }, { text: 'b', start: 1.3, end: 2.75 }] }), 2.75, 'ElevenLabs: the last word ends it');
   assert.equal(spokenSeconds({ timestamps: { words: [{ word: 'a', start_time: 0, end_time: 1.9 }] } }), 1.9);
   assert.equal(spokenSeconds({ audio: { url: 'x' } }), null, 'unknown: the renderer measures the file');
+
+  // The story music rotation: every bed ships with the template, and no two stories in a row share one.
+  const urls = STORY_MUSIC_TRACKS.map((x) => x.url);
+  assert.ok(urls.length >= 5 && new Set(urls).size === urls.length, 'several different beds');
+  assert.ok(urls.every((u) => existsSync(new URL(`../video/public/${u.replace('static:', '')}`, import.meta.url))), 'every bed is in video/public');
+  assert.equal(pickStoryTrack([]), urls[0]);
+  assert.equal(pickStoryTrack([urls[0]]), urls[1], 'a bed nobody used lately comes first');
+  assert.equal(pickStoryTrack([...urls].reverse()), urls[0], 'when all were used, the one used longest ago');
+  assert.equal(pickStoryTrack([urls[2], urls[1], urls[0], urls[4], urls[3]]), urls[3]);
 
   // The music rule: dark detuned saw texture, a motif, a strong opening, no vocals or drops, a business licence.
   const fullLicense = { business: true, monetized: true, ads: true, platforms: ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'LinkedIn'] };
@@ -272,6 +282,15 @@ async function runUntilMade(t, max = 12) {
   assert.equal(job.scenes[0].voiceover, 'This takeout spot lost [$672] in one Friday night.', 'the template still sees the key words');
   assert.ok(job.scenes.every((s) => s.audioUrl && s.voiceSeconds && typeof s.audioFrom === 'number'));
   assert.ok(jobs.some((j) => j.pictures.streetClip?.startsWith('https://')), 'stories made after the clip exists use the living picture');
+  // Music: each story has its own bed, and the render plays it.
+  const beds = made.map((x) => x.data.music);
+  assert.equal(new Set(beds).size, made.length, 'the three stories each get a different music bed');
+  assert.ok(beds.every((b) => STORY_MUSIC_TRACKS.some((x) => x.url === b)));
+  assert.equal(job.music.url, v.data.music, 'the render plays the story\'s own bed');
+  assert.equal(job.music.volume, STORY.musicVolume);
+  const recent = await t.store.getSetting('story_music_recent');
+  assert.deepEqual([...recent].sort(), [...beds].sort(), 'the rotation remembers the picks, newest first');
+  assert.deepEqual(recent, STORY_MUSIC_TRACKS.slice(0, 3).map((x) => x.url).reverse(), 'picked in list order while none has been used');
 }
 
 // ---------------------------------------------------------------- new industry: pictures drawn once; no clips on a tight budget
