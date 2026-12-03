@@ -9,7 +9,7 @@ import type React from 'react';
 import { AbsoluteFill, Audio, Easing, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame } from 'remotion';
 import { Logo } from './ServiceDemo';
 import { C } from './theme';
-import { WorldView, kitFor, planStory } from './World';
+import { WorldView, kitFor, planStory, type ScenePlan } from './World';
 import { SET_BY_ID } from './sets';
 import { SetView } from './sets/SetView';
 
@@ -102,7 +102,7 @@ function Captions({ words, end }: { words: Word[]; end: number }) {
     else parts.push({ words: [w], key: w.key });
   }
   return (
-    <div style={{ position: 'absolute', left: 70, right: 70, top: 250, textAlign: 'center', fontFamily: 'DM Sans', fontSize: 68, lineHeight: 1.25, letterSpacing: -1, fontWeight: 500, color: '#a4a6ab', textShadow: '0 2px 16px rgba(0,0,0,0.95), 0 0 3px rgba(0,0,0,0.9)' }}>
+    <div style={{ position: 'absolute', left: 70, right: 70, top: 250, textAlign: 'center', fontFamily: 'DM Sans', fontSize: 74, lineHeight: 1.22, letterSpacing: -1.5, fontWeight: 700, color: '#f4efe6', textShadow: '0 2px 16px rgba(0,0,0,0.95), 0 0 3px rgba(0,0,0,0.9)' }}>
       {parts.map((p, i) => {
         const t = frame - p.words[0].at;
         const inn = ease(t, -2, 4);
@@ -620,6 +620,171 @@ function EndCard({ t }: { t: number }) {
   );
 }
 
+// ------------------------------------------------------------------ pace: cuts, transitions, place tags
+
+/**
+ * Cut the picture on every new caption phrase (about every 1 to 1.5 seconds), so the eye always has
+ * something new: the scene's sets in turn, each through its framings (wide, close, wide...).
+ */
+function cutOnPhrases(plan: ScenePlan[], scenes: StoryScene[], starts: number[], words: Word[]): ScenePlan[] {
+  return plan.map((p, i) => {
+    const s = scenes[i];
+    if (['share', 'fix'].includes(s.kind)) return p;
+    const cuts = [0];
+    words.forEach((w, j) => {
+      if (j > 0 && words[j - 1].phrase === w.phrase) return;
+      const at = w.at - starts[i];
+      if (at < 18 || at > s.frames - 14 || at - cuts[cuts.length - 1] < 22) return;
+      if (cuts.length < 7) cuts.push(at);
+    });
+    // A long phrase still gets a new framing about every 1.6 seconds.
+    for (let k = 1; k < cuts.length + 1 && cuts.length < 7; k++) {
+      const a = cuts[k - 1], b = k < cuts.length ? cuts[k] : s.frames;
+      if (b - a > 64) cuts.splice(k, 0, Math.round(a + (b - a) / 2));
+    }
+    const src = p.shots;
+    const shots = cuts.map((from, j) => {
+      const base = src[j % src.length];
+      const round = Math.floor(j / src.length);
+      return base.set ? { ...base, from, k: (base.k || 0) + round } : { ...base, from, open: j === 0 && base.open };
+    });
+    return { ...p, shots };
+  });
+}
+
+type Style = 'iris' | 'push' | 'wipe' | 'tilt' | 'pull' | 'whip';
+/** Every cut has a move, never the same one twice in a row: the eye is carried from one drawing to the next. */
+const STYLES: Style[] = ['iris', 'push', 'wipe', 'tilt', 'pull', 'whip'];
+const IRIS_AT = [[540, 980], [330, 1120], [760, 860], [540, 1240]];
+const inOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+
+/**
+ * Two pictures mid-cut: `from` leaves and `to` arrives, p goes 0 to 1 across the cut.
+ * iris: the new drawing opens in a growing circle with an orange ring; push: the camera flies
+ * through the old one into the new; wipe: an orange band sweeps the new one in; tilt: the camera
+ * swings down to the next drawing; pull: the new one starts close on a detail and pulls back;
+ * whip: a fast pan sideways.
+ */
+function Cut({ from, to, p, style, n }: { from: React.ReactElement; to: React.ReactElement; p: number; style: Style; n: number }) {
+  const e = inOut(Math.min(1, Math.max(0, p)));
+  const blur = Math.sin(Math.PI * e);
+  const layer = (el: React.ReactElement, st: React.CSSProperties) => <AbsoluteFill style={{ overflow: 'hidden', ...st }}>{el}</AbsoluteFill>;
+  switch (style) {
+    case 'iris': {
+      const [cx, cy] = IRIS_AT[n % IRIS_AT.length];
+      const r = e * 2300;
+      return (
+        <>
+          {layer(from, { transform: `scale(${1 + e * 0.12})`, filter: `brightness(${1 - e * 0.4})` })}
+          {layer(to, { clipPath: `circle(${r}px at ${cx}px ${cy}px)`, transform: `scale(${1.12 - e * 0.12})` })}
+          <div style={{ position: 'absolute', left: cx - r, top: cy - r, width: r * 2, height: r * 2, borderRadius: '50%', border: `${10 - e * 6}px solid ${C.orange}`, boxShadow: `0 0 40px ${C.orange}`, opacity: 1 - e }} />
+        </>
+      );
+    }
+    case 'push':
+      return (
+        <>
+          {layer(from, { transform: `scale(${1 + e * 1.4})`, opacity: 1 - e, filter: `blur(${e * 14}px)` })}
+          {layer(to, { transform: `scale(${0.7 + e * 0.3})`, opacity: Math.min(1, e * 1.6), filter: `blur(${(1 - e) * 10}px)` })}
+          <AbsoluteFill style={{ background: `rgba(255,244,232,${blur * 0.16})` }} />
+        </>
+      );
+    case 'wipe': {
+      const x = -700 + e * 2500;
+      return (
+        <>
+          {layer(from, { transform: `translateX(${-e * 120}px)` })}
+          {layer(to, { clipPath: `polygon(0 0, ${x + 380}px 0, ${x}px 1920px, 0 1920px)`, transform: `translateX(${(1 - e) * 120}px)` })}
+          <div style={{ position: 'absolute', top: -200, left: x + 190 - 36, width: 72, height: 2320, background: C.orange, transform: 'rotate(11deg)', transformOrigin: '50% 50%', boxShadow: `0 0 50px ${C.orange}` }} />
+        </>
+      );
+    }
+    case 'tilt':
+      return (
+        <>
+          {layer(from, { transform: `translateY(${-e * 1920}px)`, filter: `blur(${blur * 12}px)` })}
+          {layer(to, { transform: `translateY(${(1 - e) * 1920}px)`, filter: `blur(${blur * 12}px)` })}
+        </>
+      );
+    case 'pull':
+      return (
+        <>
+          {layer(from, { opacity: 1 - e, transform: `scale(${1 - e * 0.08})` })}
+          {layer(to, { opacity: Math.min(1, e * 1.5), transform: `scale(${2.4 - e * 1.4})`, filter: `blur(${(1 - e) * 8}px)` })}
+        </>
+      );
+    default: {
+      const d = n % 2 ? 1 : -1;
+      return (
+        <>
+          {layer(from, { transform: `translateX(${d * e * 1080}px)`, filter: `blur(${blur * 26}px)` })}
+          {layer(to, { transform: `translateX(${-d * (1 - e) * 1080}px)`, filter: `blur(${blur * 26}px)` })}
+        </>
+      );
+    }
+  }
+}
+
+interface Tag { title: string; sub: string }
+const TIME_WORDS = /\b(mon|tues|wednes|thurs|fri|satur|sun)day|\b\d{1,2}(:\d\d)?\s?(am|pm)\b|\b(tonight|right now|next week|last week|this morning|tomorrow|midnight|that night|later)\b/i;
+const STOP = new Set(['with', 'where', 'while', 'and', 'beside', 'as', 'next', 'near', 'under', 'holding', 'seen', 'lit']);
+/** A short name for where a beat happens, from the writer's backdrop sentence ("A dim basement at night"). */
+function placeName(text: string) {
+  let first = String(text || '').split(/[,.;:]/)[0].trim().replace(/^(a|an|the)\s+/i, '');
+  // "Sam sits alone in his parked work van on a quiet street": keep the place ("In his parked work van").
+  const words = first.split(/\s+/).filter(Boolean);
+  const prep = words.findIndex((w, i) => i > 0 && /^(in|at|inside)$/i.test(w));
+  if (words.length > 7 && prep > 0) first = words.slice(prep).join(' ');
+  const out: string[] = [];
+  for (const w of first.split(/\s+/).filter(Boolean)) {
+    if (out.length >= 3 && /^(on|in|at|of|for|to)$/i.test(w) && first.split(/\s+/).length > 7) break;
+    if (out.length >= 2 && STOP.has(w.toLowerCase())) break;
+    out.push(w);
+    if (out.length >= 7) return '';
+  }
+  const t = out.join(' ');
+  return t ? t[0].toUpperCase() + t.slice(1) : '';
+}
+
+/** Where and when, shown each time the story moves somewhere new (and who, at the very start). */
+function placeTags(scenes: StoryScene[], plan: ScenePlan[], business: string): (Tag | null)[] {
+  let last = '';
+  let lastWhere = '';
+  return scenes.map((s, i) => {
+    const shot = plan[i]?.shots[0];
+    const key = shot?.set || plan[i]?.loc || '';
+    const changed = key !== last;
+    last = key;
+    if (['share', 'fix'].includes(s.kind)) return null;
+    // A moment card already shows its time.
+    const when = TIME_WORDS.test(s.label || '') && s.kind !== 'moment' ? s.label : '';
+    const named = placeName(s.backdrop || '');
+    const where = named === lastWhere ? '' : named;
+    if (named) lastWhere = named;
+    if (i === 0) return business ? { title: business, sub: where } : where ? { title: where, sub: when } : null;
+    if (!changed || !where) return when ? { title: when, sub: '' } : null;
+    return { title: where, sub: when };
+  });
+}
+
+function PlaceTag({ tag, t }: { tag: Tag; t: number }) {
+  const inn = pop(t, 2, 14);
+  const out = ease(t, 70, 82);
+  if (out >= 1) return null;
+  return (
+    <div style={{ position: 'absolute', left: 60, top: 520, display: 'flex', alignItems: 'center', gap: 18, opacity: Math.min(1, inn) * (1 - out),
+      transform: `translateX(${(1 - Math.min(1, inn)) * -80 - out * 40}px)` }}>
+      <div style={{ width: 62, height: 62, borderRadius: 31, background: C.orange, display: 'grid', placeItems: 'center', boxShadow: '0 0 30px rgba(255,91,31,0.55)', flexShrink: 0 }}>
+        <svg viewBox="0 0 24 24" width={34} height={34} fill="#fff"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" /></svg>
+      </div>
+      <div style={{ background: 'rgba(17,18,20,0.88)', border: '2px solid rgba(255,255,255,0.14)', borderRadius: 18, padding: '12px 24px', fontFamily: 'DM Sans', boxShadow: '0 20px 50px rgba(0,0,0,0.5)' }}>
+        <div style={{ fontSize: 40, fontWeight: 800, color: C.ivory, letterSpacing: -0.5, whiteSpace: 'nowrap' }}>{tag.title}</div>
+        {tag.sub ? <div style={{ fontSize: 30, fontWeight: 600, color: '#ff8a5c', marginTop: 2, whiteSpace: 'nowrap' }}>{tag.sub}</div> : null}
+      </div>
+    </div>
+  );
+}
+
 const LIBRARY: Record<string, (p: SceneProps) => React.ReactElement> = {
   street: Street, place: Place, moment: Moment, number: BigNumber, search: Search, call: Call, call_log: CallLog, pile: Pile,
   checkout: Checkout, receipt: Receipt, tally: Tally, chat: Chat, texts: Texts, calendar: Calendar,
@@ -677,9 +842,10 @@ export const StoryExplainer = (props: StoryProps) => {
   for (const s of scenes) { starts.push(acc); acc += s.frames; }
   const endAt = acc;
   const kit = kitFor(props.industry, props.business);
-  const plan = planStory(scenes, (id) => Boolean(SET_BY_ID[id]));
   const current = frame >= endAt ? -1 : Math.max(0, starts.findLastIndex((st) => st <= frame));
   const words = captionWords(scenes, starts);
+  const plan = cutOnPhrases(planStory(scenes, (id) => Boolean(SET_BY_ID[id])), scenes, starts, words);
+  const tags = placeTags(scenes, plan, props.business);
   // A quick zoom punch on every highlighted word.
   const punch = words.filter((w, i) => w.key && !(i > 0 && words[i - 1].key && words[i - 1].phrase === w.phrase))
     .reduce((m, w) => Math.max(m, interpolate(frame - w.at, [0, 3, 10], [0, 1, 0], clamp)), 0);
@@ -694,35 +860,61 @@ export const StoryExplainer = (props: StoryProps) => {
     return (end ? base * 1.3 : talking ? base * 0.5 : base) * fadeOut;
   };
 
-  // The world behind this moment: the scene's current framing (it cuts every ~3 seconds).
+  // Every cut in the video (each scene's drawings in turn, then the end card's street).
+  const cuts: { scene: number; shot: number; at: number }[] = [];
+  plan.forEach((p, i) => p.shots.forEach((sh, j) => cuts.push({ scene: i, shot: j, at: starts[i] + sh.from })));
+  cuts.push({ scene: -1, shot: 0, at: endAt });
+  const drawCut = (c: number) => {
+    const { scene: i, shot: j } = cuts[c];
+    if (i < 0) {
+      const last = plan[plan.length - 1];
+      const t = frame - endAt;
+      return <WorldView shot="street_wide" t={t} frame={frame} tod={last?.tod || 'dusk'} kit={kit} fx="glow" fxT={t} open={false} />;
+    }
+    const s = scenes[i];
+    const p = plan[i];
+    const t = frame - starts[i];
+    const shot = p.shots[j];
+    const low = CARDS.has(s.kind) ? (p.lead ? ease(t, p.lead, p.lead + 12) : 1) : 0;
+    return shot.set
+      ? <SetView set={shot.set} shot={shot.k || 0} t={t - shot.from} frame={frame} tod={p.tod} hour={p.hour} kit={kit} fx={p.fx} low={low} />
+      : <WorldView shot={shot.name} t={t - shot.from} frame={frame} tod={p.tod} hour={p.hour} kit={kit} fx={p.fx} fxT={t} open={shot.open} low={low} />;
+  };
+  // Half a cut's length: a little longer where the scene changes.
+  const half = (c: number) => (c > 0 && cuts[c].shot === 0 ? 7 : 5);
+  const c = Math.max(0, cuts.findLastIndex((x) => x.at <= frame));
   let world: React.ReactElement;
+  const into = (n: number) => (frame - (cuts[n].at - half(n))) / (2 * half(n));
+  if (c + 1 < cuts.length && frame >= cuts[c + 1].at - half(c + 1)) {
+    world = <Cut from={drawCut(c)} to={drawCut(c + 1)} p={into(c + 1)} style={STYLES[(c + 1) % STYLES.length]} n={c + 1} />;
+  } else if (c > 0 && frame < cuts[c].at + half(c)) {
+    world = <Cut from={drawCut(c - 1)} to={drawCut(c)} p={into(c)} style={STYLES[c % STYLES.length]} n={c} />;
+  } else {
+    world = drawCut(c);
+  }
+
   let scene: React.ReactElement | null = null;
   if (current >= 0) {
     const s = scenes[current];
     const p = plan[current];
     const t = frame - starts[current];
-    const k = Math.max(0, p.shots.findLastIndex((sh) => sh.from <= t));
-    const shot = p.shots[k];
+    const onSet = Boolean(p.shots[0]?.set);
     const Comp = LIBRARY[s.kind] || LIBRARY.checklist;
     const lt = Math.max(0, t - p.lead);
-    const low = CARDS.has(s.kind) ? (p.lead ? ease(t, p.lead, p.lead + 12) : 1) : 0;
-    world = shot.set
-      ? <SetView set={shot.set} shot={shot.k || 0} t={t - shot.from} frame={frame} tod={p.tod} hour={p.hour} kit={kit} fx={p.fx} low={low} />
-      : <WorldView shot={shot.name} t={t - shot.from} frame={frame} tod={p.tod} hour={p.hour} kit={kit} fx={p.fx} fxT={t} open={shot.open} low={low} />;
+    // The card leaves with the scene: it shrinks and fades as the next cut begins.
+    const leave = ease(t, s.frames - 7, s.frames);
     scene = (
-      <>
-        {FLOATING.has(s.kind) && <AbsoluteFill style={{ background: `radial-gradient(ellipse 70% 48% at 50% 54%, rgba(11,12,14,${shot.set ? 0.32 : 0.5}) 0%, rgba(11,12,14,${shot.set ? 0.14 : 0.25}) 70%, rgba(11,12,14,0) 100%)`, opacity: ease(t, p.lead, p.lead + 10) }} />}
+      <AbsoluteFill style={{ opacity: 1 - leave, transform: `scale(${1 - leave * 0.06})` }}>
+        {FLOATING.has(s.kind) && <AbsoluteFill style={{ background: `radial-gradient(ellipse 70% 48% at 50% 54%, rgba(11,12,14,${onSet ? 0.32 : 0.5}) 0%, rgba(11,12,14,${onSet ? 0.14 : 0.25}) 70%, rgba(11,12,14,0) 100%)`, opacity: ease(t, p.lead, p.lead + 10) }} />}
         {/* In front of a drawn set the card is a little smaller, so the picture keeps the screen. */}
-        {t >= p.lead && (shot.set
-          ? <AbsoluteFill style={{ transform: 'scale(0.86)', transformOrigin: '540px 1920px' }}><Comp s={s} t={lt} ctx={props} /></AbsoluteFill>
+        {t >= p.lead && (onSet
+          ? <AbsoluteFill style={{ transform: 'scale(0.95)', transformOrigin: '540px 1920px' }}><Comp s={s} t={lt} ctx={props} /></AbsoluteFill>
           : <Comp s={s} t={lt} ctx={props} />)}
         <SceneBursts s={s} t={lt} />
-      </>
+      </AbsoluteFill>
     );
   } else {
-    const last = plan[plan.length - 1];
     const t = frame - endAt;
-    world = <WorldView shot="street_wide" t={t} frame={frame} tod={last?.tod || 'dusk'} kit={kit} fx="glow" fxT={t} open={false} />;
     scene = (
       <>
         <AbsoluteFill style={{ background: 'rgba(11,12,14,0.55)', opacity: ease(t, 0, 12) }} />
@@ -733,7 +925,7 @@ export const StoryExplainer = (props: StoryProps) => {
 
   return (
     <AbsoluteFill style={{ background: '#0b0c0e', overflow: 'hidden' }}>
-      <AbsoluteFill style={{ transform: `scale(${1 + 0.03 * punch})`, transformOrigin: '540px 1000px' }}>
+      <AbsoluteFill style={{ transform: `scale(${1 + 0.05 * punch})`, transformOrigin: '540px 1000px' }}>
         {world}
         {/* Frame the world in the middle of the screen, as the reference does: dark above and below. */}
         <AbsoluteFill style={{ background: 'linear-gradient(rgba(11,12,14,0) 66%, rgba(11,12,14,0.4) 82%, rgba(11,12,14,0.75) 100%)' }} />
@@ -741,6 +933,7 @@ export const StoryExplainer = (props: StoryProps) => {
       </AbsoluteFill>
       <AbsoluteFill style={{ background: 'radial-gradient(ellipse 80% 62% at 50% 55%, rgba(13,14,16,0) 60%, rgba(13,14,16,0.45) 100%)' }} />
       <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 560, background: 'linear-gradient(#0d0e10 0%, rgba(13,14,16,0.92) 45%, rgba(13,14,16,0) 100%)' }} />
+      {current >= 0 && tags[current] && <PlaceTag tag={tags[current]} t={frame - starts[current]} />}
       <Captions words={words} end={endAt} />
 
       {scenes.map((s, i) => s.audioUrl ? (

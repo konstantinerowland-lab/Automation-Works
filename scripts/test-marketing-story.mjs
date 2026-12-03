@@ -564,9 +564,19 @@ async function runUntilMade(t, max = 12) {
   // A scene can cut between up to three sets: the writer's set and also, cleaned of repeats and unknown ids.
   assert.deepEqual(cleanScene({ kind: 'moment', voiceover: 'x', set: 'truck_cab', also: ['crew_morning', 'truck_cab', 'made_up', 'job_site_framing', 'concrete_pour'] }).also, ['crew_morning', 'job_site_framing']);
   assert.deepEqual(cleanScene({ kind: 'moment', voiceover: 'x' }).also, []);
-  assert.deepEqual(pickSets({ kind: 'texts', voiceover: 'x', set: 'truck_cab', also: ['crew_morning'] }), ['truck_cab', 'crew_morning']);
+  // The writer's sets come first, then other drawings of the same beat, up to four different ones.
+  const texted = pickSets({ kind: 'texts', voiceover: 'x', set: 'truck_cab', also: ['crew_morning'] });
+  assert.deepEqual(texted.slice(0, 2), ['truck_cab', 'crew_morning']);
+  assert.ok(texted.length === 4 && new Set(texted).size === 4, `a texted beat cuts across four drawings (${texted})`);
+  // Another trade's workplace never fills in: a plumber's kitchen table is not a restaurant kitchen.
+  const plumber = pickSets({ kind: 'receipt', voiceover: 'He quotes the swap.', backdrop: 'A cosy kitchen table in the evening, two mugs of tea.' }, 'Home services');
+  assert.ok(!plumber.some((id) => STORY_SETS.find((x) => x.id === id)?.group === 'food'), `no restaurant sets in a plumbing story (${plumber})`);
+  // A moment gets no stock companions: only drawings its own words match.
+  const leak = pickSets({ kind: 'moment', voiceover: 'Your water heater starts leaking all over the basement.' }, 'Home services');
+  assert.equal(leak[0], 'water_heater');
+  assert.ok(leak.every((id) => ['water_heater', 'leaky_sink'].includes(id)), `only matching drawings (${leak})`);
   const several = pickSets({ kind: 'moment', voiceover: 'Your [backyard] is dug up, the excavator parked by the trench, the concrete truck pouring the footing.' }, 'Construction and contracting');
-  assert.ok(several.length >= 2 && several.length <= 3 && new Set(several).size === several.length, `a busy line cuts between several sets (${several})`);
+  assert.ok(several.length >= 2 && several.length <= 4 && new Set(several).size === several.length, `a busy line cuts between several sets (${several})`);
   assert.ok(several.every((id) => SET_IDS.includes(id)));
 }
 

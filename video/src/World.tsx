@@ -148,7 +148,7 @@ export function planStory(
     const setId = ids[0] || '';
     const onStreet = ['street', 'fix', 'share'].includes(s.kind);
     // The drawn sets this scene cuts between (the main one first).
-    const own = onStreet ? [] : ids.filter(drawn).slice(0, 3);
+    const own = onStreet ? [] : ids.filter(drawn).slice(0, 4);
     const ownSet = own[0] || '';
     const loc: Loc = WORLD_SETS[setId] && !onStreet ? WORLD_SETS[setId] : locOf(s.kind, backdrop);
     const place = ownSet ? `set:${ownSet}` : loc;
