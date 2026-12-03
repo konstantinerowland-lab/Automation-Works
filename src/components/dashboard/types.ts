@@ -15,6 +15,8 @@ export interface Video {
   /** Set while a cartoon waits for budget: what it needs (micro-dollars). */
   budgetNeed?: number | null;
   hook?: string; shows?: string; format?: string;
+  /** Story ideas: the spine the story is written from, and the story editor's score of the Strategist's first version (1 to 10). */
+  thesis?: string; beats?: string; twist?: string; payoff?: string; editorScore?: number | null;
   scenes: Scene[] | null;
   captions: { instagram: string; tiktok: string; youtubeTitle: string; youtubeDescription: string } | null;
   hashtags: { instagram: string[]; tiktok: string[] } | null;

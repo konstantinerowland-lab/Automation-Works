@@ -9,6 +9,7 @@ import { createPipeline, spokenSeconds, takeWords, splitTake } from '../lib/mark
 import { judgeTrack, STORY_MUSIC_PROMPT, STORY_MUSIC_RULE } from '../lib/marketing/music.js';
 import { createRenderQueue } from '../lib/marketing/render-queue.js';
 import { hardCheck } from '../lib/marketing/agents.js';
+import { buildState } from '../lib/marketing/state.js';
 import { CARTOON, STORY, estimate, cleanPlan } from '../lib/marketing/styles.js';
 import { figuresCheck, brandPlacementCheck, storyFigures, spoken, BUILT_IN_PICTURES } from '../lib/marketing/story.js';
 
@@ -399,6 +400,9 @@ async function runUntilMade(t, max = 12) {
   assert.equal(first.title, 'Why the busiest kitchen loses Friday', 'a weak idea is rewritten');
   assert.match(first.data.thesis, /Busy looks like winning/); assert.match(first.data.twist, /more ads/); assert.equal(first.data.editorScore, 5);
   assert.equal(second.title, 'KEEP', 'the editor returns every idea in its final form');
+  const card = (await buildState({ store, budget, now, env: ENV })).videos.find((x) => x.id === first.id);
+  assert.match(card.thesis, /Busy looks like winning/, 'the dashboard shows the story\'s spine for your review');
+  assert.match(card.twist, /more ads/); assert.match(card.payoff, /busiest way to lose money/); assert.equal(card.editorScore, 5);
   assert.match((await store.recentEvents(10)).map((e) => e.text).join('\n'), /The story editor rewrote 2 weak ideas/);
 
   await pipeline.decide(first.id, 'approve');
