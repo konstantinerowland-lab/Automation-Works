@@ -51,7 +51,7 @@ function fakeClient({ ideas, script = STORY_SCRIPT, restory = RESTORY }) {
   const calls = [];
   const respond = async (params) => {
     const text = typeof params.messages[0].content === 'string' ? params.messages[0].content : '';
-    const kind = { 18000: 'ideas', 6000: text.startsWith('Propose') ? 'ideas' : 'script', 7000: 'restory', 8000: 'story', 2000: 'review', 2500: 'qc', 3000: 'fix', 1200: 'lesson', 1500: 'analyst' }[params.max_tokens];
+    const kind = { 18000: 'ideas', 6000: text.startsWith('Propose') ? 'ideas' : 'script', 7000: 'restory', 15000: 'story', 2000: 'review', 2500: 'qc', 3000: 'fix', 1200: 'lesson', 1500: 'analyst' }[params.max_tokens];
     calls.push({ kind, text, system: params.system });
     const body = kind === 'ideas' ? ideas() : kind === 'restory' ? restory(text) : kind === 'story' ? script(text) : kind === 'review' ? { pass: true, problems: [] } : {};
     return { model: params.model, stop_reason: 'end_turn', usage: { input_tokens: 3000, output_tokens: 600 }, content: [{ type: 'text', text: JSON.stringify(body) }] };
@@ -113,9 +113,11 @@ async function runUntilMade(t, max = 12) {
 // ---------------------------------------------------------------- cost and plan
 {
   const e = estimate('story');
-  assert.ok(e.total > 400_000 && e.total < 700_000, `a story costs about 60 cents: written by Opus and edited, with its own pictures (got ${e.total})`);
+  assert.ok(e.total > 600_000 && e.total < 850_000, `a story costs about 75 cents: written by Opus and edited, with its own pictures (got ${e.total})`);
   assert.equal(estimate('story', { newPictures: 2 }).total - e.total, 2 * STORY.pictureUsd * 1e6, 'new industry pictures add $0.08 each, once');
-  assert.ok(e.total * 10 < 6_670_000, '10 stories a day fit under the default daily cap');
+  // Ten a day (about $7.50) is more than the default $200 a month allows ($6.45 a day): the owner
+  // raises the monthly cap or makes fewer; videos over the cap wait for the next day.
+  assert.ok(e.total * 10 > 6_670_000 && e.total * 10 < 8_500_000, '10 stories a day cost about $7.50');
   assert.equal(cleanPlan(null).mainStyle, 'story', 'stories are the main style');
 }
 
@@ -355,7 +357,7 @@ async function runUntilMade(t, max = 12) {
 
 // ---------------------------------------------------------------- the story editor sharpens ideas and scripts
 {
-  // A client that answers the idea editor (16000 tokens) and the story editor (9000) as scripted.
+  // A client that answers the idea editor (16000 tokens) and the story editor (17000) as scripted.
   const editRounds = [];
   const ideaEdits = [];
   const base = fakeClient({ ideas: IDEAS(3) });
@@ -368,7 +370,7 @@ async function runUntilMade(t, max = 12) {
       const body = { ideas: [{ n: 1, score: 5, weakest: 'plain complaint', title: 'Why the busiest kitchen loses Friday', hook: 'The busiest kitchen on your street could be losing money.', shows: 'x', thesis: 'Busy looks like winning; the calls nobody answers cost more than the orders.', beats: 'rings out → app order → app cut → 14 calls', twist: 'more ads bring more calls nobody answers', payoff: 'Sometimes it is the busiest way to lose money.' }, { n: 2, score: 9, weakest: '', title: 'KEEP', hook: 'KEEP', shows: '', thesis: '', beats: '', twist: '', payoff: '' }, { n: 7, score: 1, title: 'Stray', hook: 'Stray' }] };
       return { model: params.model, stop_reason: 'end_turn', usage: { input_tokens: 3000, output_tokens: 600 }, content: [{ type: 'text', text: JSON.stringify(body) }] };
     }
-    if (params.max_tokens === 9000) {
+    if (params.max_tokens === 17000) {
       editRounds.push({ text, model: params.model });
       const body = editRounds.length === 1
         ? { scores: strong({ hook: 5, twist: 6 }), notes: 'The hook is a complaint; there is no twist.', rewrite: true, script: better() }
