@@ -29,6 +29,27 @@ assert.deepEqual(checkVisualPlan(plan), [], 'sample plan passes');
 assert.equal(VISUAL_PLAN_SCHEMA.properties.sequence.enum[0], 'quote-goes-cold');
 assert.ok(VISUAL_PLAN_SCHEMA.properties.sequence.enum.includes('none'), 'the director can say no sequence fits');
 
+// Editorial plans use a flexible shot vocabulary, populated screens and every narrated scene.
+const editorial = JSON.parse(read('samples/editorial-demand.json'));
+const editorialScenes = editorial.beats.map((b) => ({ voiceover: b.narration, audioUrl: b.audioUrl, audioFrom: b.audio.from, voiceSeconds: b.audio.to - b.audio.from }));
+assert.deepEqual(checkVisualPlan(editorial, { scenes: editorialScenes }), []);
+assert.deepEqual(list(read('sequences/editorialDemand.tsx'), 'EDITORIAL_SHOTS'), STAGE_SEQUENCES['editorial-demand'].shots);
+assert.ok(read('sequences/index.ts').includes("'editorial-demand': editorialDemand"));
+{
+  const bad = structuredClone(editorial);
+  bad.beats.forEach((b) => { b.shot = 'phone'; b.composition = 'close'; delete b.screen; });
+  bad.beats[1].id = bad.beats[0].id;
+  const problems = checkVisualPlan(bad, { scenes: editorialScenes }).join(' | ');
+  for (const pattern of [/four distinct/, /both close and wide/, /last editorial shot/, /three consecutive/, /screen title and body/, /ids must be present and unique/]) assert.match(problems, pattern);
+  const skipped = structuredClone(editorial); skipped.beats.splice(3, 1);
+  assert.match(checkVisualPlan(skipped, { scenes: editorialScenes }).join(' '), /every narrated scene exactly once/);
+  const overflow = structuredClone(editorial);
+  overflow.beats.find((b) => b.shot === 'phone').screen.body = 'x'.repeat(126);
+  delete overflow.beats.find((b) => b.shot === 'flow').screen.next;
+  assert.match(checkVisualPlan(overflow).join(' '), /body exceeds 125/);
+  assert.match(checkVisualPlan(overflow).join(' '), /flow needs screen.next/);
+}
+
 // the whole one-minute story: one beat per role, each playing its script scene word for word
 const full = JSON.parse(read('samples/plumber-full.json'));
 const scenes = full.beats.map((b) => ({ voiceover: b.narration, audioUrl: 'https://x/take.mp3', audioFrom: b.audio.from, voiceSeconds: b.audio.to - b.audio.from }));
@@ -79,14 +100,14 @@ assert.deepEqual(checkVisualPlan(full, { scenes }), [], 'full sample plan passes
 // the creative director: valid plan back, retries once with the problems, falls back to null
 {
   const answer = (body) => async (params) => ({ model: params.model, stop_reason: 'end_turn', usage: { input_tokens: 4000, output_tokens: 3000 }, content: [{ type: 'text', text: JSON.stringify(typeof body === 'function' ? body(params) : body) }] });
-  const run = async (body) => {
+  const run = async (body, direction = 'scenes', scriptScenes = scenes) => {
     const store = createMemoryStore();
     const budget = createBudget({ store, now: () => new Date('2026-12-03T15:00:00Z') });
     const calls = [];
     const create = async (params) => { calls.push(params); return answer(body)(params); };
     const client = { messages: { create }, beta: { messages: { create } } };
     const video = { id: 'v1', title: full.title, industry: 'Contractors and construction', data: { business: 'Northside Plumbing' } };
-    const r = await creativeDirector({ budget, video, scenes, client });
+    const r = await creativeDirector({ budget, video, scenes: scriptScenes, direction, client });
     return { r, calls };
   };
   const { beats, ...rest } = full;
@@ -108,6 +129,14 @@ assert.deepEqual(checkVisualPlan(full, { scenes }), [], 'full sample plan passes
   ({ r, calls } = await run({ ...answerPlan, sequence: 'none', beats: [] }));
   assert.equal(r.plan, null);
   assert.match(r.reason, /No stage sequence/);
+  ({ r, calls } = await run(editorial, 'editorial', editorialScenes));
+  assert.equal(r.plan.sequence, 'editorial-demand');
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].messages[0].content, /cover EVERY narrated scene/);
+  assert.doesNotMatch(calls[0].messages[0].content, /### quiet-yes/);
+  ({ r, calls } = await run(answerPlan, 'editorial'));
+  assert.equal(r.plan, null, 'a valid old plan cannot silently replace the selected profile');
+  assert.match(calls[1].messages[0].content, /selected story direction/);
 }
 
 // the checks catch problems
@@ -134,6 +163,7 @@ for (const b of plan.beats) if (b.tag) assert.ok(b.tag.split(' ').length <= 4, b
   const mk = (id, visualPlan) => store.createVideo({ id, code: `V${id}0000`.slice(0, 6), stage: 'produce', status: 'render_queued', title: 'T', service: 'Operations automation', industry: 'Contractors and construction', data: { style: 'story', scenes, visualPlan } });
   await mk('A', timePlan(full, scenes));
   await mk('B', null);
+  await mk('C', timePlan(editorial, editorialScenes));
   const queue = createRenderQueue({ store, now: () => new Date('2026-12-03T15:00:00Z'), env: { VIDEOS_READ_WRITE_TOKEN: 'vercel_blob_rw_x' }, generateToken: async (o) => `tok:${o.pathname}` });
   const jobs = await queue.jobs({ limit: 5 });
   const a = jobs.find((j) => j.id === 'A'), b = jobs.find((j) => j.id === 'B');
@@ -142,6 +172,10 @@ for (const b of plan.beats) if (b.tag) assert.ok(b.tag.split(' ').length <= 4, b
   assert.ok(a.plan.music?.url, 'the story music bed goes with the plan');
   assert.equal(a.frameUploads.length > 0, true, 'stills for the shot check');
   assert.equal(b.composition, 'StoryExplainer');
+  const c = jobs.find((j) => j.id === 'C');
+  assert.equal(c.composition, 'StageStory');
+  assert.equal(c.plan.sequence, 'editorial-demand');
+  assert.equal(c.plan.beats.find((b) => b.shot === 'flow').screen.next, 'Thursday · 3:00 PM');
 }
 
 console.log('Stage plan tests passed.');

@@ -119,9 +119,11 @@ const ledger = (store, service) => store._ledger.filter((l) => l.service === ser
   const e = estimate('explainer');
   assert.ok(e.total < 100_000, 'an explainer costs cents');
   assert.equal(estimate('explainer', { newCast: true }).total - e.total, 80_000, 'a new character adds $0.08 once');
-  assert.deepEqual(cleanPlan(null), { mainStyle: 'story', videosPerDay: 10, cartoonsPerDay: 0, quality: '480p' }, 'stories are the main style until the owner picks another mix');
-  assert.deepEqual(cleanPlan({ cartoonsPerDay: 99, quality: '4k', mainStyle: 'cartoon' }), { mainStyle: 'story', videosPerDay: 10, cartoonsPerDay: 20, quality: '480p' });
+  assert.deepEqual(cleanPlan(null), { mainStyle: 'story', storyDirection: 'scenes', videosPerDay: 5, cartoonsPerDay: 0, quality: '480p' }, 'stories are the main style until the owner picks another mix');
+  assert.deepEqual(cleanPlan({ cartoonsPerDay: 99, quality: '4k', mainStyle: 'cartoon' }), { mainStyle: 'story', storyDirection: 'scenes', videosPerDay: 5, cartoonsPerDay: 20, quality: '480p' });
   assert.equal(cleanPlan({ mainStyle: 'explainer' }).mainStyle, 'explainer');
+  assert.equal(cleanPlan({ storyDirection: 'editorial' }).storyDirection, 'editorial');
+  assert.equal(cleanPlan({ storyDirection: 'unknown' }).storyDirection, 'scenes');
 }
 
 // ---------------------------------------------------------------- the daily mix decides each idea's style
@@ -328,11 +330,14 @@ const ledger = (store, service) => store._ledger.filter((l) => l.service === ser
   const post = (action, body) => call(handler, { method: 'POST', path: `/api/marketing/${action}/`, body, headers: { cookie, origin: 'https://www.automationworks.ca' } });
 
   assert.equal((await post('settings', { plan: { cartoonsPerDay: 3, quality: '720p' } })).status, 200);
-  assert.deepEqual(await t.store.getSetting('video_plan'), { mainStyle: 'explainer', videosPerDay: 10, cartoonsPerDay: 3, quality: '720p' }, 'the saved main style is kept when only the cartoons change');
+  assert.deepEqual(await t.store.getSetting('video_plan'), { mainStyle: 'explainer', storyDirection: 'scenes', videosPerDay: 5, cartoonsPerDay: 3, quality: '720p' }, 'the saved main style is kept when only the cartoons change');
   assert.equal((await post('settings', { plan: { mainStyle: 'story', cartoonsPerDay: 0 } })).status, 200);
   assert.equal((await t.store.getSetting('video_plan')).mainStyle, 'story');
   assert.equal((await post('settings', { plan: { mainStyle: 'cartoon', cartoonsPerDay: 0 } })).status, 400, 'cartoons are a mix-in, not the main style');
+  assert.equal((await post('settings', { plan: { storyDirection: 'editorial', cartoonsPerDay: 0 } })).status, 200);
   assert.equal((await post('settings', { plan: { cartoonsPerDay: 3, quality: '720p' } })).status, 200);
+  assert.equal((await t.store.getSetting('video_plan')).storyDirection, 'editorial', 'partial settings preserve the chosen direction');
+  assert.equal((await post('settings', { plan: { storyDirection: 'unknown', cartoonsPerDay: 0 } })).status, 400);
   assert.equal((await post('settings', { plan: { cartoonsPerDay: -1 } })).status, 400);
   assert.equal((await post('settings', { plan: { cartoonsPerDay: 2, quality: '4k' } })).status, 400);
   assert.equal((await post('settings', { look: { styleRef: 'http://insecure.example/x.jpg' } })).status, 400, 'links must be https');

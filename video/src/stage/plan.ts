@@ -17,6 +17,9 @@ export interface Phrase { text: string; at: number; end: number }
 
 export interface Beat {
   id: string;
+  /** Editorial shot selected by the director; actual geometry and camera are reused across stories. */
+  shot?: 'product' | 'neighbourhood' | 'triggers' | 'district' | 'yard-sign' | 'handoff' | 'phone' | 'flow' | 'calendar' | 'payoff' | 'cta';
+  screen?: { title: string; body: string; detail?: string; next?: string };
   /** Spoken line; [brackets] mark key words (boxed in the captions). */
   narration: string;
   /** The script scene (0-based) whose narration this beat plays. */

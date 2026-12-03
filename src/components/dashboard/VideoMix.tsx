@@ -34,6 +34,7 @@ function Dot({ on }: { on: boolean }) {
 export default function VideoMix({ state, act }: Pick<ViewProps, 'state' | 'act'>) {
   const p = state.videoPlan;
   const [main, setMain] = useState(p.mainStyle);
+  const [direction, setDirection] = useState<'scenes' | 'editorial'>(p.storyDirection || 'scenes');
   const [target, setTarget] = useState(p.videosPerDay);
   const [count, setCount] = useState(p.cartoonsPerDay);
   const [quality, setQuality] = useState(p.quality);
@@ -52,7 +53,7 @@ export default function VideoMix({ state, act }: Pick<ViewProps, 'state' | 'act'
   const perMonth = perDay * days;
   const fit = Math.max(0, Math.floor((state.spend.dailyCap - target * mainEach) / Math.max(1, cartoonEach - mainEach)));
   const over = perDay > state.spend.dailyCap;
-  const changed = main !== p.mainStyle || target !== p.videosPerDay || count !== p.cartoonsPerDay || quality !== p.quality;
+  const changed = main !== p.mainStyle || direction !== (p.storyDirection || 'scenes') || target !== p.videosPerDay || count !== p.cartoonsPerDay || quality !== p.quality;
   const lookReady = Boolean(p.look.styleRef || p.look.styleRefFromEnv);
 
   const run = async (body: Record<string, unknown>, ok: string) => {
@@ -82,6 +83,14 @@ export default function VideoMix({ state, act }: Pick<ViewProps, 'state' | 'act'
           <span className="text-xs text-subtle">Each industry’s character is drawn once (about 8 cents) and reused.</span>
         </button>
       </div>
+
+      {main === 'story' && <fieldset className="rounded-xl border border-line p-4">
+        <legend className="px-2 text-sm font-semibold">Story direction</legend>
+        <div className="flex flex-wrap gap-2">
+          {([['scenes', 'Scene drawings'], ['editorial', 'Editorial 3D']] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={direction === value} onClick={() => setDirection(value)} className={`${btn} ${direction === value ? 'bg-ink text-ivory' : 'border-2 border-line bg-white'}`}>{label}</button>)}
+        </div>
+        <p className="mt-2 text-sm text-muted">Editorial 3D uses product close-ups, neighbourhoods and connected phone-to-booking sequences. The first asset kit covers fencing and backyards; other industries keep scene drawings. Both idea and finished-video reviews stay in place.</p>
+      </fieldset>}
 
       <div className="flex flex-col gap-4 rounded-xl bg-ivory p-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -126,8 +135,8 @@ export default function VideoMix({ state, act }: Pick<ViewProps, 'state' | 'act'
           <p className="text-sm text-ok" role="status">This mix fits inside your cap.</p>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" disabled={busy || !changed} onClick={() => run({ plan: { mainStyle: main, videosPerDay: target, cartoonsPerDay: Math.min(count, target), quality } }, 'Mix saved. Tomorrow’s ideas follow it.')} className={`${btn} bg-ink text-ivory`}>Save the mix</button>
-          {changed && <button type="button" onClick={() => { setMain(p.mainStyle); setTarget(p.videosPerDay); setCount(p.cartoonsPerDay); setQuality(p.quality); }} className={`${btn} text-muted`}>Undo</button>}
+          <button type="button" disabled={busy || !changed} onClick={() => run({ plan: { mainStyle: main, storyDirection: direction, videosPerDay: target, cartoonsPerDay: Math.min(count, target), quality } }, 'Mix saved. Tomorrow’s ideas follow it.')} className={`${btn} bg-ink text-ivory`}>Save the mix</button>
+          {changed && <button type="button" onClick={() => { setMain(p.mainStyle); setDirection(p.storyDirection || 'scenes'); setTarget(p.videosPerDay); setCount(p.cartoonsPerDay); setQuality(p.quality); }} className={`${btn} text-muted`}>Undo</button>}
           <span role="status" className="text-sm text-muted">{msg}</span>
         </div>
       </div>

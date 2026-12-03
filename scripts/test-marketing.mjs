@@ -113,7 +113,7 @@ const SCRIPT = () => ({
   let r = await pipeline.tick();
   assert.deepEqual(r.done, ['ideas']);
   let videos = await store.listVideos({ sinceDay: '2026-12-01' });
-  assert.equal(videos.length, 12);
+  assert.equal(videos.length, 7, 'five daily videos plus two spare ideas');
   assert.ok(videos.every((v) => v.stage === 'idea_review' && agents.isVideoCode(v.code)));
   assert.ok(client.calls[0].fallbacks === 'default' && client.calls[0].betas.includes('server-side-fallback-2026-07-01'), 'Sonnet calls opt into fallback');
   assert.equal(client.calls[0].output_config.format.type, 'json_schema');
