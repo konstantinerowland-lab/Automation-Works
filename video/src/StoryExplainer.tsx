@@ -1,23 +1,25 @@
-// The story explainer (the main format): a short story about one fictional business on a dark grid,
-// one camera gliding from scene to scene, word-by-word captions at the top with key words boxed in
-// orange, and scenes drawn in code from a small library (phone screens, receipts, tickets, tallies).
+// The story explainer (the main format): a short story about one fictional business, told in an
+// illustrated side-on world drawn in code (World.tsx: the business opening up like a dollhouse, the
+// customer's home, a job site, the street and its traffic). Every scene cuts to a framing of that
+// world, longer scenes cut again partway through, and the scene's phone, receipt or tally floats over
+// it. Word-by-word captions at the top with key words boxed in orange.
 // Layout keeps to the platforms' safe zone: captions 250-480 px from the top, everything that matters
 // between 520 and 1500 px, nothing important in the bottom 20% or the right-hand 120 px.
 import type React from 'react';
-import { AbsoluteFill, Audio, Easing, Img, Loop, OffthreadVideo, Sequence, interpolate, spring, staticFile, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, Audio, Easing, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame } from 'remotion';
 import { Logo } from './ServiceDemo';
 import { C } from './theme';
+import { WorldView, kitFor, planStory } from './World';
 
 export const FPS = 30;
 export const END_FRAMES = 84;
-const MOVE = 26; // frames the camera takes to glide to the next scene (starts 8 frames early)
 
 export interface StoryLine { text: string; amount: number; flag: '' | 'bad' | 'good' | 'highlight' }
 export interface StoryScene {
   kind: string; voiceover: string; label: string; lines: StoryLine[]; count: number; amount: number;
   audioUrl?: string | null; audioFrom?: number | null; voiceSeconds?: number | null; frames: number;
-  /** A picture of the place where this beat happens, drawn for this story (moments and backdrops). */
-  backdropUrl?: string | null;
+  /** Where this beat happens, in the writer's words: picks the place in the world and the time of day. */
+  backdrop?: string | null;
 }
 export interface StoryProps extends Record<string, unknown> {
   title: string; industry: string; business: string;
@@ -44,8 +46,6 @@ const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 const ease = (t: number, a: number, b: number, from = 0, to = 1) => interpolate(t, [a, b], [from, to], { ...clamp, easing: Easing.out(Easing.cubic) });
 const pop = (t: number, at: number, damping = 12) => spring({ frame: t - at, fps: FPS, config: { damping, stiffness: 170 } });
 
-/** Where each scene sits in the world: a zig-zag, so the camera always glides a new way. */
-const place = (i: number) => ({ x: i * 1500, y: (i % 2) * 2100 + ((i * 7) % 3) * 160 });
 
 // ------------------------------------------------------------------ captions
 
@@ -155,16 +155,6 @@ const Ticket = ({ line, style }: { line: string; style?: React.CSSProperties }) 
   );
 };
 
-/** A picture that moves: the industry's animated clip when there is one, else the still. */
-function Living({ still, clip, style }: { still: string; clip?: string; style: React.CSSProperties }) {
-  if (!clip) return <Img src={still} style={style} />;
-  return (
-    <div style={{ ...style, overflow: 'hidden' }}>
-      <Loop durationInFrames={110}><OffthreadVideo src={clip} muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></Loop>
-    </div>
-  );
-}
-
 /** Little chips that burst out and float away (coins, "Missed" badges, "New order" pings): more going on. */
 /** Pop-ups never fly into the caption band at the top. */
 const CAPTION_BOTTOM = 470;
@@ -211,73 +201,17 @@ function SceneBursts({ s, t }: { s: StoryScene; t: number }) {
   }
 }
 
-/** Faint shapes drifting behind the scenes (slower than the camera), so the glides feel alive. */
-function Drift({ cam, frame }: { cam: { x: number; y: number }; frame: number }) {
-  const shapes = Array.from({ length: 60 }, (_, i) => {
-    const r = (n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
-    return { x: r(1) * 24000 - 1500, y: r(2) * 5200 - 800, size: 60 + r(3) * 180, kind: Math.floor(r(4) * 4), spin: (r(5) - 0.5) * 0.6, hue: r(6) > 0.82 };
-  });
-  return (
-    <div style={{ position: 'absolute', left: 0, top: 0, transform: `translate(${-cam.x * 0.55}px, ${-cam.y * 0.55}px)` }}>
-      {shapes.map((sh, i) => {
-        const style: React.CSSProperties = { position: 'absolute', left: sh.x, top: sh.y, width: sh.size, height: sh.size, transform: `rotate(${frame * sh.spin}deg)`, opacity: sh.hue ? 0.22 : 0.07, borderColor: sh.hue ? C.orange : '#fff', color: sh.hue ? C.orange : '#fff' };
-        if (sh.kind === 0) return <div key={i} style={{ ...style, borderRadius: '50%', border: '4px solid' }} />;
-        if (sh.kind === 1) return <div key={i} style={{ ...style, borderRadius: 18, border: '4px solid' }} />;
-        if (sh.kind === 2) return <div key={i} style={{ ...style, fontFamily: 'Bricolage Grotesque', fontWeight: 800, fontSize: sh.size, lineHeight: 1, display: 'grid', placeItems: 'center' }}>$</div>;
-        return <div key={i} style={{ ...style, width: sh.size * 0.55, borderRadius: sh.size * 0.12, border: '4px solid' }} />;
-      })}
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------ story pictures
-
-/** A steady pseudo-random number from a string, so each picture always drifts the same way. */
-const seed = (str: string) => { let h = 7; for (const ch of String(str)) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h / 9973; };
-
-/**
- * The place where the beat happens, behind the scene's phone, paper or number: dimmed, edges fading
- * into the dark grid, slowly drifting and zooming (slower than the camera, so it feels deep).
- */
-function Backdrop({ s, t }: { s: StoryScene; t: number }) {
-  if (!s.backdropUrl) return null;
-  const k = t / Math.max(1, s.frames + 30);
-  const dir = seed(s.backdropUrl) > 0.5 ? 1 : -1;
-  const mask = 'radial-gradient(ellipse 62% 56% at 50% 52%, #000 62%, transparent 100%)';
-  return (
-    <AbsoluteFill style={{ overflow: 'hidden', WebkitMaskImage: mask, maskImage: mask, opacity: ease(t, 0, 14) }}>
-      <Img src={picSrc(s.backdropUrl)} style={{ position: 'absolute', left: -60, top: -100, width: 1200, height: 2120, objectFit: 'cover', filter: 'brightness(0.5) saturate(0.85)', transform: `translate(${dir * -50 * k}px, ${-30 * k}px) scale(${1.06 + 0.08 * k})` }} />
-      <AbsoluteFill style={{ background: 'linear-gradient(rgba(13,14,16,0.75) 0%, rgba(13,14,16,0.15) 32%, rgba(13,14,16,0.2) 70%, rgba(13,14,16,0.7) 100%)' }} />
-    </AbsoluteFill>
-  );
-}
-
-/** A moment in the story, full screen: the picture glides and pushes in, a warm light drifts across, and a small card can say when and where. */
-function Moment({ s, t, ctx }: SceneProps) {
-  const k = t / Math.max(1, s.frames + 20);
-  const r = seed(s.backdropUrl || s.voiceover);
-  const dx = (r > 0.5 ? 1 : -1) * 70;
-  const mask = 'radial-gradient(ellipse 70% 62% at 50% 52%, #000 70%, transparent 100%)';
-  const sweep = interpolate(t, [0, s.frames + 20], [-40, 120], clamp);
+/** A moment in the story: the world itself is the picture; a small card can say when and where. */
+function Moment({ s, t }: SceneProps) {
+  if (!s.label && !s.lines.length) return <AbsoluteFill />;
   return (
     <AbsoluteFill>
-      {s.backdropUrl ? (
-        <AbsoluteFill style={{ overflow: 'hidden', WebkitMaskImage: mask, maskImage: mask }}>
-          <Img src={picSrc(s.backdropUrl)} style={{ position: 'absolute', left: -90, top: -160, width: 1260, height: 2240, objectFit: 'cover', filter: `brightness(${0.82 + 0.1 * ease(t, 0, 20)})`, transform: `translate(${dx * (k - 0.5)}px, ${-40 * k}px) scale(${1.02 + 0.12 * k})` }} />
-          <AbsoluteFill style={{ background: `linear-gradient(100deg, rgba(255,170,90,0) ${sweep - 30}%, rgba(255,170,90,0.12) ${sweep}%, rgba(255,170,90,0) ${sweep + 30}%)` }} />
-          <AbsoluteFill style={{ background: 'linear-gradient(rgba(13,14,16,0.7) 0%, rgba(13,14,16,0) 30%, rgba(13,14,16,0) 72%, rgba(13,14,16,0.55) 100%)' }} />
-        </AbsoluteFill>
-      ) : (
-        <div style={{ ...card, left: 140, top: 600, width: 800, height: 520, display: 'grid', placeItems: 'center', fontSize: 60, fontWeight: 800, fontFamily: 'Bricolage Grotesque', textAlign: 'center', padding: 40 }}>{s.label || ctx.business}</div>
-      )}
-      {s.backdropUrl && (s.label || s.lines.length > 0) && (
-        <div style={{ ...card, left: 110, top: 1180, maxWidth: 760, padding: '18px 26px', borderRadius: 20, background: 'rgba(23,25,28,0.88)', opacity: ease(t, 14, 24), transform: `translateY(${(1 - ease(t, 14, 24)) * 30}px)` }}>
-          {s.label && <div style={{ fontSize: 30, fontWeight: 800 }}>{s.label}</div>}
-          {s.lines.slice(0, 2).map((l, i) => (
-            <div key={i} style={{ fontSize: 25, marginTop: 6, opacity: ease(t, 20 + i * 6, 28 + i * 6), color: l.flag === 'bad' ? '#ff8f82' : l.flag === 'good' ? '#8fd6a8' : '#c9c5bd' }}>{l.text}</div>
-          ))}
-        </div>
-      )}
+      <div style={{ ...card, left: 110, top: 1390, maxWidth: 760, padding: '18px 26px', borderRadius: 20, background: 'rgba(23,25,28,0.9)', opacity: ease(t, 14, 24), transform: `translateY(${(1 - ease(t, 14, 24)) * 30}px)` }}>
+        {s.label && <div style={{ fontSize: 30, fontWeight: 800 }}>{s.label}</div>}
+        {s.lines.slice(0, 2).map((l, i) => (
+          <div key={i} style={{ fontSize: 25, marginTop: 6, opacity: ease(t, 20 + i * 6, 28 + i * 6), color: l.flag === 'bad' ? '#ff8f82' : l.flag === 'good' ? '#8fd6a8' : '#c9c5bd' }}>{l.text}</div>
+        ))}
+      </div>
     </AbsoluteFill>
   );
 }
@@ -286,19 +220,11 @@ function Moment({ s, t, ctx }: SceneProps) {
 
 interface SceneProps { s: StoryScene; t: number; ctx: StoryProps }
 
+/** The opening shot of the street: the world shows the place (with pins); a card names the business. */
 function Street({ s, t, ctx }: SceneProps) {
-  const src = picSrc(ctx.pictures.street);
-  const pins = [[0.86, 0.34], [0.9, 0.5], [0.76, 0.61]];
   return (
-    <AbsoluteFill style={{ overflow: 'hidden' }}>
-      {src ? <Living still={src} clip={ctx.pictures.streetClip} style={{ position: 'absolute', left: 0, top: 0, width: 1080, height: 1920, objectFit: 'cover', transform: `scale(${1 + 0.18 * (t / Math.max(1, s.frames))})`, transformOrigin: '78% 50%' }} />
-        : <AbsoluteFill style={{ background: 'radial-gradient(circle at 70% 45%, #2c3346, #0d0e10 70%)' }} />}
-      <AbsoluteFill style={{ background: `rgba(6,10,20,${ease(t, s.frames * 0.55, s.frames * 0.85, 0, 0.45)})` }} />
-      {pins.map(([x, y], i) => {
-        const p = pop(t, 8 + i * 5, 10);
-        return <div key={i} style={{ position: 'absolute', left: x * 1080 - 17, top: y * 1920 - 17, width: 34, height: 34, borderRadius: 17, background: C.orange, boxShadow: '0 0 0 8px rgba(255,91,31,0.28), 0 0 50px 14px rgba(255,91,31,0.55)', transform: `scale(${p})`, opacity: Math.min(1, p) }} />;
-      })}
-      <div style={{ ...card, left: 300, top: 1105, width: 470, padding: '20px 26px', borderRadius: 20, opacity: ease(t, 20, 30), transform: `translateX(${(1 - ease(t, 20, 30)) * 40}px)` }}>
+    <AbsoluteFill>
+      <div style={{ ...card, left: 110, top: 1390, width: 560, padding: '20px 26px', borderRadius: 20, opacity: ease(t, 20, 30), transform: `translateX(${(1 - ease(t, 20, 30)) * 40}px)` }}>
         <div style={{ fontSize: 31, fontWeight: 800 }}>{s.label || ctx.business}</div>
         {s.lines[0]?.text && <div style={{ fontSize: 24, color: '#9a9da3', marginTop: 4 }}>{s.lines[0].text}</div>}
       </div>
@@ -306,16 +232,14 @@ function Street({ s, t, ctx }: SceneProps) {
   );
 }
 
-function Place({ s, t, ctx }: SceneProps) {
-  const src = picSrc(ctx.pictures.place);
+/** Inside the business: the world opens the building up; a card says what is going on right now. */
+function Place({ s, t }: SceneProps) {
   return (
     <AbsoluteFill>
-      {src ? <Living still={src} clip={ctx.pictures.placeClip} style={{ position: 'absolute', left: 90, top: 450, width: 900, height: 900, objectFit: 'cover', WebkitMaskImage: 'radial-gradient(closest-side, #000 78%, transparent 100%)', maskImage: 'radial-gradient(closest-side, #000 78%, transparent 100%)', transform: `scale(${1 + 0.06 * (t / Math.max(1, s.frames))})` }} />
-        : <div style={{ ...card, left: 140, top: 560, width: 800, height: 560, display: 'grid', placeItems: 'center', fontSize: 64, fontWeight: 800, fontFamily: 'Bricolage Grotesque' }}>{ctx.business}</div>}
-      <div style={{ ...card, left: 70, top: 1130, width: 940, padding: '24px 30px', opacity: ease(t, 8, 18), transform: `translateY(${(1 - ease(t, 8, 18)) * 60}px)` }}>
-        {s.label && <div style={{ fontSize: 28, fontWeight: 800, marginBottom: 8 }}>{s.label}</div>}
+      <div style={{ ...card, left: 70, top: 1330, width: 940, padding: '22px 30px', background: 'rgba(23,25,28,0.92)', opacity: ease(t, 8, 18), transform: `translateY(${(1 - ease(t, 8, 18)) * 60}px)` }}>
+        {s.label && <div style={{ fontSize: 28, fontWeight: 800, marginBottom: 6 }}>{s.label}</div>}
         {s.lines.slice(0, 3).map((l, i) => (
-          <div key={i} style={{ ...row, fontSize: 26, padding: '8px 0', opacity: ease(t, 14 + i * 7, 20 + i * 7), color: l.flag === 'bad' ? '#ff8f82' : l.flag === 'good' ? '#8fd6a8' : '#ece8e0' }}>
+          <div key={i} style={{ ...row, fontSize: 26, padding: '6px 0', opacity: ease(t, 14 + i * 7, 20 + i * 7), color: l.flag === 'bad' ? '#ff8f82' : l.flag === 'good' ? '#8fd6a8' : '#ece8e0' }}>
             <span>{l.text}</span>{l.flag === 'bad' && <span style={{ fontWeight: 800 }}>●</span>}
           </div>
         ))}
@@ -654,10 +578,9 @@ function Share({ s, t, ctx }: SceneProps) {
   const colours = ['#f2c59f', '#c9d6f2', '#cfe8d3', '#e6d4f2', '#f2e0b6', '#d4dde6', '#f2cfcf', '#e3f0e6'];
   const sheet = ease(t, 8, 22);
   const pick = Math.max(36, s.frames * 0.55);
-  const bg = picSrc(ctx.pictures.street);
   return (
     <Phone t={t}>
-      <div style={{ position: 'absolute', inset: 0, background: bg ? `url(${bg}) center/cover` : '#2a3150' }} />
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(160deg, #3a4256, #1d2230)' }} />
       <div style={{ position: 'absolute', inset: 0, background: 'rgba(10,11,14,0.55)' }} />
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 470, background: '#fff', borderRadius: '28px 28px 40px 40px', padding: '16px 18px', transform: `translateY(${(1 - sheet) * 470}px)` }}>
         <div style={{ width: 40, height: 5, borderRadius: 3, background: '#d6d7da', margin: '0 auto 14px' }} />
@@ -735,9 +658,10 @@ function cues(s: StoryScene): [Sfx, number, number][] {
   }
 }
 
-function Grid() {
-  return <div style={{ position: 'absolute', left: -3000, top: -3000, width: 30000, height: 10000, backgroundImage: 'linear-gradient(rgba(255,255,255,0.045) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,0.045) 2px, transparent 2px)', backgroundSize: '72px 72px' }} />;
-}
+/** Scenes drawn as a card in the upper middle: the world is framed lower, so it shows underneath. */
+const CARDS = new Set(['number', 'call_log', 'pile', 'receipt', 'tally', 'chat', 'calendar', 'checklist', 'split', 'fix', 'printout']);
+/** Scenes whose phone, paper or number covers the middle: the world behind them is dimmed a little. */
+const FLOATING = new Set(['number', 'search', 'call', 'call_log', 'pile', 'checkout', 'receipt', 'tally', 'chat', 'texts', 'calendar', 'checklist', 'split', 'fix', 'printout', 'share']);
 
 export const StoryExplainer = (props: StoryProps) => {
   const frame = useCurrentFrame();
@@ -746,20 +670,9 @@ export const StoryExplainer = (props: StoryProps) => {
   let acc = 0;
   for (const s of scenes) { starts.push(acc); acc += s.frames; }
   const endAt = acc;
-  const spots = [...scenes.map((_, i) => place(i)), place(scenes.length)];
-  const allStarts = [...starts, endAt];
-
-  // The camera glides to each scene, starting a little before it begins.
-  // It overshoots a touch and tilts as it moves, like a hand-held glide.
-  let cam = spots[0];
-  let tilt = 0;
-  for (let i = 1; i < spots.length; i++) {
-    const k = interpolate(frame, [allStarts[i] - 8, allStarts[i] - 8 + MOVE], [0, 1], { ...clamp, easing: Easing.bezier(0.7, 0, 0.25, 1.12) });
-    if (k <= 0) break;
-    cam = { x: spots[i - 1].x + (spots[i].x - spots[i - 1].x) * k, y: spots[i - 1].y + (spots[i].y - spots[i - 1].y) * k };
-    tilt = Math.sin(Math.PI * Math.min(1, Math.max(0, k))) * (i % 2 ? 1.6 : -1.6);
-  }
-  const current = Math.max(0, allStarts.findLastIndex((st) => st - 8 <= frame));
+  const kit = kitFor(props.industry, props.business);
+  const plan = planStory(scenes);
+  const current = frame >= endAt ? -1 : Math.max(0, starts.findLastIndex((st) => st <= frame));
   const words = captionWords(scenes, starts);
   // A quick zoom punch on every highlighted word.
   const punch = words.filter((w, i) => w.key && !(i > 0 && words[i - 1].key && words[i - 1].phrase === w.phrase))
@@ -775,33 +688,46 @@ export const StoryExplainer = (props: StoryProps) => {
     return (end ? base * 1.3 : talking ? base * 0.5 : base) * fadeOut;
   };
 
+  // The world behind this moment: the scene's current framing (it cuts every ~3 seconds).
+  let world: React.ReactElement;
+  let scene: React.ReactElement | null = null;
+  if (current >= 0) {
+    const s = scenes[current];
+    const p = plan[current];
+    const t = frame - starts[current];
+    const k = Math.max(0, p.shots.findLastIndex((sh) => sh.from <= t));
+    const shot = p.shots[k];
+    const Comp = LIBRARY[s.kind] || LIBRARY.checklist;
+    const lt = Math.max(0, t - p.lead);
+    world = <WorldView shot={shot.name} t={t - shot.from} frame={frame} tod={p.tod} hour={p.hour} kit={kit} fx={p.fx} fxT={t} open={shot.open} low={CARDS.has(s.kind) ? (p.lead ? ease(t, p.lead, p.lead + 12) : 1) : 0} />;
+    scene = (
+      <>
+        {FLOATING.has(s.kind) && <AbsoluteFill style={{ background: 'radial-gradient(ellipse 70% 48% at 50% 54%, rgba(11,12,14,0.5) 0%, rgba(11,12,14,0.25) 70%, rgba(11,12,14,0) 100%)', opacity: ease(t, p.lead, p.lead + 10) }} />}
+        {t >= p.lead && <Comp s={s} t={lt} ctx={props} />}
+        <SceneBursts s={s} t={lt} />
+      </>
+    );
+  } else {
+    const last = plan[plan.length - 1];
+    const t = frame - endAt;
+    world = <WorldView shot="street_wide" t={t} frame={frame} tod={last?.tod || 'dusk'} kit={kit} fx="glow" fxT={t} open={false} />;
+    scene = (
+      <>
+        <AbsoluteFill style={{ background: 'rgba(11,12,14,0.55)', opacity: ease(t, 0, 12) }} />
+        <EndCard t={t} />
+      </>
+    );
+  }
+
   return (
-    <AbsoluteFill style={{ background: '#0d0e10', overflow: 'hidden' }}>
-      <AbsoluteFill style={{ transform: `scale(${1 + 0.03 * punch}) rotate(${tilt}deg)`, transformOrigin: '540px 1000px' }}>
-      <Drift cam={cam} frame={frame} />
-      <div style={{ position: 'absolute', left: 0, top: 0, transform: `translate(${-cam.x}px, ${-cam.y}px)` }}>
-        <Grid />
-        {scenes.map((s, i) => {
-          if (Math.abs(i - current) > 1) return null; // only the scenes the camera can see
-          const t = frame - starts[i];
-          const Comp = LIBRARY[s.kind] || LIBRARY.checklist;
-          const push = 1 + 0.04 * interpolate(t, [0, s.frames + 20], [0, 1], clamp);
-          return (
-            <div key={i} style={{ position: 'absolute', left: spots[i].x, top: spots[i].y, width: 1080, height: 1920, transform: `scale(${push})`, transformOrigin: '50% 55%' }}>
-              {s.kind !== 'moment' && <Backdrop s={s} t={Math.max(0, t + 8)} />}
-              <Sequence from={starts[i] - 40} layout="none"><Comp s={s} t={Math.max(0, t)} ctx={props} /></Sequence>
-              <SceneBursts s={s} t={t} />
-            </div>
-          );
-        })}
-        {current >= scenes.length - 1 && (
-          <div style={{ position: 'absolute', left: spots[scenes.length].x, top: spots[scenes.length].y, width: 1080, height: 1920 }}>
-            <EndCard t={Math.max(0, frame - endAt)} />
-          </div>
-        )}
-      </div>
+    <AbsoluteFill style={{ background: '#0b0c0e', overflow: 'hidden' }}>
+      <AbsoluteFill style={{ transform: `scale(${1 + 0.03 * punch})`, transformOrigin: '540px 1000px' }}>
+        {world}
+        {/* Frame the world in the middle of the screen, as the reference does: dark above and below. */}
+        <AbsoluteFill style={{ background: 'linear-gradient(rgba(11,12,14,0) 62%, rgba(11,12,14,0.55) 80%, rgba(11,12,14,0.85) 100%)' }} />
+        {scene}
       </AbsoluteFill>
-      <AbsoluteFill style={{ background: 'radial-gradient(ellipse 75% 60% at 50% 55%, rgba(13,14,16,0) 45%, rgba(13,14,16,0.9) 100%)' }} />
+      <AbsoluteFill style={{ background: 'radial-gradient(ellipse 75% 60% at 50% 55%, rgba(13,14,16,0) 55%, rgba(13,14,16,0.6) 100%)' }} />
       <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 560, background: 'linear-gradient(#0d0e10 0%, rgba(13,14,16,0.92) 45%, rgba(13,14,16,0) 100%)' }} />
       <Captions words={words} end={endAt} />
 
@@ -814,7 +740,7 @@ export const StoryExplainer = (props: StoryProps) => {
         </Sequence>
       ) : null)}
       {scenes.flatMap((s, i) => [
-        ...(i > 0 ? [['whoosh', -8, 0.3] as [Sfx, number, number]] : []),
+        ...(i > 0 ? [['whoosh', -4, 0.3] as [Sfx, number, number]] : []),
         ...cues(s),
       ].filter(([, at, vol]) => vol > 0 && at < s.frames).map(([name, at, vol], k) => (
         <Sequence key={`s${i}-${k}`} from={Math.max(0, Math.round(starts[i] + at))} durationInFrames={70} layout="none"><Audio src={staticFile(`sfx/${name}.wav`)} volume={vol * SFX_LEVEL} /></Sequence>

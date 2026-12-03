@@ -1,6 +1,6 @@
 // Tests the story explainer (the main format): its cost estimate, the code checks on figures and on
-// where the company shows up, story production (one narration line per scene, industry pictures drawn
-// once and reused, living pictures only when the budget has room), "approve all" and the render job.
+// where the company shows up, story production (one narration take, no pictures: the template draws
+// an illustrated world), "approve all" and the render job.
 // In-memory store, fake Claude and fake fal, so nothing is spent or sent. Run: npm test
 import assert from 'node:assert/strict';
 import { createMemoryStore } from '../lib/marketing/store-memory.js';
@@ -12,7 +12,7 @@ import { createRenderQueue } from '../lib/marketing/render-queue.js';
 import { hardCheck } from '../lib/marketing/agents.js';
 import { buildState } from '../lib/marketing/state.js';
 import { CARTOON, STORY, estimate, cleanPlan } from '../lib/marketing/styles.js';
-import { figuresCheck, brandPlacementCheck, storyFigures, spoken, BUILT_IN_PICTURES } from '../lib/marketing/story.js';
+import { figuresCheck, brandPlacementCheck, storyFigures, spoken } from '../lib/marketing/story.js';
 
 const NOW = new Date('2026-12-01T15:00:00Z'); // 10:00 in Toronto
 const now = () => NOW;
@@ -75,7 +75,6 @@ function fakeFal() {
     return [chunk];
   };
   const out = (model, id, input) => {
-    if (model === STORY.pictureModel || model === STORY.backdropModel) return { images: [{ url: `https://fal.media/img/${id}.jpg` }] };
     if (model === CARTOON.clipModel) return { video: { url: `https://fal.media/clip/${id}.mp4` } };
     if (model === STORY.voiceModel) return STORY.voiceEngine === 'minimax' ? { audio: { url: `https://fal.media/vo/${id}.mp3` }, duration_ms: 2600 }
       : { audio: { url: `https://fal.media/vo/${id}.mp3` }, timestamps: timings(input.text) };
@@ -114,11 +113,9 @@ async function runUntilMade(t, max = 12) {
 // ---------------------------------------------------------------- cost and plan
 {
   const e = estimate('story');
-  assert.ok(e.total > 600_000 && e.total < 850_000, `a story costs about 75 cents: written by Opus and edited, with its own pictures (got ${e.total})`);
-  assert.equal(estimate('story', { newPictures: 2 }).total - e.total, 2 * STORY.pictureUsd * 1e6, 'new industry pictures add $0.08 each, once');
-  // Ten a day (about $7.50) is more than the default $200 a month allows ($6.45 a day): the owner
-  // raises the monthly cap or makes fewer; videos over the cap wait for the next day.
-  assert.ok(e.total * 10 > 6_670_000 && e.total * 10 < 8_500_000, '10 stories a day cost about $7.50');
+  assert.ok(e.total > 500_000 && e.total < 700_000, `a story costs about 60 cents: written by Opus and edited, then narrated (got ${e.total})`);
+  assert.deepEqual(Object.keys(e.parts).sort(), ['check', 'voice', 'writing'], 'no pictures are paid for: the template draws the world');
+  assert.ok(e.total * 10 > 5_000_000 && e.total * 10 < 7_000_000, '10 stories a day cost about $6');
   assert.equal(cleanPlan(null).mainStyle, 'story', 'stories are the main style');
 }
 
@@ -247,27 +244,12 @@ async function runUntilMade(t, max = 12) {
   assert.equal(v.data.scenes[0].audioFrom, 0);
   assert.ok(v.data.scenes.every((s, i) => s.voiceSeconds > 0 && (!i || s.audioFrom >= v.data.scenes[i - 1].audioFrom + v.data.scenes[i - 1].voiceSeconds - 1e-6)), 'lines follow one another without overlapping');
   assert.ok(!voices.some((s) => /[[\]]/.test(s.input.text)), 'the narrator never reads the [key word] markers');
-  assert.equal(t.fal.submits.filter((s) => s.model === STORY.pictureModel).length, 0, 'restaurants use the built-in pictures');
-
-  // The story's own pictures: one per different backdrop sentence, on FLUX.2, reused within the story.
-  const own = t.fal.submits.filter((s) => s.model === STORY.backdropModel);
-  assert.equal(own.length, 6, 'two pictures for each of the three stories (the couch and the driver)');
-  assert.ok(own.every((s) => s.input.image_size.height > s.input.image_size.width && /No text/.test(s.input.prompt) && /restaurants and takeout/.test(s.input.prompt)), 'portrait, no text, in the story\'s world');
-  const couch = v.data.scenes.filter((s) => s.backdrop === COUCH);
-  assert.equal(couch.length, 2); assert.ok(couch[0].backdropUrl.startsWith('https://fal.media/img/') && couch[0].backdropUrl === couch[1].backdropUrl, 'scenes in the same place share one picture');
-  assert.ok(v.data.scenes.find((s) => s.kind === 'moment').backdropUrl, 'the moment has its picture');
-  assert.equal(v.data.scenes.find((s) => s.kind === 'place').backdrop, '', 'the place scene keeps the industry picture');
-  assert.ok(ledger_('images').every((l) => l.status === 'settled'), 'the story pictures are charged and settled');
-  assert.deepEqual(v.data.pictures.street, BUILT_IN_PICTURES['Restaurants and takeout'].street);
-
-  // Living pictures: animated once per industry from the built-in source, shared by every story.
-  const clips = t.fal.submits.filter((s) => s.model === CARTOON.clipModel);
-  assert.equal(clips.length, 2, 'the street and the inside picture are each animated once');
-  assert.deepEqual(clips.map((c) => c.input.image_url).sort(), [BUILT_IN_PICTURES['Restaurants and takeout'].placeSource, BUILT_IN_PICTURES['Restaurants and takeout'].streetSource].sort());
-  const pack = await t.store.getSetting('story_pictures');
-  assert.ok(pack['Restaurants and takeout'].streetClipUrl.startsWith('https://fal.media/clip/'));
+  // No pictures: every scene is drawn by the template's illustrated world, picked from its backdrop sentence.
+  assert.deepEqual([...new Set(t.fal.submits.map((s) => s.model))], [STORY.voiceModel], 'a story only pays for its narration');
+  assert.equal(ledger_('images').length + ledger_('clips').length, 0, 'nothing is drawn or animated');
+  assert.deepEqual(v.data.pictures, {});
   const ledger = ledger_;
-  assert.ok(ledger('voice').every((l) => l.status === 'settled') && ledger('clips').every((l) => l.status === 'settled'), 'every cost is settled and shows on the dashboard');
+  assert.ok(ledger('voice').every((l) => l.status === 'settled'), 'every cost is settled and shows on the dashboard');
 
   const queue = createRenderQueue({ store: t.store, now, env: ENV, generateToken: async (o) => `tok:${o.pathname}` });
   const jobs = await queue.jobs({ limit: 5 });
@@ -276,12 +258,11 @@ async function runUntilMade(t, max = 12) {
   assert.equal(job.business, 'Marigold Kitchen');
   assert.ok(job.trades.length >= 4, 'the share scene names trades in the same industry');
   assert.equal(job.scenes.length, 10);
-  assert.ok(job.scenes.find((x) => x.kind === 'moment').backdropUrl.startsWith('https://'), 'the render gets each scene\'s picture');
-  assert.equal(job.scenes.find((x) => x.kind === 'fix').backdropUrl, null);
+  assert.equal(job.scenes.find((x) => x.kind === 'moment').backdrop, DRIVER, 'the render gets where each scene happens (it picks the place in the world)');
+  assert.equal(job.scenes.find((x) => x.kind === 'fix').backdrop, '');
   assert.equal(job.scenes[0].spoken, 'This takeout spot lost $672 in one Friday night.');
   assert.equal(job.scenes[0].voiceover, 'This takeout spot lost [$672] in one Friday night.', 'the template still sees the key words');
   assert.ok(job.scenes.every((s) => s.audioUrl && s.voiceSeconds && typeof s.audioFrom === 'number'));
-  assert.ok(jobs.some((j) => j.pictures.streetClip?.startsWith('https://')), 'stories made after the clip exists use the living picture');
   // Music: each story has its own bed, and the render plays it.
   const beds = made.map((x) => x.data.music);
   assert.equal(new Set(beds).size, made.length, 'the three stories each get a different music bed');
@@ -293,7 +274,7 @@ async function runUntilMade(t, max = 12) {
   assert.deepEqual(recent, STORY_MUSIC_TRACKS.slice(0, 3).map((x) => x.url).reverse(), 'picked in list order while none has been used');
 }
 
-// ---------------------------------------------------------------- new industry: pictures drawn once; no clips on a tight budget
+// ---------------------------------------------------------------- a new industry on a tight budget: still nothing drawn
 {
   const t = setup({ ideas: IDEAS(2, 'Real estate'), cap: 40 }); // $40 a month = about $1.29 a day
   await t.init();
@@ -302,12 +283,8 @@ async function runUntilMade(t, max = 12) {
   await t.pipeline.approveIdeas(ideas.map((v) => v.id));
   const made = await runUntilMade(t);
   assert.ok(made.every((v) => v.status === 'render_queued'), 'both stories are made');
-  const pictures = t.fal.submits.filter((s) => s.model === STORY.pictureModel);
-  assert.equal(pictures.length, 2, 'the street and inside pictures are drawn once for both stories');
-  assert.ok(pictures.every((p) => p.input.aspect_ratio === '9:16'));
-  assert.ok(made.every((v) => v.data.pictures.street?.startsWith('https://fal.media/img/')), 'both stories use the same pictures');
-  assert.equal(t.fal.submits.filter((s) => s.model === CARTOON.clipModel).length, 0, 'no living pictures without $3 of room in the budget');
-  assert.equal(t.store._ledger.filter((l) => l.service === 'images').length, 2 + 2 * 2, 'two industry pictures, once, plus each story\'s own two');
+  assert.ok(t.fal.submits.every((s) => s.model === STORY.voiceModel), 'only narration, in any industry');
+  assert.equal(t.store._ledger.filter((l) => ['images', 'clips'].includes(l.service)).length, 0);
 }
 
 // ---------------------------------------------------------------- 10 to 15 a day: the owner sets the count

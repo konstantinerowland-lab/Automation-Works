@@ -3,14 +3,13 @@ import { ServiceDemo, type DemoProps, FPS } from './ServiceDemo';
 import { ServiceDemoV2, type DemoV2Props } from './ServiceDemoV2';
 import { CartoonEpisode, type CartoonProps } from './CartoonEpisode';
 import { StoryExplainer, type StoryProps, END_FRAMES, storyFrames } from './StoryExplainer';
-import { WorldProof } from './WorldProof';
 
 // The first story (curiosity first, the company only at the end). Without narration files the
 // scenes are timed by their words, which is enough to check the look and the timing.
 const L = (text: string, amount = 0, flag: '' | 'bad' | 'good' | 'highlight' = '') => ({ text, amount, flag });
 export const SAMPLE_STORY: StoryProps = {
   title: 'The $672 Friday night', industry: 'Restaurants and takeout', business: 'Marigold Kitchen',
-  pictures: { street: 'static:story/street-restaurants.jpg', place: 'static:story/place-restaurants.jpg' },
+  pictures: {},
   trades: ['Thai place', 'Pizzeria', 'Café', 'Diner', 'Food truck', 'Bakery'], music: { url: 'static:story/music-dark.mp3' },
   scenes: [
     { kind: 'number', voiceover: 'This takeout spot lost [$672] in one Friday night.', label: 'gone in one Friday night', lines: [], count: 0, amount: 672, frames: 0 },
@@ -54,7 +53,6 @@ const SAMPLE_V2: DemoV2Props = { ...SAMPLE, format: 'pov', music: null, scenes: 
 
 export const Root = () => (
   <>
-  <Composition id="WorldProof" component={WorldProof} width={1080} height={1920} fps={FPS} durationInFrames={300} />
   <Composition
     id="StoryExplainer"
     component={StoryExplainer}
