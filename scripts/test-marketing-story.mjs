@@ -450,6 +450,30 @@ async function runUntilMade(t, max = 12) {
   assert.equal(r.history.length, 1);
 }
 
+// ---------------------------------------------------------------- figures written in a card count (two real stories, Dec 2 2026)
+{
+  const { figuresCheck } = await import('../lib/marketing/story.js');
+  const L = (text, amount = 0, flag = '') => ({ text, amount, flag });
+  // "9 update emails" is shown on the office's status card; the story was sent back three times for it.
+  const engineer = [
+    { kind: 'number', count: 9, amount: 0, label: "'Any update?' emails today", lines: [], voiceover: 'The fastest-replying engineer is the one running late.' },
+    { kind: 'place', label: 'Right now · 2:20 PM', lines: [L('Marco: replying to emails', 0, 'bad'), L('Update emails so far today: 9')], voiceover: 'Yours is the [ninth] email like that today.' },
+  ];
+  assert.deepEqual(figuresCheck(engineer), [], 'a number in a card\'s text is a figure on screen');
+  // Three unopened requests on the calendar, then "3 customers went elsewhere".
+  const catering = [
+    { kind: 'calendar', label: 'Catering requests · March', lines: [L('Mar 6 · Lunch for 25 · unopened'), L('Mar 14 · Party for 30 · unopened'), L('Mar 20 · Lunch for 40 · unopened')], voiceover: 'The [third] request this month.' },
+    { kind: 'number', count: 3, amount: 0, label: 'customers who went elsewhere', lines: [], voiceover: 'Three customers ordered somewhere else.' },
+  ];
+  assert.deepEqual(figuresCheck(catering), [], 'the entries on a calendar count');
+  // Still caught: a big number nothing shows, a clock time, a big number vouching for itself.
+  assert.equal(figuresCheck([...catering, { kind: 'number', count: 2, amount: 0, label: 'lost', lines: [], voiceover: 'x' }]).length, 1);
+  assert.equal(figuresCheck([{ kind: 'moment', label: 'Tuesday · 2:05 PM', lines: [], voiceover: 'x' }, { kind: 'number', count: 5, amount: 0, label: 'x', lines: [], voiceover: 'x' }]).length, 1, 'a clock time is not a figure');
+  assert.equal(figuresCheck([{ kind: 'number', count: 7, amount: 0, label: '7 calls', lines: [], voiceover: 'x' }]).length, 1, 'a big number can\'t vouch for itself');
+  // Money written on a card counts, and the narrator can say it.
+  assert.deepEqual(figuresCheck([{ kind: 'moment', label: 'Order', lines: [L('Order total $1,240')], voiceover: 'It came to [$1,240].' }, { kind: 'number', count: 0, amount: 1240, label: 'one order', lines: [], voiceover: 'x' }]), []);
+}
+
 // ---------------------------------------------------------------- a rewrite that breaks a figure is set aside
 {
   const { editStory } = await import('../lib/marketing/agents.js');
