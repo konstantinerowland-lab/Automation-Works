@@ -72,8 +72,8 @@ export default function VideoMix({ state, act }: Pick<ViewProps, 'state' | 'act'
         <button type="button" role="radio" aria-checked={main === 'story'} onClick={() => setMain('story')}
           className={`flex flex-col gap-1.5 rounded-xl p-4 text-left ${main === 'story' ? 'border-2 border-ink bg-white' : 'border-2 border-line bg-ivory hover:border-ink/50'}`}>
           <span className="flex w-full items-center justify-between gap-2"><span className="flex items-center gap-2 font-semibold"><Dot on={main === 'story'} />Story explainers</span><span className="text-sm font-semibold">about {money(p.perStyle.story)} each</span></span>
-          <span className="text-sm text-muted">Like “Friday night”: an everyday problem told as a story, one gliding camera, phones, receipts and tickets, word-by-word captions. AutomationWorks only shows up at the end.</span>
-          <span className="text-xs text-subtle">Each industry’s two pictures are drawn once (about 8 cents each) and reused; when the budget has room, they’re also brought to life once (about 56 cents each).</span>
+          <span className="text-sm text-muted">An everyday problem told as a story in an illustrated street: the business and the customer’s home open up to show who’s inside, vans drive by, and phones, receipts and tickets float over it, with a new cut every few seconds and word-by-word captions. AutomationWorks only shows up at the end.</span>
+          <span className="text-xs text-subtle">The whole world is drawn by the video template, so a story only pays for its writing and narration.</span>
         </button>
         <button type="button" role="radio" aria-checked={main === 'explainer'} onClick={() => setMain('explainer')}
           className={`flex flex-col gap-1.5 rounded-xl p-4 text-left ${main === 'explainer' ? 'border-2 border-ink bg-white' : 'border-2 border-line bg-ivory hover:border-ink/50'}`}>
