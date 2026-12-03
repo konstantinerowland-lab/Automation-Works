@@ -48,6 +48,24 @@ assert.deepEqual(checkVisualPlan(full, { scenes }), [], 'full sample plan passes
   const noTally = structuredClone(full); delete noTally.tally;
   assert.match(checkVisualPlan(noTally).join(' '), /needs a tally/);
 }
+// the revenue cards add up to what's said (each is their average); openings and holds are checked
+{
+  const cards = structuredClone(full);
+  cards.tally.cards[2].amount = 1000;
+  cards.opening = 'somewhere';
+  cards.hooks[0].opening = 'nowhere';
+  cards.beats[5].hold = 3;
+  const p = checkVisualPlan(cards).join(' | ');
+  assert.match(p, /quote cards add up to \$3700, not \$3600/);
+  assert.match(p, /Opening "somewhere"/);
+  assert.match(p, /opening "nowhere"/);
+  assert.match(p, /hold must be 0 to 1.5/);
+  assert.equal(full.tally.cards.reduce((n, c) => n + c.amount, 0), full.tally.count * full.tally.each, 'sample cards add up');
+  assert.equal(full.hooks.length, 5, 'five hooks written');
+  assert.ok(Object.keys(STAGE_SEQUENCES['quiet-yes'].openings).includes(full.opening));
+  const seqSrc = read('sequences/quietYes.tsx');
+  assert.deepEqual(list(seqSrc, 'OPENINGS'), Object.keys(STAGE_SEQUENCES['quiet-yes'].openings), 'openings match the sequence');
+}
 // timing comes from the narration: each beat plays its scene's stretch of the take
 {
   const timed = timePlan({ ...full, audioUrl: '' }, scenes.map((s, i) => (i === 4 ? { ...s, audioUrl: 'https://x/line5.mp3', audioFrom: 0 } : s)));
@@ -80,6 +98,9 @@ assert.deepEqual(checkVisualPlan(full, { scenes }), [], 'full sample plan passes
   assert.equal(calls[0].model, 'claude-sonnet-5-5', 'the director runs on Sonnet');
   assert.match(calls[0].messages[0].content, /Write three different treatments/);
   assert.match(calls[0].messages[0].content, /never state or invent what AutomationWorks charges/);
+  assert.match(calls[0].messages[0].content, /Directing rules:\n- The town is the foundation/, 'the director gets the directing rules');
+  assert.match(calls[0].messages[0].content, /write five one-sentence hooks/);
+  assert.match(calls[0].messages[0].content, /unseen-yes: /, 'and the openings');
   ({ r, calls } = await run({ ...answerPlan, cues: { ...answerPlan.cues, marks: 'misread:hello' } }));
   assert.equal(r.plan, null);
   assert.equal(calls.length, 2, 'one retry');

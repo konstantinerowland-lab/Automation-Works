@@ -105,7 +105,7 @@ function sceneSpans(compositionId, props) {
   let from = 0;
   if (compositionId === 'StageStory') {
     for (const b of props.beats) {
-      const frames = Math.round((b.audio.to - b.audio.from) * FPS);
+      const frames = Math.round((b.audio.to - b.audio.from + Math.min(1.5, Math.max(0, b.hold || 0))) * FPS);
       if (Number.isInteger(b.scene)) spans[b.scene] = { start: from, frames };
       from += frames;
     }
