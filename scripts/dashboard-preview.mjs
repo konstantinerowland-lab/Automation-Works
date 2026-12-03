@@ -36,7 +36,7 @@ const fake = async (params) => {
   const prompt = typeof params.messages[0].content === 'string' ? params.messages[0].content : '';
   let body;
   if (params.max_tokens === 1200) body = { general: true, lesson: 'Keep phone-screen text to one short line so it can be read in two seconds.', reason: 'The note is about how much text fits on screen, which applies to every video.' };
-  else if (params.max_tokens === 2500) body = { shots: [] };
+  else if (Array.isArray(params.messages[0].content) && /^Check the finished video/.test(params.messages[0].content[0]?.text || '')) body = { shots: [] };
   else if (params.max_tokens === 1500) body = { learnings: [] };
   else if (prompt.startsWith('Propose')) body = { ideas: SAMPLE_IDEAS.map(([title, service, industry]) => ({ title, service, industry, hook: `${title.split(',')[0]}.`, shows: 'The trigger, the automatic reply, and the booking landing in the calendar.', format: '30 s animated demo with voiceover', gag: 'Example gag: the phone buzzes itself off the ladder into a paint bucket.' })) };
   else if (params.max_tokens === 2000) body = { pass: true, problems: [] };

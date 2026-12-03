@@ -83,7 +83,7 @@ function Detail({ video, act, onClose, now, state }: { video: Video; act: ViewPr
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const review = video.stage === 'idea_review' || video.stage === 'final_review';
-  const decide = async (decision: 'approve' | 'reject') => {
+  const decide = async (decision: 'approve' | 'reject' | 'rerender') => {
     setBusy(true); setError('');
     try { await act('decide', { videoId: video.id, decision, note }, true); setNote(''); onClose(); }
     catch (err) { setError((err as Error).message); }
@@ -201,6 +201,12 @@ function Detail({ video, act, onClose, now, state }: { video: Video; act: ViewPr
             <button type="button" disabled={busy} onClick={() => decide('reject')} className="min-h-12 flex-1 rounded-full border-2 border-ink px-5 font-semibold disabled:opacity-60">
               {video.stage === 'idea_review' ? 'Reject' : 'Send back'}
             </button>
+            {video.stage === 'final_review' && (
+              <button type="button" disabled={busy} onClick={() => decide('rerender')} title="Same script, pictures and voice, rendered again with the latest video template. Free; no rewrite."
+                className="min-h-12 w-full rounded-full px-5 text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline disabled:opacity-60">
+                Render again with the latest template (free)
+              </button>
+            )}
           </div>
         </div>
       )}
