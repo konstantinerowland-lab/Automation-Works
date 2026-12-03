@@ -8,6 +8,7 @@ import { StageStory } from './stage/Stage';
 import { planFrames, type VisualPlan } from './stage/plan';
 import { PLUMBER_PLAN } from './stage/samples/plumber';
 import { LookGraphic, LookGraphic3D, LookObject, LookWorld, LookWorld3D } from './stage/lookdev';
+import { NO_SHOW_PLAN } from './stage/samples/noShow';
 import { PLUMBER_FULL_PLAN, PLUMBER_SHORT_LINK_PLAN, PLUMBER_SHORT_PLAN, PLUMBER_VARIANTS } from './stage/samples/plumberFull';
 
 // The first story (curiosity first, the company only at the end). Without narration files the
@@ -87,6 +88,16 @@ export const Root = () => (
     fps={FPS}
     durationInFrames={300}
     defaultProps={PLUMBER_SHORT_LINK_PLAN}
+    calculateMetadata={({ props }: { props: VisualPlan }) => ({ durationInFrames: planFrames(props) })}
+  />
+  <Composition
+    id="StageNoShow"
+    component={StageStory}
+    width={1080}
+    height={1920}
+    fps={FPS}
+    durationInFrames={300}
+    defaultProps={NO_SHOW_PLAN}
     calculateMetadata={({ props }: { props: VisualPlan }) => ({ durationInFrames: planFrames(props) })}
   />
   <Composition

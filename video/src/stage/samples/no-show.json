@@ -1,0 +1,511 @@
+{
+ "title": "Fully booked, six tables empty",
+ "sequence": "no-show",
+ "treatment": {
+  "name": "The empty reserved tables",
+  "metaphor": "reserved cards on empty tables that become money, then a list, then seated guests",
+  "opening": "A full restaurant turns a couple away while six reserved tables sit empty",
+  "payoff": "The same night with a morning-of reminder: two tables come back and the same couple is seated",
+  "score": {
+   "clarity": 5,
+   "originality": 4,
+   "payoff": 5
+  }
+ },
+ "alternatives": [
+  {
+   "name": "The 9:47 PM enquiry",
+   "metaphor": "a message lighting up a dark office",
+   "opening": "She asked to see the house at 9:47 PM. By 8 AM she had booked with someone else.",
+   "payoff": "An instant reply books the showing before the agent wakes up",
+   "score": {
+    "clarity": 4,
+    "originality": 3,
+    "payoff": 4
+   }
+  },
+  {
+   "name": "Where's my truck?",
+   "metaphor": "a tracking pin nobody shares",
+   "opening": "The customer called four times. The answer was on a screen in dispatch.",
+   "payoff": "Automatic status texts and the phone goes quiet",
+   "score": {
+    "clarity": 4,
+    "originality": 4,
+    "payoff": 3
+   }
+  }
+ ],
+ "cast": {
+  "restaurant": "Marlowe's",
+  "neighbour": "BASIL & VINE",
+  "host": "Sorry, we’re fully booked tonight.",
+  "hostYes": "Table for two? Right this way.",
+  "neighbourYes": "Table for two? Come on in!",
+  "guest": "Priya",
+  "reminder": "Hi Priya! Your table for 2 at Marlowe's is tonight at 7:00. Reply 1 to confirm, 2 to free the table.",
+  "guestReply": "2. So sorry, we can’t make it tonight.",
+  "perTable": "140",
+  "agency": "AutomationWorks",
+  "ctaWord": "FREE",
+  "ctaLine": "for a free business automation audit",
+  "caption": "Fully booked… with six empty tables. Nobody cancelled: they'd booked weeks ago and nobody reminded them. A text the morning of (reply 1 to confirm, 2 to free the table) gives a table back while there's still time to fill it.\n\nComment FREE and we'll DM you the link to book your free business automation audit: where your business loses bookings, leads and follow-ups, and what could run on its own.",
+  "dmText": "Here's your link to book your free business automation audit: https://www.automationworks.ca/free-audit/"
+ },
+ "reservations": [
+  {
+   "name": "Patel",
+   "detail": "party of 2",
+   "time": "7:00",
+   "note": "booked 3 weeks ago"
+  },
+  {
+   "name": "Nguyen",
+   "detail": "party of 2",
+   "time": "7:30",
+   "note": "booked 2 weeks ago"
+  },
+  {
+   "name": "Okafor",
+   "detail": "party of 2",
+   "time": "7:30",
+   "note": "booked 3 weeks ago"
+  },
+  {
+   "name": "Brooks",
+   "detail": "party of 2",
+   "time": "8:00",
+   "note": "booked 4 weeks ago"
+  },
+  {
+   "name": "Silva",
+   "detail": "party of 2",
+   "time": "8:00",
+   "note": "booked 2 weeks ago"
+  },
+  {
+   "name": "Kim",
+   "detail": "party of 2",
+   "time": "8:30",
+   "note": "booked 3 weeks ago"
+  }
+ ],
+ "cues": {
+  "away": "hook:away",
+  "six": "reveal:six",
+  "empty": "reveal:empty",
+  "door": "walk:door",
+  "never": "walk:never",
+  "each": "cost:$140",
+  "total": "total:$840",
+  "gone": "total:gone",
+  "cancelled": "why:cancelled",
+  "reminded": "why:reminded",
+  "text": "fix:text",
+  "confirm": "fix:confirm",
+  "free": "fix:free",
+  "four": "release:four",
+  "two": "release:two",
+  "table": "payoff:table",
+  "comment": "cta:comment"
+ },
+ "audioUrl": "",
+ "music": {
+  "url": "static:story/music-dark.mp3",
+  "volume": 0.1
+ },
+ "beats": [
+  {
+   "id": "hook",
+   "narration": "Saturday night. [Fully booked,] so they turned this couple away.",
+   "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/dc9b0a35-b9c6-4e19-8bd7-0a6e7e567a80.mp3",
+   "audio": {
+    "from": 0,
+    "to": 4.5
+   },
+   "hold": 0.2,
+   "phrases": [
+    {
+     "text": "Saturday night.",
+     "at": 0,
+     "end": 1.12
+    },
+    {
+     "text": "[Fully booked,]",
+     "at": 1.36,
+     "end": 2.32
+    },
+    {
+     "text": "so they turned this couple away.",
+     "at": 2.4,
+     "end": 4.4
+    }
+   ],
+   "tag": "Saturday · 7:30 PM",
+   "subject": "",
+   "action": "",
+   "assets": [],
+   "composition": "medium",
+   "camera": {
+    "from": "",
+    "to": ""
+   },
+   "carry": [],
+   "transition": {
+    "move": "follow",
+    "how": ""
+   },
+   "interest": ""
+  },
+  {
+   "id": "reveal",
+   "narration": "Behind them, six [reserved tables] sat [empty.]",
+   "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/6bada1de-bea7-4f1c-a6ec-8b483bbe268e.mp3",
+   "audio": {
+    "from": 0,
+    "to": 3.46
+   },
+   "hold": 0.5,
+   "phrases": [
+    {
+     "text": "Behind them,",
+     "at": 0,
+     "end": 0.96
+    },
+    {
+     "text": "six [reserved tables] sat [empty.]",
+     "at": 1.04,
+     "end": 3.36
+    }
+   ],
+   "subject": "",
+   "action": "",
+   "assets": [],
+   "composition": "medium",
+   "camera": {
+    "from": "",
+    "to": ""
+   },
+   "carry": [],
+   "transition": {
+    "move": "follow",
+    "how": ""
+   },
+   "interest": ""
+  },
+  {
+   "id": "walk",
+   "narration": "The couple ate [next door.] The six bookings [never showed up.]",
+   "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/7a756138-a07f-4838-a54a-8b0e752fd16d.mp3",
+   "audio": {
+    "from": 0,
+    "to": 4.42
+   },
+   "hold": 0.2,
+   "phrases": [
+    {
+     "text": "The couple ate [next door.]",
+     "at": 0,
+     "end": 1.8
+    },
+    {
+     "text": "The six bookings [never showed up.]",
+     "at": 2.08,
+     "end": 4.32
+    }
+   ],
+   "subject": "",
+   "action": "",
+   "assets": [],
+   "composition": "medium",
+   "camera": {
+    "from": "",
+    "to": ""
+   },
+   "carry": [],
+   "transition": {
+    "move": "follow",
+    "how": ""
+   },
+   "interest": ""
+  },
+  {
+   "id": "cost",
+   "narration": "Six tables, about [$140] each.",
+   "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/697c5832-7cbe-45df-aed5-606b9bb73e8a.mp3",
+   "audio": {
+    "from": 0,
+    "to": 2.8
+   },
+   "hold": 0.15,
+   "phrases": [
+    {
+     "text": "Six tables,",
+     "at": 0,
+     "end": 1.2
+    },
+    {
+     "text": "about [$140] each.",
+     "at": 1.36,
+     "end": 2.6
+    }
+   ],
+   "subject": "",
+   "action": "",
+   "assets": [],
+   "composition": "medium",
+   "camera": {
+    "from": "",
+    "to": ""
+   },
+   "carry": [],
+   "transition": {
+    "move": "follow",
+    "how": ""
+   },
+   "interest": ""
+  },
+  {
+   "id": "total",
+   "narration": "That's [$840,] gone in one night.",
+   "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/697c5832-7cbe-45df-aed5-606b9bb73e8a.mp3",
+   "audio": {
+    "from": 3.75,
+    "to": 7.78
+   },
+   "hold": 0.35,
+   "phrases": [
+    {
+     "text": "That's [$840,]",
+     "at": 0.09,
+     "end": 2.33
+    },
+    {
+     "text": "gone in one night.",
+     "at": 2.41,
+     "end": 3.93
+    }
+   ],
+   "subject": "",
+   "action": "",
+   "assets": [],
+   "composition": "medium",
+   "camera": {
+    "from": "",
+    "to": ""
+   },
+   "carry": [],
+   "transition": {
+    "move": "follow",
+    "how": ""
+   },
+   "interest": ""
+  },
+  {
+   "id": "why",
+   "narration": "Nobody cancelled. They'd booked weeks ago, and [nobody reminded them.]",
+   "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/3667e502-28a2-4351-9ac7-4c7e625c56de.mp3",
+   "audio": {
+    "from": 0,
+    "to": 4.58
+   },
+   "hold": 0.3,
+   "phrases": [
+    {
+     "text": "Nobody cancelled.",
+     "at": 0,
+     "end": 1.24
+    },
+    {
+     "text": "They'd booked weeks ago,",
+     "at": 1.44,
+     "end": 2.8
+    },
+    {
+     "text": "and [nobody reminded them.]",
+     "at": 2.92,
+     "end": 4.48
+    }
+   ],
+   "subject": "",
+   "action": "",
+   "assets": [],
+   "composition": "medium",
+   "camera": {
+    "from": "",
+    "to": ""
+   },
+   "carry": [],
+   "transition": {
+    "move": "follow",
+    "how": ""
+   },
+   "interest": ""
+  },
+  {
+   "id": "fix",
+   "narration": "Now, the morning of, every booking gets [a text.] Reply [1] to confirm, [2] to free the table.",
+   "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/a60ee3b5-f832-4680-a9db-f840287d227e.mp3",
+   "audio": {
+    "from": 0,
+    "to": 6.9
+   },
+   "hold": 0.4,
+   "phrases": [
+    {
+     "text": "Now,",
+     "at": 0,
+     "end": 0.48
+    },
+    {
+     "text": "the morning of,",
+     "at": 0.56,
+     "end": 1.52
+    },
+    {
+     "text": "every booking gets [a text.]",
+     "at": 1.68,
+     "end": 3.2
+    },
+    {
+     "text": "Reply [1] to confirm,",
+     "at": 3.44,
+     "end": 5.2
+    },
+    {
+     "text": "[2] to free the table.",
+     "at": 5.28,
+     "end": 6.8
+    }
+   ],
+   "tag": "Saturday · 9:00 AM",
+   "subject": "",
+   "action": "",
+   "assets": [],
+   "composition": "medium",
+   "camera": {
+    "from": "",
+    "to": ""
+   },
+   "carry": [],
+   "transition": {
+    "move": "follow",
+    "how": ""
+   },
+   "interest": ""
+  },
+  {
+   "id": "release",
+   "narration": "By noon, four had confirmed, and [two tables] were free again.",
+   "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/fd56f1db-770d-45fb-ac16-2e9dfa230962.mp3",
+   "audio": {
+    "from": 0,
+    "to": 4.26
+   },
+   "hold": 0.35,
+   "phrases": [
+    {
+     "text": "By noon,",
+     "at": 0,
+     "end": 0.88
+    },
+    {
+     "text": "four had confirmed,",
+     "at": 0.96,
+     "end": 2.32
+    },
+    {
+     "text": "and [two tables] were free again.",
+     "at": 2.44,
+     "end": 4.16
+    }
+   ],
+   "tag": "12:00 PM",
+   "subject": "",
+   "action": "",
+   "assets": [],
+   "composition": "medium",
+   "camera": {
+    "from": "",
+    "to": ""
+   },
+   "carry": [],
+   "transition": {
+    "move": "follow",
+    "how": ""
+   },
+   "interest": ""
+  },
+  {
+   "id": "payoff",
+   "narration": "So this time, the couple at the door [got a table.]",
+   "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/e625fd4c-44b0-434f-aa68-b041d3b590ef.mp3",
+   "audio": {
+    "from": 0,
+    "to": 3.3
+   },
+   "hold": 0.8,
+   "phrases": [
+    {
+     "text": "So this time,",
+     "at": 0,
+     "end": 1.2
+    },
+    {
+     "text": "the couple at the door [got a table.]",
+     "at": 1.24,
+     "end": 3.2
+    }
+   ],
+   "tag": "Saturday · 7:30 PM",
+   "subject": "",
+   "action": "",
+   "assets": [],
+   "composition": "medium",
+   "camera": {
+    "from": "",
+    "to": ""
+   },
+   "carry": [],
+   "transition": {
+    "move": "follow",
+    "how": ""
+   },
+   "interest": ""
+  },
+  {
+   "id": "cta",
+   "narration": "[Comment FREE] for a free business automation audit.",
+   "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/6c9e3458-7e20-41cb-929d-31279374fd30.mp3",
+   "audio": {
+    "from": 2.2,
+    "to": 5.78
+   },
+   "hold": 1.4,
+   "phrases": [
+    {
+     "text": "[Comment FREE] for a free business automation audit.",
+     "at": 0.12,
+     "end": 3.48
+    }
+   ],
+   "subject": "",
+   "action": "",
+   "assets": [],
+   "composition": "medium",
+   "camera": {
+    "from": "",
+    "to": ""
+   },
+   "carry": [],
+   "transition": {
+    "move": "follow",
+    "how": ""
+   },
+   "interest": ""
+  }
+ ],
+ "quiet": [
+  "cta"
+ ]
+}

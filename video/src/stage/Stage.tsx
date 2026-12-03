@@ -18,9 +18,13 @@ export const StageStory: React.FC<VisualPlan> = (plan) => {
   const t = useCurrentFrame();
   const seq = SEQUENCES[plan.sequence];
   const cue = cueFrames(plan);
-  const words = planWords(plan);
   const timed = timeBeats(plan);
   const total = planFrames(plan);
+  // quiet beats hide captions; the last beat's quiet window runs through the tail frames too
+  const hush = plan.beats
+    .map((b, i) => (plan.quiet?.includes(b.id) ? { start: timed[i].start, end: i === plan.beats.length - 1 ? total : timed[i].start + timed[i].frames } : null))
+    .filter((x): x is { start: number; end: number } => !!x);
+  const words = planWords(plan).filter((w) => !hush.some((h) => w.at >= h.start && w.at < h.end));
   const f = seq.frame(t, plan, cue);
   const L = look(f.night);
   const { cam } = f;
@@ -40,7 +44,7 @@ export const StageStory: React.FC<VisualPlan> = (plan) => {
       <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 560, background: `linear-gradient(${L.bg} 0%, ${L.bg}e6 50%, ${L.bg}00 100%)` }} />
       {f.overlay}
       {beat.tag && <TimeTag text={beat.tag} p={tagLife} />}
-      <StageCaptions words={words} frame={t} end={total} />
+      {!hush.some((h) => t >= h.start && t < h.end) && <StageCaptions words={words} frame={t} end={total} />}
 
       {plan.beats.map((b, i) => (
         <Sequence key={b.id} from={timed[i].start} durationInFrames={timed[i].frames} layout="none">

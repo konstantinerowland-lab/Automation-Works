@@ -34,8 +34,8 @@ export interface PhoneMessage { text: string; side: 'in' | 'out'; at: number; ac
  * A phone, front on: a message thread, or (when nobody's holding it) a dark lock screen where a
  * notification lands and waits. `unread` draws a badge; `glow` lights the screen edge in the accent.
  */
-export function PhoneInsert({ x = 540, y = 560, p, t, title, sub, messages = [], locked = false, notification, unread = 0, glow = 0, typingAt, scale = 1 }: {
-  x?: number; y?: number; p: number; t: number; title?: string; sub?: string; messages?: PhoneMessage[]; locked?: boolean;
+export function PhoneInsert({ x = 540, y = 560, p, t, title, sub, messages = [], locked = false, notification, unread = 0, glow = 0, typingAt, scale = 1, clock = '2:14', day = 'Wednesday' }: {
+  x?: number; y?: number; p: number; t: number; title?: string; sub?: string; messages?: PhoneMessage[]; locked?: boolean; clock?: string; day?: string;
   notification?: { from: string; text: string; at: number; accent?: boolean; stale?: number }; unread?: number; glow?: number; typingAt?: [number, number]; scale?: number;
 }) {
   const W = 500 * scale, H = 900 * scale;
@@ -50,8 +50,8 @@ export function PhoneInsert({ x = 540, y = 560, p, t, title, sub, messages = [],
           <div style={{ position: 'absolute', left: '50%', top: 14 * scale, width: 120 * scale, height: 34 * scale, borderRadius: 20, background: '#000', transform: 'translateX(-50%)' }} />
           {locked ? (
             <>
-              <div style={{ position: 'absolute', top: 120 * scale, width: '100%', textAlign: 'center', color: '#d8dde4', fontFamily: display, fontSize: 112 * scale, fontWeight: 600, letterSpacing: -3 }}>2:14</div>
-              <div style={{ position: 'absolute', top: 250 * scale, width: '100%', textAlign: 'center', color: '#8a929c', fontSize: 28 * scale, fontWeight: 600 }}>Wednesday</div>
+              <div style={{ position: 'absolute', top: 120 * scale, width: '100%', textAlign: 'center', color: '#d8dde4', fontFamily: display, fontSize: 112 * scale, fontWeight: 600, letterSpacing: -3 }}>{clock}</div>
+              <div style={{ position: 'absolute', top: 250 * scale, width: '100%', textAlign: 'center', color: '#8a929c', fontSize: 28 * scale, fontWeight: 600 }}>{day}</div>
               {notification && t >= notification.at - 2 && (
                 <div style={{ position: 'absolute', left: 22 * scale, right: 22 * scale, top: 330 * scale, transform: `translateY(${(1 - easeOut(lin(t, notification.at - 2, notification.at + 8))) * -60}px) scale(${0.9 + 0.1 * Math.min(1, pop(t, notification.at - 2))})`, opacity: lin(t, notification.at - 2, notification.at + 4) * (1 - 0.45 * (notification.stale ?? 0)), background: 'rgba(240,236,228,0.94)', borderRadius: 30 * scale, padding: `${22 * scale}px ${26 * scale}px`, boxShadow: '0 20px 40px rgba(0,0,0,0.5)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 * scale, fontSize: 24 * scale, fontWeight: 700, color: '#565b62' }}>
@@ -264,5 +264,94 @@ export function Chip({ x, y, p, text, accent = false }: { x: number; y: number; 
   if (p <= 0.001) return null;
   return (
     <div style={{ position: 'absolute', left: x, top: y, transform: `translate(-50%,-50%) scale(${0.7 + 0.3 * Math.min(1, p)})`, opacity: clamp01(p * 2), background: accent ? ACCENT : '#1d2024', color: accent ? '#fff' : '#ece8e0', border: accent ? 'none' : '1.5px solid #3a3e44', borderRadius: 999, padding: '12px 26px', fontFamily: font, fontSize: 30, fontWeight: 800, letterSpacing: 1, whiteSpace: 'nowrap', boxShadow: '0 14px 30px rgba(0,0,0,0.5)' }}>{text}</div>
+  );
+}
+
+// ------------------------------------------------------------------ a list that changes: bookings, jobs, orders
+
+export interface ListRow { name: string; detail: string; time: string; note?: string }
+/** A row's status from a frame on: text, and how it's drawn (grey stamp, dark tick, accent). */
+export interface RowStatus { row: number; at: number; text: string; tone: 'grey' | 'ok' | 'accent' }
+
+/**
+ * A list on paper (reservations, jobs, orders) whose right-hand status column changes at frames:
+ * the same document can show a problem (every row "No-show") and later the fix (confirmed,
+ * released). `footer` is one summary line that can change too ("Reminders sent: 0" → "6").
+ */
+export function StatusList({ x = 540, y = 600, p, t, title, kicker, rows, statuses, footer }: {
+  x?: number; y?: number; p: number; t: number; title: string; kicker: string; rows: ListRow[]; statuses: RowStatus[];
+  footer?: { text: string; at: number; accent?: boolean }[];
+}) {
+  const foot = [...(footer || [])].reverse().find((f) => t >= f.at);
+  return (
+    <Lift x={x} y={y} p={p}>
+      <div style={{ width: 920, background: '#f4efe6', borderRadius: 30, overflow: 'hidden', boxShadow: '0 40px 90px rgba(0,0,0,0.7)' }}>
+        <div style={{ background: '#1d2024', color: '#f4efe6', padding: '24px 36px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <div style={{ fontFamily: display, fontSize: 46, fontWeight: 800 }}>{title}</div>
+          <div style={{ fontSize: 24, color: '#a7abb1', fontWeight: 700, letterSpacing: 1.5 }}>{kicker.toUpperCase()}</div>
+        </div>
+        {rows.map((r, i) => {
+          const st = [...statuses].reverse().find((s) => s.row === i && t >= s.at);
+          const k = st ? pop(t, st.at) : 0;
+          const tone = st?.tone || 'grey';
+          const box: React.CSSProperties = tone === 'accent'
+            ? { background: ACCENT, color: '#fff', border: `3px solid ${ACCENT}` }
+            : tone === 'ok' ? { background: '#1d2024', color: '#f4efe6', border: '3px solid #1d2024' }
+            : { background: 'transparent', color: '#5b5f66', border: '3px solid #8d9197' };
+          return (
+            <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '18px 36px', borderTop: i ? '1.5px solid #ddd6ca' : 'none', fontSize: 32, color: '#25272b' }}>
+              <div style={{ width: 140, fontWeight: 800, fontSize: 34 }}>{r.time}</div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 800 }}>{r.name} <span style={{ fontWeight: 600, color: '#6b6f74' }}>· {r.detail}</span></div>
+                {r.note && <div style={{ fontSize: 24, color: '#80848a', fontWeight: 600, marginTop: 2 }}>{r.note}</div>}
+              </div>
+              <div style={{ width: 250, display: 'flex', justifyContent: 'flex-end' }}>
+                {st && <div style={{ ...box, borderRadius: 12, padding: '6px 16px', fontSize: 26, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase', whiteSpace: 'nowrap', transform: `rotate(${tone === 'grey' ? -4 : 0}deg) scale(${(tone === 'grey' ? 1.8 - 0.8 * Math.min(1, k) : 0.6 + 0.4 * Math.min(1.05, k))})`, opacity: clamp01(k * 2.5) }}>{st.text}</div>}
+              </div>
+            </div>
+          );
+        })}
+        {foot && (
+          <div style={{ padding: '20px 36px', background: foot.accent ? ACCENT : '#e6dfd2', color: foot.accent ? '#fff' : '#25272b', fontSize: 30, fontWeight: 800, letterSpacing: 0.5, transform: `scale(${Math.min(1.03, 0.94 + 0.06 * settle(t, foot.at, 10))})` }}>{foot.text}</div>
+        )}
+      </div>
+    </Lift>
+  );
+}
+
+/** A small label pinned to a screen point (a table, a door): "Reserved", "$140". It can glide (x, y move) and shrink. */
+export function PinTag({ x, y, p, text, accent = false, scale = 1 }: { x: number; y: number; p: number; text: string; accent?: boolean; scale?: number }) {
+  if (p <= 0.001) return null;
+  return (
+    <div style={{ position: 'absolute', left: x, top: y, transform: `translate(-50%,-100%) scale(${(0.6 + 0.4 * Math.min(1.08, p)) * scale})`, transformOrigin: '50% 100%', opacity: clamp01(p * 2.5), fontFamily: font }}>
+      <div style={{ background: accent ? ACCENT : '#f4efe6', color: accent ? '#fff' : '#1d2024', borderRadius: 10, padding: '7px 14px', fontSize: 25, fontWeight: 800, letterSpacing: 1.2, textTransform: 'uppercase', whiteSpace: 'nowrap', boxShadow: '0 12px 26px rgba(0,0,0,0.55)' }}>{text}</div>
+      <div style={{ width: 0, height: 0, margin: '0 auto', borderLeft: '9px solid transparent', borderRight: '9px solid transparent', borderTop: `10px solid ${accent ? ACCENT : '#f4efe6'}` }} />
+    </div>
+  );
+}
+
+/**
+ * The end card, short: one action in the accent (comment the word) and one line of what it gets
+ * you, with the agency's name small underneath. Details (booking link, what to expect) belong in
+ * the post caption and the promised message, not here.
+ */
+export function CommentCard({ t, at, word, line, agency }: { t: number; at: number; word: string; line: string; agency: string }) {
+  const a = t >= at ? Math.min(1.06, settle(t, at, 10)) : 0;
+  const b = t >= at + 10 ? Math.min(1, settle(t, at + 10, 12)) : 0;
+  if (a <= 0.001) return null;
+  return (
+    <div style={{ position: 'absolute', left: 0, right: 0, top: 760, display: 'flex', flexDirection: 'column', alignItems: 'center', fontFamily: font }}>
+      <div style={{ transform: `scale(${0.8 + 0.2 * a})`, opacity: Math.min(1, a * 2), display: 'flex', alignItems: 'center', gap: 24, background: ACCENT, color: '#fff', borderRadius: 999, padding: '30px 60px', boxShadow: `0 24px 60px rgba(0,0,0,0.55), 0 0 90px ${ACCENT}55` }}>
+        <svg width="70" height="70" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinejoin="round" /></svg>
+        <div style={{ fontFamily: display, fontSize: 88, fontWeight: 800, letterSpacing: -1, lineHeight: 1 }}>COMMENT <span style={{ background: '#fff', color: ACCENT, borderRadius: 18, padding: '2px 20px' }}>{word}</span></div>
+      </div>
+      <div style={{ marginTop: 44, opacity: Math.min(1, b * 2), transform: `translateY(${(1 - b) * 30}px)`, textAlign: 'center' }}>
+        <div style={{ fontFamily: display, fontSize: 64, fontWeight: 800, color: '#f6f2ea', lineHeight: 1.1, maxWidth: 860 }}>{line}</div>
+        <div style={{ marginTop: 34, display: 'inline-flex', alignItems: 'center', gap: 16 }}>
+          <div style={{ width: 58, height: 58, borderRadius: 29, background: '#f4efe6', color: '#111214', fontFamily: display, fontWeight: 800, fontSize: 26, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>AW</div>
+          <div style={{ fontSize: 34, fontWeight: 700, color: '#c9c5bd' }}>{agency}</div>
+        </div>
+      </div>
+    </div>
   );
 }
