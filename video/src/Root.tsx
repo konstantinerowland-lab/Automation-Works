@@ -1,4 +1,4 @@
-import { Composition } from 'remotion';
+import { Composition, Still } from 'remotion';
 import { ServiceDemo, type DemoProps, FPS } from './ServiceDemo';
 import { ServiceDemoV2, type DemoV2Props } from './ServiceDemoV2';
 import { CartoonEpisode, type CartoonProps } from './CartoonEpisode';
@@ -7,6 +7,7 @@ import { SetSheet } from './sets/SetSheet';
 import { StageStory } from './stage/Stage';
 import { planFrames, type VisualPlan } from './stage/plan';
 import { PLUMBER_PLAN } from './stage/samples/plumber';
+import { LookGraphic, LookGraphic3D, LookObject, LookWorld, LookWorld3D } from './stage/lookdev';
 import { PLUMBER_FULL_PLAN, PLUMBER_VARIANTS } from './stage/samples/plumberFull';
 
 // The first story (curiosity first, the company only at the end). Without narration files the
@@ -78,6 +79,13 @@ export const Root = () => (
     defaultProps={PLUMBER_FULL_PLAN}
     calculateMetadata={({ props }: { props: VisualPlan }) => ({ durationInFrames: planFrames(props) })}
   />
+  <Still id="LookObject" component={LookObject} width={1080} height={1920} />
+  <Still id="LookWorld" component={LookWorld} width={1080} height={1920} />
+  <Still id="LookGraphic" component={LookGraphic} width={1080} height={1920} />
+
+  <Still id="LookGraphic3D" component={LookGraphic3D} width={1080} height={1920} />
+
+  <Still id="LookWorld3D" component={LookWorld3D} width={1080} height={1920} />
   {PLUMBER_VARIANTS.map((v, i) => (
     <Composition
       key={i}
