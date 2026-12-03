@@ -40,7 +40,7 @@ The sample explains an illustrative enquiry-to-estimate process. It begins “Pi
 
 ## Running the sample
 
-From `video/`, run `npm ci`, `npm run typecheck`, then `npm run sample:editorial`. `node render-editorial.mjs --preview` produces a 540×960 review MP4; without `--preview` it produces 1080×1920. `--stills-only` writes one JPEG per beat and a storyboard JSON without encoding an MP4. Outputs are in ignored `video/out/editorial/`.
+From `video/`, run `npm ci`, `npm run typecheck`, then `npm run sample:editorial`. `node render-editorial.mjs --preview` produces a 540×960 review MP4; without `--preview` it produces 1080×1920. `--stills-only` writes one JPEG per beat and a storyboard JSON without encoding an MP4. Outputs are in ignored `video/out/editorial/`. The preview also reduces the 3D framebuffer to match the review resolution; full-resolution output uses the full framebuffer. CI uploads look-development stills before encoding the MP4.
 
 The checked-in WAV narration is a local macOS Daniel preview voice, generated without a paid API call. It is not the selected production Hale voice. Production still uses the existing voice configuration and ledger. The sample uses an existing repository music bed; reference music was not reused.
 

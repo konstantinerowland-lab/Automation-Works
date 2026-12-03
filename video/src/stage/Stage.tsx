@@ -54,7 +54,7 @@ export const StageStory: React.FC<VisualPlan> = (plan) => {
       {seq.sfx(plan, cue).map(([name, at, vol], k) => (
         <Sequence key={`s${k}`} from={Math.max(0, Math.round(at))} durationInFrames={60} layout="none"><Audio src={staticFile(`sfx/${name}.wav`)} volume={vol * SFX_LEVEL} /></Sequence>
       ))}
-      {plan.music?.url ? <Audio src={picSrc(plan.music.url)} volume={plan.music.volume ?? 0.12} /> : null}
+      {plan.music?.url ? <Audio src={picSrc(plan.music.url)} volume={(frame) => (plan.music?.volume ?? 0.12) * (plan.sequence === 'editorial-demand' ? 0.5 * Math.max(0, Math.min(1, frame / 12, (total - frame) / 18)) : 1)} /> : null}
     </AbsoluteFill>
   );
 };

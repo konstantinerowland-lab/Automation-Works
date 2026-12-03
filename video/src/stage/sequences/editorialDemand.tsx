@@ -35,7 +35,7 @@ const views: Record<EditorialShot, { eye: V3; target: V3; fov: number }> = {
   'yard-sign': { eye: [5, 2.7, 9], target: [0, 1.5, 0], fov: 36 },
   handoff: { eye: [4, 3, 13], target: [0, 1.8, 0], fov: 38 },
   phone: { eye: [2, 2.8, 10], target: [0, 2.1, 0], fov: 36 },
-  flow: { eye: [6, 6, 19], target: [0, 2, 0], fov: 42 },
+  flow: { eye: [6, 7, 25], target: [0, 2, 0], fov: 42 },
   calendar: { eye: [-1.5, 2.8, 10], target: [0, 2.1, 0], fov: 37 },
   payoff: { eye: [17, 11, 24], target: [0, 1, 2], fov: 40 },
   cta: { eye: [10, 9, 20], target: [0, 1, 2], fov: 40 },
@@ -73,7 +73,7 @@ function District({ progress }: { progress: number }) {
     {Array.from({ length: 9 }, (_, i) => <group key={i} position={[(i % 3 - 1) * 14, 0, (Math.floor(i / 3) - 1) * 20]}>
       <Yard pool={i === 2 || i === 7} outline={progress > i / 12 ? 0.7 : 0} />
     </group>)}
-    <Block at={[0, -0.08, 0]} size={[3, 0.05, 70]} color="#252d2c" />
+    {[-7, 7].map((x) => <Block key={x} at={[x, -0.15, 0]} size={[2, 0.05, 70]} color="#252d2c" />)}
   </group>;
 }
 
@@ -130,7 +130,7 @@ function EditorialFrame({ t, beat, index, plan, start, frames }: { t: number; be
   const brightness = 0.48 + 0.52 * entrance;
   return <AbsoluteFill style={{ background: PALETTE.ink }}>
     <ThreeCanvas width={1080} height={1920} shadows camera={{ position: [5, 3, 10], fov: 38, near: 0.1, far: 250 }}
-      gl={{ antialias: true, alpha: false, preserveDrawingBuffer: true }} dpr={1} style={{ filter: `brightness(${brightness})` }}>
+      gl={{ antialias: true, alpha: false, preserveDrawingBuffer: true }} dpr={plan.previewPixelRatio === 0.5 ? 0.5 : 1} style={{ filter: `brightness(${brightness})` }}>
       <color attach="background" args={[PALETTE.ink]} /><fog attach="fog" args={[PALETTE.ink, 35, 110]} />
       <ambientLight intensity={0.65} /><hemisphereLight args={['#b9c6bd', '#171d17', 1.5]} />
       <directionalLight position={[9, 16, 10]} intensity={3.4} color="#e9e5d4" castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-30} shadow-camera-right={30} shadow-camera-top={30} shadow-camera-bottom={-30} shadow-normalBias={0.04} />

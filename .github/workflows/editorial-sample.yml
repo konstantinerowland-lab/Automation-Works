@@ -20,12 +20,20 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: video/package-lock.json
-      - name: Render original sample and shot checks
+      - name: Check types and render shot stills
         working-directory: video
         run: |
           npm ci --no-audit --no-fund
           npm run typecheck
-          node render-editorial.mjs --preview
+          node render-editorial.mjs --preview --stills-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: editorial-3d-lookdev
+          path: video/out/editorial/
+          retention-days: 14
+      - name: Render original sample
+        working-directory: video
+        run: node render-editorial.mjs --preview --skip-stills
       - uses: actions/upload-artifact@v4
         if: always()
         with:
