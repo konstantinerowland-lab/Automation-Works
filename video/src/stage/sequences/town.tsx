@@ -75,8 +75,8 @@ export function Town({ t, L, table, home, vans, owner, atJob = true, lift = {} }
       {TREES.filter(([, y]) => y < 200).map(([x, y, s]) => <Tree key={`${x}`} x={x} y={y} s={s} L={L} />)}
       {LIGHTS.map((x) => <StreetLight key={x} x={x} y={190} L={L} />)}
       {[...vans].sort((a, b) => a.y - b.y).map((v) => (
-        RENDERED[v.key] && RENDERED[v.key].brand === v.brand
-          ? <RenderedVan key={v.key} name={v.key} x={v.x} y={v.y} night={L.night} headlights={v.headlights} phone={v.phone} />
+        v.body && RENDERED[v.body]
+          ? <RenderedVan key={v.key} body={v.body} x={v.x} y={v.y} night={L.night} brand={v.brand} sub={v.sub} headlights={v.headlights} phone={v.phone} />
           : <Van key={v.key} x={v.x} y={v.y} L={L} body={v.body} brand={v.brand} sub={v.sub} headlights={v.headlights} wheelTurn={v.turn} phone={v.phone} />
       ))}
       {owner && <Owner x={OWNER_SPOT.x} y={OWNER_SPOT.y} phone={owner.phone} />}

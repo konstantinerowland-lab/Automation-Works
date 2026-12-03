@@ -193,8 +193,11 @@ def text(body_text, size, y, z, mat, bold=True):
     if bold:
         t.data.offset = 0.004
     return link(t, mat)
-text(BRAND, 0.36, 2.55, 2.35, ink)
-text(SUB, 0.17, 2.55, 1.85, ink, bold=False)
+# empty --brand/--sub render a blank side: the stage then letters it, so any business name works
+if BRAND:
+    text(BRAND, 0.36, 2.55, 2.35, ink)
+if SUB:
+    text(SUB, 0.17, 2.55, 1.85, ink, bold=False)
 box('stripe', W1 - 0.005, W1 + 0.01, 0.15, 5.0, 1.45, 1.53, ink, 0)
 
 # ---------------------------------------------------------------- ground (shadow only) and light

@@ -12,7 +12,7 @@ import { StageCaptions } from './overlay';
 import { FOCUS_Y } from './camera';
 import { OURS, SINK, Town } from './sequences/town';
 import { Van } from './assets';
-import { VanSprite } from './vanSprite';
+import { RenderedVan } from './vanSprite';
 import { Bokeh, Grain, Haze, Slab, Spotlight, TiltShift, Vignette } from './fx';
 import type { CapWord } from './plan';
 
@@ -122,7 +122,7 @@ const World: React.FC<{ rendered?: boolean }> = ({ rendered = false }) => {
       <StageDefs />
       <g transform={`translate(540 ${FOCUS_Y}) scale(${cam.zoom}) translate(${-cam.x} ${-cam.y})`}>
         <Town t={40} L={L} vans={rendered ? [] : vans} owner={null} atJob />
-        {rendered && <VanSprite x={OURS.x} y={OURS.y} file="van-ours-h0-p1-night-iso.png" />}
+        {rendered && <RenderedVan body="#e4e1da" x={OURS.x} y={OURS.y} night={1} phone={1} brand="NORTHSIDE PLUMBING" sub="HEATING · DRAINS · REPAIRS" />}
       </g>
     </svg>
   );
@@ -175,7 +175,7 @@ const Graphic: React.FC<{ rendered?: boolean }> = ({ rendered = false }) => {
       <StageDefs />
       <g transform="translate(640 1470) scale(3.2)">
         {rendered
-          ? <VanSprite x={0} y={0} file="van-theirs-h1-p0-night-iso.png" />
+          ? <RenderedVan body="#5d6670" x={0} y={0} night={1} headlights={1} brand="DAVE'S PLUMBING" sub="LICENSED PLUMBER" />
           : <Van x={0} y={0} L={L} body="#5d6670" brand="DAVE'S PLUMBING" sub="LICENSED PLUMBER" headlights={1} />}
       </g>
     </svg>

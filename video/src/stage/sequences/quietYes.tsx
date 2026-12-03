@@ -30,7 +30,7 @@ import { FPS, phrasesOf, type VisualPlan } from '../plan';
 
 // ------------------------------------------------------------------ camera framings
 
-const anchors: Record<string, Cam> = {
+export const anchors: Record<string, Cam> = {
   van: aim(OURS.x + 48, OURS.y + 14, 20, 4.0),
   vanClose: aim(OURS.x + 56, OURS.y + 16, 22, 5.2),
   heater: aim(HEATER.x - 10, HEATER.y + 36, 22, 6.2),
