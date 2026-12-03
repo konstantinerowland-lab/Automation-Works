@@ -160,3 +160,37 @@ export function StageCaptions({ words, frame, end }: { words: CapWord[]; frame: 
     </div>
   );
 }
+
+// ------------------------------------------------------------------ figures and records
+
+const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+
+/** A running total, large and centred: it counts up to `value` (eased) as things accumulate. */
+export function Counter({ y, p, value, from = 0, label }: { y: number; p: number; value: number; from?: number; label?: string }) {
+  if (p <= 0.001) return null;
+  return (
+    <div style={{ position: 'absolute', left: 0, right: 0, top: y, textAlign: 'center', opacity: clamp01(p * 2), transform: `scale(${0.85 + 0.15 * Math.min(1.05, p)})`, fontFamily: font }}>
+      <div style={{ fontFamily: 'Bricolage Grotesque', fontSize: 170, fontWeight: 800, letterSpacing: -4, color: '#f6f2ea', lineHeight: 1, textShadow: '0 20px 60px rgba(0,0,0,0.7)' }}>{money(from + (value - from))}</div>
+      {label && <div style={{ fontSize: 34, fontWeight: 600, color: '#a7abb1', letterSpacing: 2, textTransform: 'uppercase', marginTop: 12 }}>{label}</div>}
+    </div>
+  );
+}
+
+/** A record card (a job, a quote) above a point, which gets stamped: the stamp is grey, not the accent. */
+export function StampCard({ x, y, p, title, sub, stamp, stampText }: { x: number; y: number; p: number; title: string; sub: string; stamp: number; stampText: string }) {
+  if (p <= 0.001) return null;
+  const s = settle(stamp * 12, 0, 12);
+  return (
+    <div style={{ position: 'absolute', left: x, top: y, transform: `translate(-50%, -100%) scale(${0.7 + 0.3 * Math.min(1.05, p)})`, transformOrigin: '50% 100%', opacity: clamp01(p * 2.5), fontFamily: font }}>
+      <div style={{ position: 'relative', background: '#efe9de', borderRadius: 18, padding: '26px 34px', width: 520, boxShadow: '0 26px 60px rgba(0,0,0,0.6)' }}>
+        <div style={{ fontSize: 24, fontWeight: 700, color: '#6b6f74', letterSpacing: 1.6, textTransform: 'uppercase' }}>{sub}</div>
+        <div style={{ fontSize: 40, fontWeight: 800, color: '#16171a', marginTop: 6 }}>{title}</div>
+        <div style={{ height: 10, width: 300, background: '#d6cfc2', borderRadius: 5, marginTop: 18 }} />
+        <div style={{ height: 10, width: 220, background: '#d6cfc2', borderRadius: 5, marginTop: 12 }} />
+        {stamp > 0 && (
+          <div style={{ position: 'absolute', right: 26, top: 112, transform: `rotate(-12deg) scale(${2.2 - 1.2 * s})`, opacity: clamp01(stamp * 3), border: '5px solid #5b5f66', color: '#4a4e55', borderRadius: 10, padding: '6px 18px', fontSize: 40, fontWeight: 800, letterSpacing: 2, textTransform: 'uppercase', whiteSpace: 'nowrap', background: 'rgba(239,233,222,0.8)' }}>{stampText}</div>
+        )}
+      </div>
+    </div>
+  );
+}

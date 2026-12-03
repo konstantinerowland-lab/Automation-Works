@@ -6,35 +6,13 @@
 // Recurring object: the customer's yes, as the quote folded into a paper plane (accent tick on it).
 // It stays identifiable from the table to the business's van to whoever collects it.
 import { aim, camAt, screen, type Cam, type StageSequence } from '../camera';
-import { House, KitchenRun, KitchenTable, Mug, PhoneFlat, QuoteSheet, SinkJob, StreetLight, Tree, Van, Cutaway, Ground } from '../assets';
+import { Mug, PhoneFlat, QuoteSheet } from '../assets';
+import { FLIGHT, OURS, SHEET, SINK, TABLE, THEIRS, Town, WINDSHIELD } from './town';
 import { lin, out, settle, track, type Key } from '../iso';
 import { Courier, life as lifeOf, type Leg } from '../behaviours';
 import { look } from '../look';
 import { Bubble, Tile } from '../overlay';
 import type { VisualPlan } from '../plan';
-
-// ------------------------------------------------------------------ layout (world units)
-
-const HOME = { x: -430, y: 40, w: 200, d: 140 };
-const TABLE = { x: -352, y: 98 };
-const SHEET = { x: -340, y: 103, z: 26.1 };
-const JOB = { x: 200, y: 40, w: 200, d: 140 };
-const SINK = { x: 240, y: 44 };
-const OURS = { x: 268, y: 204 };
-const THEIRS = { y: 246, stop: 160 };
-const WINDSHIELD: [number, number, number] = [OURS.x + 59, OURS.y + 15, 27];
-
-const NORTH = [
-  { x: -640, y: 56, w: 130, d: 104, seed: 3 }, { x: -190, y: 62, w: 112, d: 100, seed: 5 }, { x: -40, y: 50, w: 124, d: 112, seed: 8 },
-  { x: 110, y: 70, w: 64, d: 92, seed: 11 }, { x: 440, y: 54, w: 126, d: 108, seed: 13 }, { x: 610, y: 60, w: 118, d: 102, seed: 17 },
-];
-const SOUTH = [
-  { x: -540, y: 314, w: 120, d: 100, seed: 21 }, { x: -360, y: 316, w: 116, d: 96, seed: 23 }, { x: -190, y: 312, w: 124, d: 104, seed: 29 },
-  { x: -20, y: 318, w: 112, d: 98, seed: 31 }, { x: 150, y: 314, w: 120, d: 104, seed: 37 }, { x: 320, y: 316, w: 118, d: 98, seed: 41 },
-  { x: 490, y: 312, w: 126, d: 104, seed: 43 },
-];
-const TREES: [number, number, number][] = [[-215, 172, 1.1], [-88, 176, 0.9], [96, 172, 1.2], [182, 160, 0.8], [420, 176, 1], [-460, 300, 1], [-245, 300, 1.15], [70, 302, 0.9], [285, 300, 1.1], [455, 302, 0.95]];
-const LIGHTS = [-60, 130, 520];
 
 // ------------------------------------------------------------------ camera framings
 
@@ -48,11 +26,6 @@ const anchors: Record<string, Cam> = {
   street: aim(250, 238, 22, 2.6),
   samAlone: aim(OURS.x + 40, OURS.y + 10, 22, 2.9),
 };
-
-/** The plane's flight from the table to the van windshield, over the town and past the job. */
-const FLIGHT: [number, number, number][] = [
-  [SHEET.x + 11, SHEET.y + 14, 42], [-300, 70, 120], [-80, 40, 205], [180, 50, 96], [292, 96, 56], [318, 160, 44], WINDSHIELD,
-];
 
 /** Spoken words the choreography hangs on (cue name → "beatId:word" in the plan). */
 const CUES = ['ask', 'yes', 'wait', 'busy', 'unseen', 'rival', 'texts', 'check', 'book'] as const;
@@ -96,31 +69,16 @@ function frame(t: number, plan: VisualPlan, raw: Record<string, number>) {
   const theirsLights = L.night > 0.4 ? 1 : 0;
 
   const world = (
-    <g>
-      <Ground L={L} />
-      {NORTH.filter((h) => h.x < HOME.x).map((h) => <House key={h.seed} {...h} L={L} />)}
-      <Cutaway {...HOME} L={L} windowAt={0.62}>
-        <KitchenRun x={HOME.x + 2} y={HOME.y + 4} d={118} L={L} />
-        <KitchenTable x={TABLE.x} y={TABLE.y} L={L} people={['#b9b2a6', '#8f979f']}>
-          <PhoneFlat x={TABLE.x + 3} y={TABLE.y + 3} z={26.1} lit={lin(t, c.ask - 4, c.ask) * (1 - lin(t, c.wait, c.wait + 20))} />
-          <PhoneFlat x={TABLE.x + 46} y={TABLE.y + 4} z={26.1} lit={lin(t, c.yes - 8, c.yes - 4) * (1 - lin(t, c.wait, c.wait + 20))} />
-          {t < c.fold + 6 && <QuoteSheet {...SHEET} L={L} business={cast.business} job={plan.quote?.job || ''} items={items} total={total} stamp={out(t, c.yes, c.yes + 8)} />}
-          <Mug x={TABLE.x + 6} y={TABLE.y + 28} z={26} />
-          <Mug x={TABLE.x + 49} y={TABLE.y + 30} z={26} c="#9aa3a9" />
-        </KitchenTable>
-      </Cutaway>
-      {NORTH.filter((h) => h.x > HOME.x && h.x < JOB.x).map((h) => <House key={h.seed} {...h} L={L} />)}
-      <Cutaway {...JOB} L={L} windowAt={0.25}>
-        <SinkJob x={SINK.x} y={SINK.y} L={L} t={t} />
-      </Cutaway>
-      {NORTH.filter((h) => h.x > JOB.x).map((h) => <House key={h.seed} {...h} L={L} />)}
-      {TREES.filter(([, y]) => y < 200).map(([x, y, s]) => <Tree key={`${x}`} x={x} y={y} s={s} L={L} />)}
-      {LIGHTS.map((x) => <StreetLight key={x} x={x} y={190} L={L} />)}
-      <Van x={OURS.x} y={OURS.y} L={L} body="#e4e1da" brand={cast.business.toUpperCase()} sub="HEATING · DRAINS · REPAIRS" />
-      <Van x={theirsX} y={THEIRS.y} L={L} body="#5d6670" brand={cast.competitor.toUpperCase()} sub="LICENSED PLUMBER" headlights={theirsLights} wheelTurn={theirsX / 6.6} />
-      {TREES.filter(([, y]) => y > 200).map(([x, y, s]) => <Tree key={`${x}`} x={x} y={y} s={s} L={L} />)}
-      {SOUTH.map((h) => <House key={h.seed} {...h} L={L} />)}
-    </g>
+    <Town t={t} L={L} vans={[
+      { key: 'ours', x: OURS.x, y: OURS.y, body: '#e4e1da', brand: cast.business.toUpperCase(), sub: 'HEATING · DRAINS · REPAIRS' },
+      { key: 'theirs', x: theirsX, y: THEIRS.y, body: '#5d6670', brand: cast.competitor.toUpperCase(), sub: 'LICENSED PLUMBER', headlights: theirsLights, turn: theirsX / 6.6 },
+    ]} table={<>
+      <PhoneFlat x={TABLE.x + 3} y={TABLE.y + 3} z={26.1} lit={lin(t, c.ask - 4, c.ask) * (1 - lin(t, c.wait, c.wait + 20))} />
+      <PhoneFlat x={TABLE.x + 46} y={TABLE.y + 4} z={26.1} lit={lin(t, c.yes - 8, c.yes - 4) * (1 - lin(t, c.wait, c.wait + 20))} />
+      {t < c.fold + 6 && <QuoteSheet {...SHEET} L={L} business={cast.business} job={plan.quote?.job || ''} items={items} total={total} stamp={out(t, c.yes, c.yes + 8)} />}
+      <Mug x={TABLE.x + 6} y={TABLE.y + 28} z={26} />
+      <Mug x={TABLE.x + 49} y={TABLE.y + 30} z={26} c="#9aa3a9" />
+    </>} />
   );
 
   // ---------------------------------------------------------------- the yes, as a paper plane

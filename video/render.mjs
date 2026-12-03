@@ -96,19 +96,37 @@ const STILL_AT = { start: 0.2, middle: 0.5, end: 0.9 };
 const STORY_STILL_AT = { start: 0.38, middle: 0.62, end: 0.93 };
 
 /**
+ * Where each script scene plays: back to back for the scene templates; for the stage, the beat that
+ * plays the scene (beats run back to back, each as long as its stretch of narration). A scene no beat
+ * plays has no frames (its stills are skipped).
+ */
+function sceneSpans(compositionId, props) {
+  const spans = [];
+  let from = 0;
+  if (compositionId === 'StageStory') {
+    for (const b of props.beats) {
+      const frames = Math.round((b.audio.to - b.audio.from) * FPS);
+      if (Number.isInteger(b.scene)) spans[b.scene] = { start: from, frames };
+      from += frames;
+    }
+    return spans;
+  }
+  for (const s of props.scenes) { spans.push({ start: from, frames: s.frames }); from += s.frames; }
+  return spans;
+}
+
+/**
  * Half-size JPEG stills of every shot for the quality check, uploaded with the tokens the dashboard
  * handed out. Any failure here only means the check is skipped; the video itself is still delivered.
  */
 async function renderShotStills(serveUrl, composition, props, job) {
-  const starts = [];
-  let from = 0;
-  for (const s of props.scenes) { starts.push(from); from += s.frames; }
+  const spans = sceneSpans(composition.id, props);
   const frames = [];
   for (const u of job.frameUploads || []) {
-    const scene = props.scenes[u.scene - 1];
-    if (!scene) continue;
-    const at = (composition.id === 'StoryExplainer' ? STORY_STILL_AT : STILL_AT)[u.at] ?? 0.5;
-    const frame = Math.min(composition.durationInFrames - 1, starts[u.scene - 1] + Math.floor(scene.frames * at));
+    const span = spans[u.scene - 1];
+    if (!span?.frames) continue;
+    const at = (composition.id === 'StageStory' || composition.id === 'StoryExplainer' ? STORY_STILL_AT : STILL_AT)[u.at] ?? 0.5;
+    const frame = Math.min(composition.durationInFrames - 1, span.start + Math.floor(span.frames * at));
     const output = join(tmpdir(), `${job.code}-s${u.scene}-${u.at}.jpg`);
     await renderStill({ composition, serveUrl, output, inputProps: props, frame, imageFormat: 'jpeg', jpegQuality: 80, scale: 0.5 });
     const blob = await put(u.pathname, await readFile(output), { access: 'public', token: u.uploadToken, contentType: 'image/jpeg' });
@@ -167,7 +185,10 @@ async function main() {
     try {
       const scenes = [];
       let props;
-      if (job.composition === 'StoryExplainer') {
+      if (job.composition === 'StageStory') {
+        // A visual plan: its length comes from the plan (calculateMetadata in Root.tsx).
+        props = job.plan;
+      } else if (job.composition === 'StoryExplainer') {
         for (const raw of job.scenes) {
           const s = await measureVoice(raw);
           scenes.push({ ...s, audioUrl: s.audioUrl || undefined, frames: storyFrames(s) });

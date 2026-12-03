@@ -27,6 +27,8 @@ export interface StageSequence {
   cues: readonly string[];
   /** Cast keys (names, messages) the plan must supply. */
   cast: readonly string[];
+  /** Beat ids the sequence plays, in order (one per story role); absent = free-form beats. */
+  roles?: readonly string[];
   frame: (t: number, plan: VisualPlan, cue: Record<string, number>) => SequenceFrame;
   sfx: (plan: VisualPlan, cue: Record<string, number>) => [Sfx, number, number][];
 }

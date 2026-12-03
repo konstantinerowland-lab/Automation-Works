@@ -298,7 +298,7 @@ export function QuoteSheet({ x, y, z, L, business, job, items, total, stamp = 0 
 export const sheetCorners = (x: number, y: number, z: number): [number, number][] => ([[x, y, z], [x + 22, y, z], [x + 22, y + 28, z], [x, y + 28, z]] as V3[]).map(([a, b, c]) => P(a, b, c || 0));
 
 /** A kitchen run along the back wall with the sink cabinet open and a plumber lying under it. */
-export function SinkJob({ x, y, L, t }: { x: number; y: number; L: Look; t: number }) {
+export function SinkJob({ x, y, L, t, worker = true }: { x: number; y: number; L: Look; t: number; worker?: boolean }) {
   const cab = '#b9b2a6';
   const drip = (t % 24) / 24;
   return (
@@ -315,7 +315,7 @@ export function SinkJob({ x, y, L, t }: { x: number; y: number; L: Look; t: numb
       {/* door lines on the other cabinets */}
       {[0, 22, 88].map((u) => <polyline key={u} points={pts([[x + u + 11, y + 20, 4], [x + u + 11, y + 20, 21]])} stroke={shade(cab, 0.6)} strokeWidth={0.4} />)}
       {/* the plumber, kneeling with his head in the cabinet */}
-      <Kneeler x={x + 56} y={y + 34} s={1.15} />
+      {worker && <Kneeler x={x + 56} y={y + 34} s={1.15} />}
       {/* toolbox, a work light and a towel catching drips */}
       <Box x={x + 72} y={y + 32} w={16} d={9} h={8} c="#8c3b2e" edge="#4a1f18" />
       <Box x={x + 76} y={y + 34} w={8} d={2} h={11} c="#2d2f33" />
@@ -339,3 +339,55 @@ export function KitchenRun({ x, y, d, L }: { x: number; y: number; d: number; L:
   );
 }
 
+
+// ------------------------------------------------------------------ household problems
+
+/** An upright water heater (a cylinder) standing on the floor; `leak` 0..1 runs a drip and a pool. */
+export function WaterHeater({ x, y, r = 9, h = 46, L, leak = 0, t = 0 }: { x: number; y: number; r?: number; h?: number; L: Look; leak?: number; t?: number }) {
+  const [a, b] = P(x, y, 0);
+  const rx = r * 1.2247, ry = r * 0.7071;
+  const tank = '#c8c4bb';
+  const id = `wh${Math.round(a)}_${Math.round(b)}`;
+  const drip = (t % 18) / 18;
+  return (
+    <g>
+      <defs><linearGradient id={id} x1="0" x2="1"><stop offset="0" stopColor={shade(tank, 0.95)} /><stop offset="0.35" stopColor={shade(tank, 1.08)} /><stop offset="1" stopColor={shade(tank, 0.55)} /></linearGradient></defs>
+      <ellipse cx={a + 6} cy={b - 2} rx={rx + 2} ry={ry + 1} fill="#000" opacity={L.shadow} filter="url(#soft)" />
+      {leak > 0 && <Puddle x={x + r + 6} y={y + r + 10} r={4 + leak * 26} />}
+      <path d={`M ${a - rx} ${b - h} L ${a - rx} ${b} A ${rx} ${ry} 0 0 0 ${a + rx} ${b} L ${a + rx} ${b - h} Z`} fill={`url(#${id})`} />
+      <ellipse cx={a} cy={b - h} rx={rx} ry={ry} fill={shade(tank, 1.15)} />
+      {/* pipes out of the top, a label plate and the valve */}
+      <rect x={a - 4} y={b - h - 12} width={2} height={12} fill="#9a7a52" />
+      <rect x={a + 3} y={b - h - 12} width={2} height={12} fill="#9aa0a6" />
+      <rect x={a - 4} y={b - h * 0.55} width={7} height={5} rx={0.6} fill={shade(tank, 0.75)} />
+      <circle cx={a + rx * 0.55} cy={b - 7} r={1.6} fill="#5d6166" />
+      {leak > 0 && <circle cx={a + rx * 0.55} cy={b - 5 + drip * 6} r={0.9} fill="#a9cbe6" opacity={leak * (1 - drip * 0.5)} />}
+    </g>
+  );
+}
+
+/** Water spreading on a floor (lies flat, catches a little light). */
+export function Puddle({ x, y, z = 0.2, r }: { x: number; y: number; z?: number; r: number }) {
+  const [a, b] = P(x, y, z);
+  return (
+    <g>
+      <ellipse cx={a} cy={b} rx={r * 1.25} ry={r * 0.66} fill="#7fa6c4" opacity={0.42} />
+      <ellipse cx={a - r * 0.3} cy={b - r * 0.12} rx={r * 0.5} ry={r * 0.18} fill="#dbe9f4" opacity={0.3} />
+    </g>
+  );
+}
+
+/** A standing figure looking down at a phone in hand (the business owner on their own). */
+export function Owner({ x, y, z = 0, s = 1.25, shirt = '#4b5d72', phone = 0 }: { x: number; y: number; z?: number; s?: number; shirt?: string; phone?: number }) {
+  const [a, b] = P(x, y, z);
+  return (
+    <g>
+      <ellipse cx={a + 4 * s} cy={b} rx={8 * s} ry={2.6 * s} fill="#000" opacity={0.35} filter="url(#soft)" />
+      <path d={`M ${a - 2.4 * s} ${b} L ${a - 2 * s} ${b - 13 * s} M ${a + 2.4 * s} ${b} L ${a + 2 * s} ${b - 13 * s}`} stroke="#2f3a47" strokeWidth={3.4 * s} strokeLinecap="round" />
+      <Figure x={x} y={y} z={z + 7.5 * s} s={s * 0.92} c={shirt} />
+      {/* forearms raised to a phone at chest height */}
+      <path d={`M ${a - 6 * s} ${b - 30 * s} q 0 ${7 * s} ${4.5 * s} ${9 * s} M ${a + 6 * s} ${b - 30 * s} q 0 ${7 * s} ${-4.5 * s} ${9 * s}`} stroke={shade(shirt, 0.75)} strokeWidth={2.6 * s} strokeLinecap="round" fill="none" />
+      <rect x={a - 2 * s} y={b - 23 * s} width={3.6 * s} height={5.4 * s} rx={0.6 * s} fill={phone > 0 ? '#bcd3ef' : '#16181b'} opacity={0.6 + phone * 0.4} />
+    </g>
+  );
+}

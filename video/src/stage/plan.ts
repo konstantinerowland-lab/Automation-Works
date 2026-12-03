@@ -19,10 +19,15 @@ export interface Beat {
   id: string;
   /** Spoken line; [brackets] mark key words (boxed in the captions). */
   narration: string;
+  /** The script scene (0-based) whose narration this beat plays. */
+  scene?: number;
   /** Seconds in the narration take this beat plays. */
   audio: { from: number; to: number };
-  /** Phrase timings in seconds from the beat's start (from the take's word timings). */
-  phrases: Phrase[];
+  /** This beat's own recording, when lines were recorded one by one (else the plan's audioUrl). */
+  audioUrl?: string;
+  /** Phrase timings in seconds from the beat's start (from the take's word timings). Optional: when
+   *  missing, phrases are split at punctuation and spread over the beat by word length and pauses. */
+  phrases?: Phrase[];
   subject: string;
   action: string;
   assets: string[];
@@ -50,6 +55,8 @@ export interface VisualPlan extends Record<string, unknown> {
   /** Story content the sequence draws: names, messages, the quote. All fictional, all consistent. */
   cast: Record<string, string>;
   quote?: { job: string; items: [string, number][] };
+  /** An accumulating figure, e.g. 3 lost jobs × the average quote; the total must match what's said. */
+  tally?: { count: number; each: number };
   /** Cue name → a word in a beat ("beatId:word"); sequences time object behaviour from these. */
   cues: Record<string, string>;
   audioUrl: string;
@@ -76,6 +83,24 @@ export function timeBeats(plan: Pick<VisualPlan, 'beats'>): Timed[] {
 
 export const planFrames = (plan: Pick<VisualPlan, 'beats'>) => timeBeats(plan).reduce((n, t) => n + t.frames, 0) + TAIL;
 
+/** Phrases for a beat: its own, or split from the narration at punctuation and spread by weight. */
+export function phrasesOf(b: Pick<Beat, 'narration' | 'audio' | 'phrases'>): Phrase[] {
+  if (b.phrases?.length) return b.phrases;
+  const parts = b.narration.match(/(?:[^,.;:?!]|[,.](?=\d))+[,.;:?!]*/g)?.map((p) => p.trim()).filter(Boolean) || [b.narration];
+  const words = (p: string) => p.replace(/[[\]]/g, '').split(/\s+/).filter(Boolean);
+  const pause = (p: string) => (/[.?!]$/.test(p) ? 7 : /[,;:]$/.test(p) ? 3 : 0);
+  const weight = (p: string) => words(p).reduce((n, w) => n + w.length + 2, 0);
+  const total = parts.reduce((n, p, i) => n + weight(p) + (i < parts.length - 1 ? pause(p) : 0), 0);
+  const span = Math.max(0.3, b.audio.to - b.audio.from - 0.25);
+  let at = 0.08;
+  return parts.map((text, i) => {
+    const len = (weight(text) / total) * span;
+    const ph = { text, at, end: at + len };
+    at += len + (i < parts.length - 1 ? (pause(text) / total) * span : 0);
+    return ph;
+  });
+}
+
 export interface CapWord { text: string; key: boolean; at: number; phrase: number }
 
 /** Every spoken word with its frame, spread inside its phrase by length. */
@@ -84,7 +109,7 @@ export function planWords(plan: Pick<VisualPlan, 'beats'>): CapWord[] {
   const words: CapWord[] = [];
   let phrase = 0, open = false;
   plan.beats.forEach((b, i) => {
-    for (const ph of b.phrases) {
+    for (const ph of phrasesOf(b)) {
       phrase++;
       const tokens = ph.text.split(/\s+/).filter(Boolean).map((raw) => {
         if (raw.startsWith('[')) open = true;
