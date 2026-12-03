@@ -580,4 +580,24 @@ async function runUntilMade(t, max = 12) {
   assert.ok(several.every((id) => SET_IDS.includes(id)));
 }
 
+// ---------------------------------------------------------------- the stage switch: directed, or the scene template
+{
+  const t = setup({ ideas: IDEAS(1) });
+  await t.init();
+  await t.store.setSetting('story_stage', true);
+  await t.pipeline.tick();
+  const [idea] = await t.store.listVideos({ sinceDay: '2026-12-01' });
+  await t.pipeline.approveIdeas([idea.id]);
+  const [v] = (await runUntilMade(t)).filter((x) => x.id === idea.id);
+  assert.equal(v.status, 'render_queued');
+  // the fake director answers with no usable plan: one retry, then the scene template, nothing stuck
+  const directed = t.client.calls.filter((c) => /creative director/.test(c.text));
+  assert.equal(directed.length, 2, 'the director gets one retry');
+  assert.equal(v.data.visualPlan, null);
+  assert.match((await t.store.videoEvents([v.id])).map((e) => e.text).join('\n'), /Made with the scene template/);
+  assert.ok(t.store._ledger.filter((l) => /creative direction/.test(l.detail || '')).length === 2, 'both attempts are on the spending log');
+  const [job] = await createRenderQueue({ store: t.store, now, env: ENV, generateToken: async (o) => `tok:${o.pathname}` }).jobs();
+  assert.equal(job.composition, 'StoryExplainer');
+}
+
 console.log('Story explainer tests passed.');

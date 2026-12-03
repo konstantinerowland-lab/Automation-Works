@@ -44,7 +44,7 @@ export const StageStory: React.FC<VisualPlan> = (plan) => {
 
       {plan.beats.map((b, i) => (
         <Sequence key={b.id} from={timed[i].start} durationInFrames={timed[i].frames} layout="none">
-          <Audio src={plan.audioUrl} trimBefore={Math.round(b.audio.from * FPS)} trimAfter={Math.round(b.audio.to * FPS)} />
+          <Audio src={b.audioUrl || plan.audioUrl} trimBefore={Math.round(b.audio.from * FPS)} trimAfter={Math.round(b.audio.to * FPS)} />
         </Sequence>
       ))}
       {seq.sfx(plan, cue).map(([name, at, vol], k) => (

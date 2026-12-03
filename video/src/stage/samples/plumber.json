@@ -81,6 +81,7 @@
   "beats": [
     {
       "id": "a",
+      "scene": 3,
       "narration": "By Wednesday, you and your partner agree. It's a [yes]. You wait for Sam's call.",
       "audio": {
         "from": 14.78,
@@ -136,6 +137,7 @@
     },
     {
       "id": "b",
+      "scene": 4,
       "narration": "But Sam's [under a sink] across town, and his phone's out in the van.",
       "audio": {
         "from": 20.27,
@@ -183,6 +185,7 @@
     },
     {
       "id": "c",
+      "scene": 5,
       "narration": "Thursday, another plumber texts to [check in]. You book him that night.",
       "audio": {
         "from": 29.39,
