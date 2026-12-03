@@ -227,3 +227,10 @@ No public business email, telephone number or office address has been finalized 
 ## A useful first prompt for Claude
 
 > Read CLAUDE.md and HANDOFF.md first. This repository is the deployed AutomationWorks website. Preserve the selected design, automatic non-video workflow demos, real private consultation backend, the no-public-pricing consultation model, and static SEO. Inspect the current implementation before changing it. Tell me what you understand and then work on the specific change I request. Do not replace it with a generic template or invent social proof.
+
+## Editorial 3D sample (December 3, 2026; feature branch, review before rollout)
+
+- Added `editorial-demand`, an original procedural Three.js shot vocabulary under `video/src/stage/editorial/` and `sequences/editorialDemand.tsx`, registered through the existing stage/queue. Full breakdown and known visual limits: `video/docs/EDITORIAL_REFERENCE.md`.
+- Sample: `video/src/stage/samples/editorial-demand.json`, composition `EditorialDemand`, `cd video && npm run sample:editorial`; `--preview` through `node render-editorial.mjs` renders at half resolution. Checked-in Daniel narration is a local preview; production keeps Hale. CTA: Comment FREE for a free business automation audit. No real-client result is asserted.
+- The dashboard’s `video_plan.storyDirection` is opt-in (`scenes` default, `editorial` new). Existing saved plans stay intact for re-renders; new editorial plans must depict the script accurately or use the existing fallback. First asset kit: fencing/backyards only. Both owner approval gates and existing budget accounting remain.
+- Default daily target is five plus two spare ideas; saved counts/env overrides are preserved. No production setting is changed by this branch. The feature-branch Editorial 3D sample workflow renders without secrets or a live database; review its MP4 before enabling the style.

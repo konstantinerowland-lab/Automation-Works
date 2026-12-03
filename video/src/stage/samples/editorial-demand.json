@@ -1,0 +1,413 @@
+{
+  "title": "The next job is outside the workshop",
+  "sequence": "editorial-demand",
+  "treatment": {
+    "name": "The product and the handoff",
+    "metaphor": "The same gate moves from product to enquiry to appointment",
+    "opening": "A finished fence with an empty next step",
+    "payoff": "The product returns after the enquiry is organised"
+  },
+  "alternatives": [
+    {
+      "name": "One address, three screens",
+      "metaphor": "An address travels intact",
+      "opening": "A request without an owner",
+      "payoff": "An appointment with context"
+    },
+    {
+      "name": "The unconnected dots",
+      "metaphor": "Gaps between tools",
+      "opening": "A busy inbox and an empty calendar",
+      "payoff": "A complete handoff"
+    }
+  ],
+  "cast": {
+    "business": "Cedarline Fence Co.",
+    "agency": "AutomationWorks",
+    "ctaWord": "FREE",
+    "ctaLine": "for a free business automation audit"
+  },
+  "cues": {},
+  "audioUrl": "",
+  "music": {
+    "url": "static:story/music-drive.mp3",
+    "volume": 0.15
+  },
+  "quiet": [
+    "cta"
+  ],
+  "beats": [
+    {
+      "id": "hook",
+      "shot": "product",
+      "scene": 0,
+      "narration": "Picture a fence crew. The [work] is finished. Tomorrow’s calendar is [empty].",
+      "audio": {
+        "from": 0,
+        "to": 3.757
+      },
+      "audioUrl": "static:stage/editorial/line-00.wav",
+      "hold": 0.12,
+      "subject": "product",
+      "action": "Picture a fence crew. The work is finished. Tomorrow's calendar is empty.",
+      "assets": [
+        "original procedural 3D kit"
+      ],
+      "composition": "close",
+      "camera": {
+        "from": "macro",
+        "to": "object"
+      },
+      "carry": [
+        "fence",
+        "enquiry"
+      ],
+      "transition": {
+        "move": "reveal",
+        "how": "Connect the recurring product and request across scale"
+      },
+      "interest": "Explain the missing handoff through a physical action"
+    },
+    {
+      "id": "place",
+      "shot": "neighbourhood",
+      "scene": 1,
+      "narration": "The problem starts [outside] the workshop. In someone else’s [backyard].",
+      "audio": {
+        "from": 0,
+        "to": 3.437
+      },
+      "audioUrl": "static:stage/editorial/line-01.wav",
+      "hold": 0.12,
+      "subject": "neighbourhood",
+      "action": "The problem starts outside the workshop. In someone else's backyard.",
+      "assets": [
+        "original procedural 3D kit"
+      ],
+      "composition": "wide",
+      "camera": {
+        "from": "world",
+        "to": "object"
+      },
+      "carry": [
+        "fence",
+        "enquiry"
+      ],
+      "transition": {
+        "move": "scale",
+        "how": "Connect the recurring product and request across scale"
+      },
+      "interest": "Explain the missing handoff through a physical action"
+    },
+    {
+      "id": "triggers",
+      "shot": "triggers",
+      "scene": 2,
+      "narration": "A new [dog]. A new [pool]. A gate that finally [gives out].",
+      "audio": {
+        "from": 0,
+        "to": 2.838
+      },
+      "audioUrl": "static:stage/editorial/line-02.wav",
+      "hold": 0.12,
+      "subject": "triggers",
+      "action": "A new dog. A new pool. A gate that finally gives out.",
+      "assets": [
+        "original procedural 3D kit"
+      ],
+      "composition": "medium",
+      "camera": {
+        "from": "object",
+        "to": "world"
+      },
+      "carry": [
+        "fence",
+        "enquiry"
+      ],
+      "transition": {
+        "move": "reveal",
+        "how": "Connect the recurring product and request across scale"
+      },
+      "interest": "Explain the missing handoff through a physical action"
+    },
+    {
+      "id": "demand",
+      "shot": "district",
+      "scene": 3,
+      "narration": "Different [homes]. Different days. The next customer is [somewhere] in this neighbourhood.",
+      "audio": {
+        "from": 0,
+        "to": 4.242
+      },
+      "audioUrl": "static:stage/editorial/line-03.wav",
+      "hold": 0.12,
+      "subject": "district",
+      "action": "Different homes. Different days. The next customer is somewhere in this neighbourhood.",
+      "assets": [
+        "original procedural 3D kit"
+      ],
+      "composition": "wide",
+      "camera": {
+        "from": "district",
+        "to": "world"
+      },
+      "carry": [
+        "fence",
+        "enquiry"
+      ],
+      "transition": {
+        "move": "scale",
+        "how": "Connect the recurring product and request across scale"
+      },
+      "interest": "Explain the missing handoff through a physical action"
+    },
+    {
+      "id": "sign",
+      "shot": "yard-sign",
+      "scene": 4,
+      "narration": "A sign beside the last job reaches the people who [pass it].",
+      "audio": {
+        "from": 0,
+        "to": 2.687
+      },
+      "audioUrl": "static:stage/editorial/line-04.wav",
+      "hold": 0.12,
+      "subject": "Cedarline Fence Co.",
+      "action": "A sign beside the last job reaches the people who pass it.",
+      "assets": [
+        "original procedural 3D kit"
+      ],
+      "composition": "close",
+      "camera": {
+        "from": "macro",
+        "to": "object"
+      },
+      "carry": [
+        "fence",
+        "enquiry"
+      ],
+      "transition": {
+        "move": "reveal",
+        "how": "Connect the recurring product and request across scale"
+      },
+      "interest": "Explain the missing handoff through a physical action",
+      "screen": {
+        "title": "Cedarline Fence Co.",
+        "body": "Fences. Gates. Repairs.",
+        "detail": "Ask about your next project."
+      }
+    },
+    {
+      "id": "gap",
+      "shot": "handoff",
+      "scene": 5,
+      "narration": "But an [enquiry] still needs a clear [next step].",
+      "audio": {
+        "from": 0,
+        "to": 2.106
+      },
+      "audioUrl": "static:stage/editorial/line-05.wav",
+      "hold": 0.12,
+      "subject": "New enquiry",
+      "action": "But an enquiry still needs a clear next step.",
+      "assets": [
+        "original procedural 3D kit"
+      ],
+      "composition": "close",
+      "camera": {
+        "from": "object",
+        "to": "mechanism"
+      },
+      "carry": [
+        "fence",
+        "enquiry"
+      ],
+      "transition": {
+        "move": "reveal",
+        "how": "Connect the recurring product and request across scale"
+      },
+      "interest": "Explain the missing handoff through a physical action",
+      "screen": {
+        "title": "New enquiry",
+        "body": "Can you replace our broken gate?",
+        "detail": "What happens after this message?"
+      }
+    },
+    {
+      "id": "response",
+      "shot": "phone",
+      "scene": 6,
+      "narration": "Start there. A reply asks for the [address], a photo, and a time that [works].",
+      "audio": {
+        "from": 0,
+        "to": 4.252
+      },
+      "audioUrl": "static:stage/editorial/line-06.wav",
+      "hold": 0.12,
+      "subject": "Cedarline Fence Co.",
+      "action": "Start there. A reply asks for the address, a photo, and a time that works.",
+      "assets": [
+        "original procedural 3D kit"
+      ],
+      "composition": "close",
+      "camera": {
+        "from": "object",
+        "to": "macro"
+      },
+      "carry": [
+        "fence",
+        "enquiry"
+      ],
+      "transition": {
+        "move": "reveal",
+        "how": "Connect the recurring product and request across scale"
+      },
+      "interest": "Explain the missing handoff through a physical action",
+      "screen": {
+        "title": "Cedarline Fence Co.",
+        "body": "Send your address and a photo of the gate.",
+        "detail": "Thursday afternoon works for us."
+      }
+    },
+    {
+      "id": "route",
+      "shot": "flow",
+      "scene": 7,
+      "narration": "Those details travel [together], from the message to the [estimate appointment].",
+      "audio": {
+        "from": 0,
+        "to": 3.367
+      },
+      "audioUrl": "static:stage/editorial/line-07.wav",
+      "hold": 0.12,
+      "subject": "Homeowner request",
+      "action": "Those details travel together, from the message to the estimate appointment.",
+      "assets": [
+        "original procedural 3D kit"
+      ],
+      "composition": "medium",
+      "camera": {
+        "from": "mechanism",
+        "to": "world"
+      },
+      "carry": [
+        "fence",
+        "enquiry"
+      ],
+      "transition": {
+        "move": "follow",
+        "how": "Connect the recurring product and request across scale"
+      },
+      "interest": "Explain the missing handoff through a physical action",
+      "screen": {
+        "title": "Homeowner request",
+        "body": "Gate replacement enquiry",
+        "detail": "Address and photo attached. Thursday afternoon.",
+        "next": "Thursday · 3:00 PM"
+      }
+    },
+    {
+      "id": "appointment",
+      "shot": "calendar",
+      "scene": 8,
+      "narration": "The homeowner knows [when]. The crew knows [where].",
+      "audio": {
+        "from": 0,
+        "to": 2.114
+      },
+      "audioUrl": "static:stage/editorial/line-08.wav",
+      "hold": 0.12,
+      "subject": "Cedarline Fence Co.",
+      "action": "The homeowner knows when. The crew knows where.",
+      "assets": [
+        "original procedural 3D kit"
+      ],
+      "composition": "close",
+      "camera": {
+        "from": "object",
+        "to": "macro"
+      },
+      "carry": [
+        "fence",
+        "enquiry"
+      ],
+      "transition": {
+        "move": "reveal",
+        "how": "Connect the recurring product and request across scale"
+      },
+      "interest": "Explain the missing handoff through a physical action",
+      "screen": {
+        "title": "Cedarline Fence Co.",
+        "body": "Thursday · 3:00 PM",
+        "detail": "Gate estimate"
+      }
+    },
+    {
+      "id": "payoff",
+      "shot": "payoff",
+      "scene": 9,
+      "narration": "Building the fence is one job. Building the [handoff] is another.",
+      "audio": {
+        "from": 0,
+        "to": 2.814
+      },
+      "audioUrl": "static:stage/editorial/line-09.wav",
+      "hold": 0.12,
+      "subject": "payoff",
+      "action": "Building the fence is one job. Building the handoff is another.",
+      "assets": [
+        "original procedural 3D kit"
+      ],
+      "composition": "wide",
+      "camera": {
+        "from": "world",
+        "to": "object"
+      },
+      "carry": [
+        "fence",
+        "enquiry"
+      ],
+      "transition": {
+        "move": "reveal",
+        "how": "Connect the recurring product and request across scale"
+      },
+      "interest": "Explain the missing handoff through a physical action"
+    },
+    {
+      "id": "cta",
+      "shot": "cta",
+      "scene": 10,
+      "narration": "At [AutomationWorks], we connect that process. Comment [FREE] for a free business automation audit.",
+      "audio": {
+        "from": 0,
+        "to": 5.079
+      },
+      "audioUrl": "static:stage/editorial/line-10.wav",
+      "hold": 0.35,
+      "subject": "cta",
+      "action": "At AutomationWorks, we connect that process. Comment FREE for a free business automation audit.",
+      "assets": [
+        "original procedural 3D kit"
+      ],
+      "composition": "medium",
+      "camera": {
+        "from": "world",
+        "to": "end"
+      },
+      "carry": [
+        "fence",
+        "enquiry"
+      ],
+      "transition": {
+        "move": "reveal",
+        "how": "Connect the recurring product and request across scale"
+      },
+      "interest": "Explain the missing handoff through a physical action"
+    }
+  ],
+  "sampleNotes": {
+    "story": "Illustrative mechanism; no agency client or historical results claimed.",
+    "narration": "Local Daniel preview voice. Production retains its configured budgeted narration service.",
+    "reference": "Production techniques studied; all geometry, script and screen textures are original."
+  }
+}

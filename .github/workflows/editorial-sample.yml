@@ -1,0 +1,42 @@
+name: Editorial 3D sample
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['video/**', '.github/workflows/editorial-sample.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: editorial-sample-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+      - name: Check types and render shot stills
+        working-directory: video
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          node render-editorial.mjs --preview --stills-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: editorial-3d-lookdev
+          path: video/out/editorial/
+          retention-days: 14
+      - name: Render original sample
+        working-directory: video
+        run: node render-editorial.mjs --preview --skip-stills
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editorial-3d-sample
+          path: video/out/editorial/
+          retention-days: 14

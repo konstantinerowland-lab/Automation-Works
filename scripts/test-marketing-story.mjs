@@ -293,7 +293,7 @@ async function runUntilMade(t, max = 12) {
 {
   assert.equal(cleanPlan({ videosPerDay: 15 }).videosPerDay, 15);
   assert.equal(cleanPlan({ videosPerDay: 99 }).videosPerDay, 20, 'at most 20 a day');
-  assert.equal(cleanPlan({ videosPerDay: 0 }).videosPerDay, 10, 'nonsense falls back to the default');
+  assert.equal(cleanPlan({ videosPerDay: 0 }).videosPerDay, 5, 'nonsense falls back to the default');
   const many = () => ({ ideas: Array.from({ length: 17 }, (_, i) => ({ ...IDEAS(1)().ideas[0], title: `Everyday problem number ${i + 1} ${'abcdefghijklmnopq'[i].repeat(5)}` })) });
   const t = setup({ ideas: many, plan: { mainStyle: 'story', videosPerDay: 15, cartoonsPerDay: 0, quality: '480p' } });
   await t.init();
@@ -581,18 +581,20 @@ async function runUntilMade(t, max = 12) {
 }
 
 // ---------------------------------------------------------------- the stage switch: directed, or the scene template
-{
+for (const direction of ['scenes', 'editorial']) {
   const t = setup({ ideas: IDEAS(1) });
   await t.init();
-  await t.store.setSetting('story_stage', true);
+  if (direction === 'scenes') await t.store.setSetting('story_stage', true);
+  else await t.store.setSetting('video_plan', { mainStyle: 'story', storyDirection: 'editorial' });
   await t.pipeline.tick();
   const [idea] = await t.store.listVideos({ sinceDay: '2026-12-01' });
   await t.pipeline.approveIdeas([idea.id]);
   const [v] = (await runUntilMade(t)).filter((x) => x.id === idea.id);
   assert.equal(v.status, 'render_queued');
   // the fake director answers with no usable plan: one retry, then the scene template, nothing stuck
-  const directed = t.client.calls.filter((c) => /creative director/.test(c.text));
+  const directed = t.client.calls.filter((c) => /creative director|You direct an original dimensional/.test(c.text));
   assert.equal(directed.length, 2, 'the director gets one retry');
+  if (direction === 'editorial') assert.match(directed[0].text, /### editorial-demand/);
   assert.equal(v.data.visualPlan, null);
   assert.match((await t.store.videoEvents([v.id])).map((e) => e.text).join('\n'), /Made with the scene template/);
   assert.ok(t.store._ledger.filter((l) => /creative direction/.test(l.detail || '')).length === 2, 'both attempts are on the spending log');

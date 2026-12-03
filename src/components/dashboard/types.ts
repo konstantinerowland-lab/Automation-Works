@@ -59,8 +59,8 @@ export interface DashState {
 }
 
 export interface VideoPlan {
-  mainStyle: 'story' | 'explainer'; videosPerDay: number; cartoonsPerDay: number; quality: '480p' | '720p';
-  perStyle: { story: number; explainer: number; cartoon480: number; cartoon720: number };
+  mainStyle: 'story' | 'explainer'; storyDirection?: 'scenes' | 'editorial'; videosPerDay: number; cartoonsPerDay: number; quality: '480p' | '720p';
+  perStyle: { story: number; editorial?: number; explainer: number; cartoon480: number; cartoon720: number };
   perDay: number; perMonth: number; cartoonsThatFit: number;
   look: { styleRef: string; music: string; styleRefFromEnv: boolean; musicFromEnv: boolean };
   styles: { key: Style; name: string }[];
