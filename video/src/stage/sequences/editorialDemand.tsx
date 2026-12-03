@@ -5,7 +5,7 @@ import { AbsoluteFill } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
 import { useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
-import { Block, Dog, Document, Fence, House, PALETTE, Phone, Tree, Yard, type ScreenContent } from '../editorial/models';
+import { Block, Dog, Document, Fence, House, PALETTE, Phone, Tree, Yard, YardSign, type ScreenContent } from '../editorial/models';
 import { Grain, Vignette } from '../fx';
 import { CommentCard } from '../inserts';
 import { lin, easeInOut } from '../iso';
@@ -32,11 +32,11 @@ const views: Record<EditorialShot, { eye: V3; target: V3; fov: number }> = {
   neighbourhood: { eye: [18, 17, 26], target: [0, 1, 2], fov: 40 },
   triggers: { eye: [12, 7, 16], target: [0, 1, 2], fov: 40 },
   district: { eye: [39, 40, 55], target: [0, 0, 0], fov: 45 },
-  'yard-sign': { eye: [5, 2.7, 9], target: [0, 1.5, 0], fov: 36 },
+  'yard-sign': { eye: [5, 2.7, 9], target: [0, 2.2, 0], fov: 38 },
   handoff: { eye: [4, 3, 13], target: [0, 1.8, 0], fov: 38 },
-  phone: { eye: [2, 2.8, 10], target: [0, 2.1, 0], fov: 36 },
+  phone: { eye: [2, 2.8, 10], target: [0, 2.65, 0], fov: 38 },
   flow: { eye: [6, 7, 25], target: [0, 2, 0], fov: 42 },
-  calendar: { eye: [-1.5, 2.8, 10], target: [0, 2.1, 0], fov: 37 },
+  calendar: { eye: [-1.5, 2.8, 10], target: [0, 2.7, 0], fov: 41 },
   payoff: { eye: [17, 11, 24], target: [0, 1, 2], fov: 40 },
   cta: { eye: [10, 9, 20], target: [0, 1, 2], fov: 40 },
 };
@@ -102,7 +102,7 @@ function Scene({ shot, t, p, content }: { shot: EditorialShot; t: number; p: num
   if (shot === 'yard-sign') return <group>
     <House at={[0, 0, -9]} /><Tree at={[-5, 0, -6]} scale={1.4} />
     <Block at={[0, 0.9, 0]} size={[0.12, 1.8, 0.12]} color="#7e8578" metal={0.4} />
-    <group position={[0, 2, 0]} scale={0.55}><Document content={content} rotation={[0, -0.12, 0]} /></group>
+    <YardSign content={content} />
     <group position={[0, 0, -3]}><Fence width={8} height={1.4} /></group>
   </group>;
   if (shot === 'phone') return <Phone content={content} at={[0, 2.2, 0]} rotation={[0.02, -0.12 + p * 0.16, -0.03]} />;
@@ -131,7 +131,7 @@ function EditorialFrame({ t, beat, index, plan, start, frames }: { t: number; be
   return <AbsoluteFill style={{ background: PALETTE.ink }}>
     <ThreeCanvas width={1080} height={1920} shadows camera={{ position: [5, 3, 10], fov: 38, near: 0.1, far: 250 }}
       gl={{ antialias: true, alpha: false, preserveDrawingBuffer: true }} dpr={plan.previewPixelRatio === 0.5 ? 0.5 : 1} style={{ filter: `brightness(${brightness})` }}>
-      <color attach="background" args={[PALETTE.ink]} /><fog attach="fog" args={[PALETTE.ink, 35, 110]} />
+      <color attach="background" args={[PALETTE.ink]} /><fog attach="fog" args={[PALETTE.ink, shot === 'district' ? 90 : 35, shot === 'district' ? 180 : 110]} />
       <ambientLight intensity={0.65} /><hemisphereLight args={['#b9c6bd', '#171d17', 1.5]} />
       <directionalLight position={[9, 16, 10]} intensity={3.4} color="#e9e5d4" castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-30} shadow-camera-right={30} shadow-camera-top={30} shadow-camera-bottom={-30} shadow-normalBias={0.04} />
       <directionalLight position={[-12, 8, -10]} intensity={1.6} color="#9bb2b0" />

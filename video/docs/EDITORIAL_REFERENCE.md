@@ -26,7 +26,7 @@ The important ingredients are true perspective, dimensional materials, restraine
 - Handoff, phone, flow, appointment document, product payoff, CTA.
 - One material palette and fence/house/phone family across all compositions.
 - Per-frame camera movement from Remotion time; no wall-clock animation or external image/video generation.
-- Instanced fence slats reduce draw calls in district views.
+- Instanced fence slats and batched static house, fence-frame, tree and lawn geometry reduce draw calls in district views.
 - Screens are populated from the plan on their first frame. A flow’s final step comes from `screen.next`, not a fixed sample appointment.
 - Existing stage captions, music rotation, voice timing, sound effects, review gates, spend reservations and render queue remain in use.
 

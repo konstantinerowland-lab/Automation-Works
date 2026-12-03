@@ -1,7 +1,8 @@
 // Original procedural models. No footage, meshes, logos or textures from the reference reel.
 // Coordinates use metres; every shot shares these materials and the same physical objects.
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { CanvasTexture, InstancedMesh, Object3D, SRGBColorSpace } from 'three';
+import { BoxGeometry, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, Float32BufferAttribute, IcosahedronGeometry, InstancedMesh, Object3D, SRGBColorSpace } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 export const PALETTE = { ink: '#0c1010', ivory: '#dddcd1', siding: '#a8aaa0', roof: '#343d3b', grass: '#4c5948', wood: '#86765c', orange: '#ff5b1f', glass: '#172b30' };
@@ -17,8 +18,32 @@ export function Block({ at = [0, 0, 0], size, color = PALETTE.ivory, bevel = 0, 
   </mesh>;
 }
 
+// Bake static parts into one vertex-coloured mesh. Moving parts stay independent.
+type Part = { geometry: BufferGeometry; at: V3; color: string; rotation?: V3 };
+const box = (at: V3, size: V3, color: string, bevel = 0): Part => ({ at, color, geometry: bevel ? new RoundedBoxGeometry(...size, 2, bevel) : new BoxGeometry(...size) });
+function combine(parts: Part[]) {
+  const obj = new Object3D();
+  const buffers = parts.map((part) => {
+    const g = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry;
+    obj.position.set(...part.at); obj.rotation.set(...(part.rotation || [0, 0, 0])); obj.updateMatrix(); g.applyMatrix4(obj.matrix);
+    const color = new Color(part.color); const data = new Float32Array(g.getAttribute('position').count * 3);
+    for (let i = 0; i < data.length; i += 3) { data[i] = color.r; data[i + 1] = color.g; data[i + 2] = color.b; }
+    g.setAttribute('color', new Float32BufferAttribute(data, 3)); return g;
+  });
+  const merged = mergeGeometries(buffers, false)!;
+  buffers.forEach((g) => g.dispose()); return merged;
+}
+function StaticMesh({ geometry, rough = 0.75 }: { geometry: BufferGeometry; rough?: number }) {
+  return <mesh geometry={geometry} castShadow receiveShadow><meshStandardMaterial vertexColors roughness={rough} /></mesh>;
+}
+
 export function Fence({ width = 6, height = 2.1, progress = 1, broken = false }: { width?: number; height?: number; progress?: number; broken?: boolean }) {
   const count = Math.round(width / 0.21);
+  const frame = useMemo(() => combine([
+    ...[-width / 2, width / 2].flatMap((x) => [box([x, height / 2, 0], [0.24, height + 0.18, 0.24], PALETTE.ivory, 0.025), box([x, height + 0.17, 0], [0.34, 0.1, 0.34], PALETTE.ivory, 0.02), box([x, 0.18, 0], [0.3, 0.28, 0.3], '#bfc1b7', 0.018)]),
+    ...[0.35, height - 0.3].map((y) => box([0, y, 0.045], [width, 0.14, 0.16], PALETTE.ivory, 0.012)),
+    box([width / 2 - 0.5, 1.05, -0.08], [0.15, 0.06, 0.08], '#303737', 0.012),
+  ]), [width, height]);
   const slats = useRef<InstancedMesh>(null);
   const slatShape = useMemo(() => new RoundedBoxGeometry(width / count - 0.018, height - 0.1, 0.075, 2, 0.009), [width, count, height]);
   useLayoutEffect(() => {
@@ -34,47 +59,39 @@ export function Fence({ width = 6, height = 2.1, progress = 1, broken = false }:
     slats.current.computeBoundingSphere();
   }, [width, height, progress, broken, count]);
   return <group>
-    {[-width / 2, width / 2].map((x) => <group key={x} position={[x, 0, 0]}>
-      <Block at={[0, height / 2, 0]} size={[0.24, height + 0.18, 0.24]} bevel={0.025} />
-      <Block at={[0, height + 0.17, 0]} size={[0.34, 0.1, 0.34]} bevel={0.02} />
-      <Block at={[0, 0.18, 0]} size={[0.3, 0.28, 0.3]} color="#bfc1b7" bevel={0.018} />
-    </group>)}
-    {[0.35, height - 0.3].map((y) => <Block key={y} at={[0, y, 0.045]} size={[width, 0.14, 0.16]} bevel={0.012} />)}
+    <StaticMesh geometry={frame} rough={0.6} />
     <instancedMesh ref={slats} args={[slatShape, undefined, count]} castShadow receiveShadow><meshStandardMaterial color={broken ? PALETTE.wood : PALETTE.ivory} roughness={0.42} /></instancedMesh>
-    <Block at={[width / 2 - 0.5, 1.05, -0.08]} size={[0.15, 0.06, 0.08]} color="#303737" bevel={0.012} metal={0.8} />
   </group>;
 }
 
 export function Tree({ at, scale = 1 }: { at: V3; scale?: number }) {
-  return <group position={at} scale={scale}>
-    <mesh position={[0, 1.1, 0]} castShadow><cylinderGeometry args={[0.13, 0.2, 2.2, 7]} /><meshStandardMaterial color="#514b3f" /></mesh>
-    {[[0, 3, 0, 1.35], [-0.7, 2.6, 0.3, 1], [0.7, 2.7, -0.2, 1.1], [0.1, 3.7, 0, 0.8]].map(([x, y, z, r], i) => <mesh key={i} position={[x, y, z]} castShadow>
-      <icosahedronGeometry args={[r, 1]} /><meshStandardMaterial color={['#43513e', '#55624c', '#4b5b43', '#657055'][i]} roughness={0.95} />
-    </mesh>)}
-  </group>;
+  const geometry = useMemo(() => combine([
+    { geometry: new CylinderGeometry(0.13, 0.2, 2.2, 7), at: [0, 1.1, 0], color: '#514b3f' },
+    ...[[0, 3, 0, 1.35], [-0.7, 2.6, 0.3, 1], [0.7, 2.7, -0.2, 1.1], [0.1, 3.7, 0, 0.8]].map(([x, y, z, r], i): Part => ({ geometry: new IcosahedronGeometry(r, 1), at: [x, y, z], color: ['#43513e', '#55624c', '#4b5b43', '#657055'][i] })),
+  ]), []);
+  return <group position={at} scale={scale}><StaticMesh geometry={geometry} rough={0.95} /></group>;
 }
 
 export function House({ at = [0, 0, 0], scale = 1, warm = false }: { at?: V3; scale?: number; warm?: boolean }) {
-  return <group position={at} scale={scale}>
-    <Block at={[0, 1.6, 0]} size={[5.5, 3.2, 4.6]} color={PALETTE.siding} bevel={0.025} />
-    {Array.from({ length: 17 }, (_, i) => <Block key={i} at={[0, 0.1 + i * 0.185, 2.31]} size={[5.5, 0.025, 0.025]} color="#7d857c" />)}
-    <mesh position={[0, 3.9, 0]} rotation={[0, Math.PI / 4, 0]} castShadow><coneGeometry args={[4.4, 1.9, 4]} /><meshStandardMaterial color={PALETTE.roof} /></mesh>
-    <Block at={[-1.7, 4.1, -0.7]} size={[0.55, 1.8, 0.55]} color="#75685a" bevel={0.02} />
-    {[-1.65, 1.65].map((x) => [0.95, 2.25].map((y) => <group key={`${x}-${y}`}>
-      <Block at={[x, y, 2.34]} size={[1.05, 0.95, 0.08]} color="#e5e4da" />
-      <Block at={[x, y, 2.39]} size={[0.86, 0.77, 0.04]} color={warm ? '#b1a27c' : PALETTE.glass} glow={warm ? 0.4 : 0} rough={0.1} />
-      <Block at={[x, y, 2.43]} size={[0.035, 0.8, 0.02]} /><Block at={[x, y, 2.43]} size={[0.86, 0.035, 0.02]} />
-    </group>))}
-    <Block at={[0, 0.95, 2.36]} size={[0.8, 1.9, 0.12]} color="#46524d" bevel={0.02} />
-    <Block at={[0.25, 0.95, 2.44]} size={[0.06, 0.06, 0.06]} color="#b9ad82" metal={0.8} />
-    {[0, 1, 2].map((i) => <Block key={i} at={[0, 0.1 + i * 0.11, 3.3 - i * 0.2]} size={[1.65, 0.2, 1.2 - i * 0.2]} color="#a5a89b" />)}
-  </group>;
+  const geometry = useMemo(() => {
+    const parts: Part[] = [box([0, 1.6, 0], [5.5, 3.2, 4.6], PALETTE.siding, 0.025)];
+    for (let i = 0; i < 17; i++) parts.push(box([0, 0.1 + i * 0.185, 2.31], [5.5, 0.025, 0.025], '#7d857c'));
+    parts.push({ geometry: new ConeGeometry(4.4, 1.9, 4), at: [0, 3.9, 0], rotation: [0, Math.PI / 4, 0], color: PALETTE.roof });
+    parts.push(box([-1.7, 4.1, -0.7], [0.55, 1.8, 0.55], '#75685a', 0.02));
+    for (const x of [-1.65, 1.65]) for (const y of [0.95, 2.25]) {
+      parts.push(box([x, y, 2.34], [1.05, 0.95, 0.08], '#e5e4da'), box([x, y, 2.39], [0.86, 0.77, 0.04], warm ? '#b1a27c' : PALETTE.glass), box([x, y, 2.43], [0.035, 0.8, 0.02], PALETTE.ivory), box([x, y, 2.43], [0.86, 0.035, 0.02], PALETTE.ivory));
+    }
+    parts.push(box([0, 0.95, 2.36], [0.8, 1.9, 0.12], '#46524d', 0.02), box([0.25, 0.95, 2.44], [0.06, 0.06, 0.06], '#b9ad82'));
+    for (let i = 0; i < 3; i++) parts.push(box([0, 0.1 + i * 0.11, 3.3 - i * 0.2], [1.65, 0.2, 1.2 - i * 0.2], '#a5a89b'));
+    return combine(parts);
+  }, [warm]);
+  return <group position={at} scale={scale}><StaticMesh geometry={geometry} /></group>;
 }
 
 export function Yard({ pool = false, gate = true, warm = false, outline = 0 }: { pool?: boolean; gate?: boolean; warm?: boolean; outline?: number }) {
+  const lawn = useMemo(() => combine([box([0, -0.18, 1.5], [12, 0.3, 16], PALETTE.grass, 0.06), ...Array.from({ length: 9 }, (_, i) => box([-5.3 + i * 1.3, -0.02, 2], [0.65, 0.02, 13], i % 2 ? '#4b5846' : '#53604d'))]), []);
   return <group>
-    <Block at={[0, -0.18, 1.5]} size={[12, 0.3, 16]} color={PALETTE.grass} bevel={0.06} />
-    {Array.from({ length: 9 }, (_, i) => <Block key={i} at={[-5.3 + i * 1.3, -0.02, 2]} size={[0.65, 0.02, 13]} color={i % 2 ? '#4b5846' : '#53604d'} />)}
+    <StaticMesh geometry={lawn} rough={0.95} />
     <House at={[0, 0, -3.2]} warm={warm} />
     <Tree at={[-4.5, 0, -3]} scale={1.25} /><Tree at={[4.7, 0, -2]} scale={1.05} />
     {gate && <group position={[0, 0, 7.2]}><Fence width={10.5} height={1.65} /></group>}
@@ -110,6 +127,22 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
   }
   ctx.fillText(row, x, y);
   return y + line;
+}
+
+export function YardSign({ content }: { content: ScreenContent }) {
+  const texture = useMemo(() => {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 640;
+    const x = c.getContext('2d')!; x.fillStyle = PALETTE.ivory; x.fillRect(0, 0, 1024, 640);
+    x.fillStyle = PALETTE.orange; x.fillRect(0, 0, 1024, 22);
+    x.fillStyle = '#222d28'; x.font = 'bold 49px Arial'; wrap(x, content.title, 65, 110, 895, 58);
+    x.font = 'bold 43px Arial'; wrap(x, content.body, 65, 270, 895, 56);
+    x.fillStyle = '#5f6a61'; x.font = '32px Arial'; wrap(x, content.detail || '', 65, 540, 895, 39);
+    const map = new CanvasTexture(c); map.colorSpace = SRGBColorSpace; return map;
+  }, [content.title, content.body, content.detail]);
+  return <group position={[0, 2, 0]} rotation={[0, -0.12, 0]}>
+    <Block size={[3.5, 2.2, 0.1]} color={PALETTE.ivory} bevel={0.025} />
+    <mesh position={[0, 0, 0.056]}><planeGeometry args={[3.42, 2.12]} /><meshBasicMaterial map={texture} /></mesh>
+  </group>;
 }
 
 export function useScreen(content: ScreenContent, kind: 'phone' | 'document' | 'calendar' = 'phone') {
