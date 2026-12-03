@@ -7,6 +7,7 @@
 // variants can be compared on retention alone.
 import type { Beat, VisualPlan } from '../plan';
 import plan from './plumber-full.json';
+import short from './plumber-short.json';
 
 export const PLUMBER_FULL_PLAN = plan as unknown as VisualPlan;
 
@@ -62,3 +63,17 @@ export const PLUMBER_HOOKS: Hook[] = [
 ];
 
 export const PLUMBER_VARIANTS = PLUMBER_HOOKS.map((h) => withOpening(PLUMBER_FULL_PLAN, h));
+
+/** The tightened cut (about 40 s): opens on the yes, one development per beat, ends on the offer. */
+export const PLUMBER_SHORT_PLAN = short as unknown as VisualPlan;
+/** The same cut for platforms that can't DM a commenter (TikTok, YouTube): the link in the profile. */
+export const PLUMBER_SHORT_LINK_PLAN: VisualPlan = {
+  ...PLUMBER_SHORT_PLAN,
+  cast: { ...PLUMBER_SHORT_PLAN.cast, ctaMode: 'link' },
+  beats: PLUMBER_SHORT_PLAN.beats.map((b) => b.id !== 'cta' ? b : {
+    ...b,
+    narration: 'Losing jobs between the quote and the follow-up? Tap the [link] in our profile to book your free business automation audit.',
+    audioUrl: 'https://cdn.creativeclaw.co/u/53727f5c/audio/06eb20ae-bbf0-4bdc-a5e5-d8dfc3597063.mp3',
+    audio: { from: 0, to: 6.65 },
+  }),
+};

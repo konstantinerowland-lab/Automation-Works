@@ -170,7 +170,7 @@ export function CalendarInsert({ x = 540, y = 600, p, t, day, at, title, time, a
           {t >= at && (
             <div style={{ position: 'absolute', left: 130, right: 26, top: 12 + slot * 94, height: 150, borderRadius: 18, background: accent ? ACCENT : '#5d6670', color: '#fff', padding: '18px 24px', transform: `translateX(${(1 - k) * 420}px)`, opacity: clamp01(k * 2), boxShadow: '0 16px 30px rgba(0,0,0,0.3)' }}>
               <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: 1.5, opacity: 0.85 }}>BOOKED · {time}</div>
-              <div style={{ fontSize: 38, fontWeight: 800, marginTop: 6 }}>{title}</div>
+              <div style={{ fontSize: title.length > 16 ? 32 : 38, fontWeight: 800, marginTop: 6, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{title}</div>
             </div>
           )}
         </div>

@@ -1,0 +1,280 @@
+{
+  "title": "The yes the plumber never saw",
+  "sequence": "quiet-yes-short",
+  "treatment": {
+    "name": "The unseen yes",
+    "metaphor": "a yes with nobody to receive it",
+    "opening": "The customer says yes; the plumber never knows",
+    "payoff": "With an automatic check-in, the yes reaches him and Friday is booked"
+  },
+  "cast": {
+    "business": "Northside Plumbing",
+    "owner": "Sam",
+    "competitor": "Dave's Plumbing",
+    "competitorName": "Dave",
+    "partner": "Alex",
+    "ask": "So, the water heater. Go with Sam?",
+    "yes": "Yes. He'll probably call tomorrow.",
+    "checkIn": "Hi, just checking in on that quote",
+    "booked": "Friday · 9:00 AM",
+    "reply": "Yes! Can you do Friday?",
+    "quoteRef": "Quote #204",
+    "lostReason": "Too expensive",
+    "customer": "Jordan",
+    "bookedDay": "Friday",
+    "realReason": "No follow-up",
+    "accept": "Yes, let's go ahead!",
+    "agency": "AutomationWorks",
+    "endLine": "Automatic follow-ups for trades that quote",
+    "endAction": "Free consultation · link in bio",
+    "ctaMode": "comment",
+    "ctaWord": "FREE",
+    "linkHost": "automationworks.ca",
+    "linkPath": "/free-audit",
+    "linkTitle": "Where is your business losing leads?",
+    "linkSub": "Free audit · no call required",
+    "dmText": "Here's your link to book your free business automation audit."
+  },
+  "quote": {
+    "job": "Water heater swap",
+    "items": [
+      [
+        "New tank and parts",
+        900
+      ],
+      [
+        "Labour and removal",
+        500
+      ]
+    ]
+  },
+  "opening": "unseen-yes",
+  "cues": {
+    "yes": "hook:yes",
+    "sink": "unseen:sink",
+    "van": "unseen:van",
+    "check": "rival:check",
+    "booked": "rival:booked",
+    "marks": "misread:marked",
+    "silence": "reframe:silence",
+    "checks": "fix:checks",
+    "reaches": "share:reaches",
+    "friday": "share:friday",
+    "comment": "cta:comment",
+    "link": "cta:link"
+  },
+  "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/ca840c98-d5ed-4212-bdf7-6baec269fe98.mp3",
+  "music": {
+    "url": "static:story/music-clock.mp3",
+    "volume": 0.12
+  },
+  "beats": [
+    {
+      "id": "hook",
+      "narration": "The customer said [yes]. The plumber never knew.",
+      "audio": {
+        "from": 0,
+        "to": 3.51
+      },
+      "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/ca840c98-d5ed-4212-bdf7-6baec269fe98.mp3",
+      "hold": 0.5,
+      "subject": "The customer's phone, then the plumber's",
+      "action": "She replies yes to Sam's quote; the same yes lands on a locked phone that shrinks onto the dashboard of an empty van",
+      "assets": [],
+      "composition": "close",
+      "camera": {
+        "from": "tableClose",
+        "to": "vanClose"
+      },
+      "carry": [],
+      "transition": {
+        "move": "follow",
+        "how": ""
+      },
+      "interest": "A yes and nobody to receive it, before anything is explained",
+      "phrases": [
+        {
+          "text": "The customer said [yes].",
+          "at": 0.05,
+          "end": 1.46
+        },
+        {
+          "text": "The plumber never knew.",
+          "at": 2.0,
+          "end": 3.45
+        }
+      ]
+    },
+    {
+      "id": "unseen",
+      "narration": "Sam was [under a sink] across town, and his phone was out in the [van].",
+      "audio": {
+        "from": 0,
+        "to": 4.09
+      },
+      "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/2ab31f2b-bdcd-41a2-9135-b515908aaae8.mp3",
+      "hold": 0.2,
+      "subject": "Sam at a job, his phone in the van",
+      "action": "From Sam under a sink, the camera travels back across town to the van where the yes waits unread",
+      "assets": [],
+      "composition": "close",
+      "camera": {
+        "from": "job",
+        "to": "van"
+      },
+      "carry": [],
+      "transition": {
+        "move": "follow",
+        "how": ""
+      },
+      "interest": "The distance between the man and the message"
+    },
+    {
+      "id": "rival",
+      "narration": "The next day, another plumber texted to [check in]. Jordan [booked] him for Friday.",
+      "audio": {
+        "from": 0,
+        "to": 4.87
+      },
+      "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/6768af3f-bad1-40d0-b1c9-dc7f4bae8b69.mp3",
+      "hold": 0.5,
+      "subject": "Another plumber's check-in, then his calendar",
+      "action": "A grey van pulls up; his check-in and her reply; the booking slides into his Friday",
+      "assets": [],
+      "composition": "close",
+      "camera": {
+        "from": "street",
+        "to": "street"
+      },
+      "carry": [],
+      "transition": {
+        "move": "follow",
+        "how": ""
+      },
+      "interest": "The same yes, given to whoever asked",
+      "tag": "Next day"
+    },
+    {
+      "id": "misread",
+      "narration": "Sam never found out why. He marked the quote [too expensive].",
+      "audio": {
+        "from": 0,
+        "to": 4.56
+      },
+      "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/7c5572fb-4632-4842-898e-633b6a045242.mp3",
+      "hold": 0.0,
+      "subject": "The quote, stamped with the wrong reason",
+      "action": "Sam by his van at night; the quote fills the frame and gets stamped; his phone still shows 1 unread",
+      "assets": [],
+      "composition": "close",
+      "camera": {
+        "from": "samAlone",
+        "to": "samAlone"
+      },
+      "carry": [],
+      "transition": {
+        "move": "follow",
+        "how": ""
+      },
+      "interest": "We know he is wrong, and the proof is in his van",
+      "tag": "That night"
+    },
+    {
+      "id": "reframe",
+      "narration": "It wasn't the price. It was the [silence].",
+      "audio": {
+        "from": 0,
+        "to": 3.04
+      },
+      "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/be7e988c-2993-44b7-b9e5-aab5418b5374.mp3",
+      "hold": 0.4,
+      "subject": "The same quote",
+      "action": "The stamp is struck out and the real reason written under it",
+      "assets": [],
+      "composition": "close",
+      "camera": {
+        "from": "samAlone",
+        "to": "samAlone"
+      },
+      "carry": [],
+      "transition": {
+        "move": "follow",
+        "how": ""
+      },
+      "interest": "The correction, on the same page"
+    },
+    {
+      "id": "fix",
+      "narration": "At [AutomationWorks], we set up a text that checks in two days after every quote.",
+      "audio": {
+        "from": 0,
+        "to": 5.03
+      },
+      "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/c2b089bc-0497-4d02-8912-98f2ee0fcf43.mp3",
+      "hold": 0.3,
+      "subject": "The customer's phone",
+      "action": "Sam is still under a sink; an automatic check-in lands on her phone and she replies yes",
+      "assets": [],
+      "composition": "close",
+      "camera": {
+        "from": "job",
+        "to": "tableClose"
+      },
+      "carry": [],
+      "transition": {
+        "move": "follow",
+        "how": ""
+      },
+      "interest": "Nothing about Sam changes; one message does",
+      "tag": "Two days after the quote"
+    },
+    {
+      "id": "share",
+      "narration": "This time, Jordan's [yes] reaches Sam, and [Friday] is booked.",
+      "audio": {
+        "from": 0,
+        "to": 4.71
+      },
+      "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/4c325356-f2dd-4339-9faa-22cc0c2e9c22.mp3",
+      "hold": 0.4,
+      "subject": "Sam's van and calendar",
+      "action": "The yes flies to Sam's van; his calendar books Friday; the van leaves for the job",
+      "assets": [],
+      "composition": "close",
+      "camera": {
+        "from": "town",
+        "to": "vanClose"
+      },
+      "carry": [],
+      "transition": {
+        "move": "follow",
+        "how": ""
+      },
+      "interest": "The opening failure, resolved with the same objects"
+    },
+    {
+      "id": "cta",
+      "narration": "Losing jobs between the quote and the follow-up? Comment [FREE] and we'll DM you a link to book your free business automation audit.",
+      "audio": {
+        "from": 0,
+        "to": 7.35
+      },
+      "audioUrl": "https://cdn.creativeclaw.co/u/53727f5c/audio/b88b9978-82a1-4f47-9a77-bd06a0b8aed3.mp3",
+      "hold": 1.2,
+      "subject": "The offer",
+      "action": "COMMENT FREE, then the message it sends and a preview of the audit booking page",
+      "assets": [],
+      "composition": "close",
+      "camera": {
+        "from": "road",
+        "to": "road"
+      },
+      "carry": [],
+      "transition": {
+        "move": "follow",
+        "how": ""
+      },
+      "interest": "One clear next step"
+    }
+  ]
+}
