@@ -9,24 +9,24 @@ import type React from 'react';
 import { AbsoluteFill, Easing, interpolate } from 'remotion';
 import { C } from './theme';
 
-const SW = 1080, SH = 1920;
-const GROUND = 820;               // top of the pavement, in world units
+export const SW = 1080, SH = 1920;
+export const GROUND = 820;               // top of the pavement, in world units
 const ROAD_TOP = 850, ROAD_BOTTOM = 1010, LANE_FAR = 905, LANE_NEAR = 990;
 const WORLD_MIN = -600, WORLD_MAX = 4800;
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-const ease = (t: number, a: number, b: number) => interpolate(t, [a, b], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
-const hash = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-const wrap = (v: number, min: number, max: number) => { const r = max - min; return ((((v - min) % r) + r) % r) + min; };
+export const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
+export const ease = (t: number, a: number, b: number) => interpolate(t, [a, b], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+export const hash = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+export const wrap = (v: number, min: number, max: number) => { const r = max - min; return ((((v - min) % r) + r) % r) + min; };
 
 // ------------------------------------------------------------------ time of day
 
 export type Tod = 'day' | 'dusk' | 'night';
-interface Pal {
+export interface Pal {
   sky: [string, string, string]; far: string; wall: string[]; roof: string; trim: string; inside: string;
   pave: string; kerb: string; road: string; under: string; tree: string[]; trunk: string; glass: string;
   lit: number; stars: number; lamps: boolean; dash: string; sign: string; cloud: string; cloudOpacity: number;
 }
-const PAL: Record<Tod, Pal> = {
+export const PAL: Record<Tod, Pal> = {
   day: {
     sky: ['#454e58', '#69737c', '#8b9399'], far: '#5f676f', wall: ['#8a9097', '#979da3', '#7d838a', '#a0a5aa'], roof: '#555b62', trim: '#666c73', inside: '#5c6167',
     pave: '#6a6f75', kerb: '#7b8086', road: '#43474c', under: '#34373b', tree: ['#56625b', '#4e5a54', '#5d6a63'], trunk: '#4a4540', glass: '#5a6a78',
@@ -123,41 +123,70 @@ const ROTATION: Record<Loc, ShotName[]> = {
   street: ['street_wide', 'road', 'houses'],
 };
 
-export interface PlannedShot { name: ShotName; from: number; open: boolean }
+export interface PlannedShot { name: ShotName; from: number; open: boolean; set?: string; k?: number }
 export interface ScenePlan { loc: Loc; tod: Tod; hour?: number; fx: Fx; shots: PlannedShot[]; lead: number }
 
+/** The street's own places, for the world_* set ids the writer can pick. */
+const WORLD_SETS: Record<string, Loc> = { world_business: 'biz', world_home: 'home', world_street: 'street', world_site: 'site' };
+
 /**
- * The shot list for a story: each scene's place, time of day and framings. A scene cuts again every
- * ~3 seconds (at most three framings), so there is always something new on screen.
+ * The shot list for a story: each scene's place, time of day and framings. A scene plays in front of
+ * the drawn set the writer picked for it (a backyard dig, a kitchen ticket rail; `drawn` says which
+ * ids exist), or else on the street; it cuts again every ~3 seconds (at most three framings), so
+ * there is always something new on screen.
  */
-export function planStory(scenes: { kind: string; label: string; voiceover: string; frames: number; backdrop?: string | null; lines?: { flag: string }[] }[]): ScenePlan[] {
-  const used: Record<Loc, number> = { biz: 0, home: 0, site: 0, street: 0 };
+export function planStory(
+  scenes: { kind: string; label: string; voiceover: string; frames: number; backdrop?: string | null; set?: string | null; sets?: string[] | null; lines?: { flag: string }[] }[],
+  drawn: (id: string) => boolean = () => false,
+): ScenePlan[] {
+  const used: Record<string, number> = { biz: 0, home: 0, site: 0, street: 0 };
   let tod: Tod = 'dusk';
-  let lastLoc: Loc | null = null;
+  let lastPlace: string | null = null;
   return scenes.map((s) => {
     const backdrop = s.backdrop || '';
-    const loc = locOf(s.kind, backdrop);
+    const ids = [...(s.sets || []), s.set || ''].filter((id, i, a) => id && a.indexOf(id) === i);
+    const setId = ids[0] || '';
+    const onStreet = ['street', 'fix', 'share'].includes(s.kind);
+    // The drawn sets this scene cuts between (the main one first).
+    const own = onStreet ? [] : ids.filter(drawn).slice(0, 3);
+    const ownSet = own[0] || '';
+    const loc: Loc = WORLD_SETS[setId] && !onStreet ? WORLD_SETS[setId] : locOf(s.kind, backdrop);
+    const place = ownSet ? `set:${ownSet}` : loc;
     const when = timeOf(`${s.label} ${backdrop}`);
     if (when.tod) tod = when.tod;
     const fx: Fx = s.kind === 'street' ? 'pins'
       : ['call', 'call_log'].includes(s.kind) ? 'ring'
       : s.kind === 'pile' ? 'mail'
       : ['fix', 'printout'].includes(s.kind) || (s.kind === 'calendar' && (s.lines || []).some((l) => l.flag === 'good')) ? 'glow' : '';
-    const count = s.frames >= 200 ? 3 : s.frames >= 96 ? 2 : 1;
-    const list = s.kind === 'street' ? ['street_wide', 'houses'] as ShotName[]
-      : s.kind === 'place' ? ['biz_cut', 'biz_up'] as ShotName[]
-      : s.kind === 'fix' ? ['biz_ext', 'biz_cut', 'street_wide'] as ShotName[]
-      : ROTATION[loc];
-    const offset = ['street', 'place', 'fix'].includes(s.kind) ? 0 : used[loc];
-    used[loc] += count;
-    const shots: PlannedShot[] = Array.from({ length: count }, (_, k) => ({
-      name: list[(offset + k) % list.length],
-      from: Math.round((s.frames * k) / count),
-      open: k === 0 && loc !== lastLoc,
-    }));
-    // A new place gets a beat of the world on its own before the scene's phone or paper comes in.
-    const lead = loc !== lastLoc && !['moment', 'street', 'place'].includes(s.kind) ? 8 : 0;
-    lastLoc = loc;
+    // A new framing about every 2 seconds (at most four per scene), and at least one per drawn set.
+    const count = Math.min(4, Math.max(1, own.length, Math.round(s.frames / 60)));
+    let shots: PlannedShot[];
+    if (own.length) {
+      // Cut between the sets in turn, each carrying on through its own framings across scenes.
+      shots = Array.from({ length: count }, (_, k) => {
+        const id = own[k % own.length];
+        const key = `set:${id}`;
+        const n = used[key] || 0;
+        used[key] = n + 1;
+        return { name: 'street_wide' as ShotName, set: id, k: n, from: Math.round((s.frames * k) / count), open: false };
+      });
+    } else {
+      const offset = !['street', 'place', 'fix'].includes(s.kind) ? used[place] || 0 : 0;
+      used[place] = offset + count;
+      const list = s.kind === 'street' ? ['street_wide', 'houses'] as ShotName[]
+        : s.kind === 'place' ? ['biz_cut', 'biz_up'] as ShotName[]
+        : s.kind === 'fix' ? ['biz_ext', 'biz_cut', 'street_wide'] as ShotName[]
+        : ROTATION[loc];
+      shots = Array.from({ length: count }, (_, k) => ({
+        name: list[(offset + k) % list.length],
+        from: Math.round((s.frames * k) / count),
+        open: k === 0 && place !== lastPlace,
+      }));
+    }
+    // The picture gets a beat on its own before the scene's phone or paper comes in: most of a
+    // second in front of a drawn set (it's what the line is about), a moment at a new street place.
+    const lead = ['moment', 'street', 'place'].includes(s.kind) ? 0 : own.length ? 24 : place !== lastPlace ? 8 : 0;
+    lastPlace = place;
     return { loc, tod, hour: when.hour, fx, shots, lead };
   });
 }
@@ -204,9 +233,9 @@ function shotCamera(name: ShotName, t: number, frame: number): Cam {
 
 // ------------------------------------------------------------------ small pieces
 
-const Glow = ({ x, y, rx, ry, o = 1 }: { x: number; y: number; rx: number; ry: number; o?: number }) => <ellipse cx={x} cy={y} rx={rx} ry={ry} fill="url(#glow)" opacity={o} />;
+export const Glow = ({ x, y, rx, ry, o = 1 }: { x: number; y: number; rx: number; ry: number; o?: number }) => <ellipse cx={x} cy={y} rx={rx} ry={ry} fill="url(#glow)" opacity={o} />;
 
-function Win({ x, y, w, h, lit, pal }: { x: number; y: number; w: number; h: number; lit: boolean; pal: Pal }) {
+export function Win({ x, y, w, h, lit, pal }: { x: number; y: number; w: number; h: number; lit: boolean; pal: Pal }) {
   return (
     <g>
       {lit && <Glow x={x + w / 2} y={y + h / 2} rx={w * 1.5} ry={h * 1.2} />}
@@ -219,7 +248,7 @@ function Win({ x, y, w, h, lit, pal }: { x: number; y: number; w: number; h: num
 
 interface PersonProps { x: number; y: number; pose?: 'stand' | 'walk' | 'sit'; phase?: number; hat?: boolean; tone?: string; phone?: boolean; apron?: boolean; face?: 1 | -1 }
 /** A tiny faceless person; (x, y) is where they meet the floor. */
-function Person({ x, y, pose = 'stand', phase = 0, hat = false, tone = '#8a9099', phone = false, apron = false, face = 1 }: PersonProps) {
+export function Person({ x, y, pose = 'stand', phase = 0, hat = false, tone = '#8a9099', phone = false, apron = false, face = 1 }: PersonProps) {
   const sit = pose === 'sit';
   const swing = pose === 'walk' ? Math.sin(phase) * 7 : 0;
   const hip = sit ? y - 28 : y - 26;
@@ -249,7 +278,7 @@ function Person({ x, y, pose = 'stand', phase = 0, hat = false, tone = '#8a9099'
   );
 }
 
-function Wheel({ x, y, r, spin }: { x: number; y: number; r: number; spin: number }) {
+export function Wheel({ x, y, r, spin }: { x: number; y: number; r: number; spin: number }) {
   return (
     <g transform={`rotate(${spin} ${x} ${y})`}>
       <circle cx={x} cy={y} r={r} fill="#111214" />
@@ -259,11 +288,11 @@ function Wheel({ x, y, r, spin }: { x: number; y: number; r: number; spin: numbe
   );
 }
 
-type VKind = 'van' | 'pickup' | 'car' | 'semi' | 'delivery' | 'bike';
+export type VKind = 'van' | 'pickup' | 'car' | 'semi' | 'delivery' | 'bike';
 const V_LEN: Record<VKind, number> = { van: 158, pickup: 170, car: 142, semi: 330, delivery: 142, bike: 64 };
 
 /** A vehicle on the road; (x, y) is its back end at road level, `dir` the way it drives. */
-function Vehicle({ kind, x, y, dir, frame, tint, brand, lights }: { kind: VKind; x: number; y: number; dir: 1 | -1; frame: number; tint: string; brand?: string; lights: boolean }) {
+export function Vehicle({ kind, x, y, dir, frame, tint, brand, lights }: { kind: VKind; x: number; y: number; dir: 1 | -1; frame: number; tint: string; brand?: string; lights: boolean }) {
   const len = V_LEN[kind];
   const spin = (frame * 14) % 360;
   const tf = dir === 1 ? `translate(${x} ${y})` : `translate(${x + len} ${y}) scale(-1 1)`;
@@ -327,7 +356,7 @@ function Vehicle({ kind, x, y, dir, frame, tint, brand, lights }: { kind: VKind;
   return <g transform={tf}>{beam}{body}{kind !== 'bike' && tail}{kind !== 'bike' && head}</g>;
 }
 
-function Tree({ x, r, frame, pal, i }: { x: number; r: number; frame: number; pal: Pal; i: number }) {
+export function Tree({ x, r, frame, pal, i }: { x: number; r: number; frame: number; pal: Pal; i: number }) {
   const sway = Math.sin(frame / 40 + i) * 1.4;
   return (
     <g transform={`rotate(${sway} ${x} ${GROUND})`}>
@@ -339,7 +368,7 @@ function Tree({ x, r, frame, pal, i }: { x: number; r: number; frame: number; pa
   );
 }
 
-function Lamp({ x, pal }: { x: number; pal: Pal }) {
+export function Lamp({ x, pal }: { x: number; pal: Pal }) {
   return (
     <g>
       {pal.lamps && <path d={`M ${x + 22} ${GROUND - 168} L ${x - 40} ${GROUND} L ${x + 84} ${GROUND} Z`} fill="url(#cone)" />}
@@ -350,7 +379,7 @@ function Lamp({ x, pal }: { x: number; pal: Pal }) {
   );
 }
 
-function Smoke({ x, y, frame, i }: { x: number; y: number; frame: number; i: number }) {
+export function Smoke({ x, y, frame, i }: { x: number; y: number; frame: number; i: number }) {
   return (
     <g>
       {[0, 1, 2, 3].map((k) => {
@@ -361,7 +390,7 @@ function Smoke({ x, y, frame, i }: { x: number; y: number; frame: number; i: num
   );
 }
 
-function Clock({ x, y, r, hour, frame }: { x: number; y: number; r: number; hour?: number; frame: number }) {
+export function Clock({ x, y, r, hour, frame }: { x: number; y: number; r: number; hour?: number; frame: number }) {
   const h = hour ?? 14 + frame / 900;
   const mAngle = (h % 1) * 360 + frame * 0.4;
   const hAngle = ((h % 12) / 12) * 360 + frame * 0.03;
@@ -374,14 +403,14 @@ function Clock({ x, y, r, hour, frame }: { x: number; y: number; r: number; hour
   );
 }
 
-const Desk = ({ x, y, w = 86 }: { x: number; y: number; w?: number }) => (
+export const Desk = ({ x, y, w = 86 }: { x: number; y: number; w?: number }) => (
   <g>
     <rect x={x} y={y} width={w} height={6} fill="#5a6068" />
     <rect x={x + 4} y={y + 6} width={4} height={GROUND - y > 0 ? 34 : 34} fill="#454a52" />
     <rect x={x + w - 8} y={y + 6} width={4} height={34} fill="#454a52" />
   </g>
 );
-const Monitor = ({ x, y, on = true }: { x: number; y: number; on?: boolean }) => (
+export const Monitor = ({ x, y, on = true }: { x: number; y: number; on?: boolean }) => (
   <g>
     {on && <circle cx={x + 20} cy={y + 14} r={30} fill="#9fc6e8" opacity={0.12} />}
     <rect x={x} y={y} width={40} height={28} rx={3} fill={on ? '#9fb6cc' : '#30343a'} />

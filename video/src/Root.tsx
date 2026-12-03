@@ -3,6 +3,7 @@ import { ServiceDemo, type DemoProps, FPS } from './ServiceDemo';
 import { ServiceDemoV2, type DemoV2Props } from './ServiceDemoV2';
 import { CartoonEpisode, type CartoonProps } from './CartoonEpisode';
 import { StoryExplainer, type StoryProps, END_FRAMES, storyFrames } from './StoryExplainer';
+import { SetSheet } from './sets/SetSheet';
 
 // The first story (curiosity first, the company only at the end). Without narration files the
 // scenes are timed by their words, which is enough to check the look and the timing.
@@ -53,6 +54,15 @@ const SAMPLE_V2: DemoV2Props = { ...SAMPLE, format: 'pov', music: null, scenes: 
 
 export const Root = () => (
   <>
+  <Composition
+    id="SetSheet"
+    component={SetSheet}
+    width={1080}
+    height={1920}
+    fps={FPS}
+    durationInFrames={600}
+    defaultProps={{ ids: ['backyard_dig'], tod: 'day' as const, shot: 0, industry: 'Construction and contracting', business: 'Stonecrest Landscaping', ring: false }}
+  />
   <Composition
     id="StoryExplainer"
     component={StoryExplainer}

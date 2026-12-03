@@ -10,6 +10,8 @@ import { AbsoluteFill, Audio, Easing, Img, Sequence, interpolate, spring, static
 import { Logo } from './ServiceDemo';
 import { C } from './theme';
 import { WorldView, kitFor, planStory } from './World';
+import { SET_BY_ID } from './sets';
+import { SetView } from './sets/SetView';
 
 export const FPS = 30;
 export const END_FRAMES = 84;
@@ -20,6 +22,10 @@ export interface StoryScene {
   audioUrl?: string | null; audioFrom?: number | null; voiceSeconds?: number | null; frames: number;
   /** Where this beat happens, in the writer's words: picks the place in the world and the time of day. */
   backdrop?: string | null;
+  /** The drawn set this beat plays in front of (video/src/sets), or a world_* place on the street. */
+  set?: string | null;
+  /** More drawn sets the beat cuts between (the main one first); `set` is the older single pick. */
+  sets?: string[] | null;
 }
 export interface StoryProps extends Record<string, unknown> {
   title: string; industry: string; business: string;
@@ -671,7 +677,7 @@ export const StoryExplainer = (props: StoryProps) => {
   for (const s of scenes) { starts.push(acc); acc += s.frames; }
   const endAt = acc;
   const kit = kitFor(props.industry, props.business);
-  const plan = planStory(scenes);
+  const plan = planStory(scenes, (id) => Boolean(SET_BY_ID[id]));
   const current = frame >= endAt ? -1 : Math.max(0, starts.findLastIndex((st) => st <= frame));
   const words = captionWords(scenes, starts);
   // A quick zoom punch on every highlighted word.
@@ -699,11 +705,17 @@ export const StoryExplainer = (props: StoryProps) => {
     const shot = p.shots[k];
     const Comp = LIBRARY[s.kind] || LIBRARY.checklist;
     const lt = Math.max(0, t - p.lead);
-    world = <WorldView shot={shot.name} t={t - shot.from} frame={frame} tod={p.tod} hour={p.hour} kit={kit} fx={p.fx} fxT={t} open={shot.open} low={CARDS.has(s.kind) ? (p.lead ? ease(t, p.lead, p.lead + 12) : 1) : 0} />;
+    const low = CARDS.has(s.kind) ? (p.lead ? ease(t, p.lead, p.lead + 12) : 1) : 0;
+    world = shot.set
+      ? <SetView set={shot.set} shot={shot.k || 0} t={t - shot.from} frame={frame} tod={p.tod} hour={p.hour} kit={kit} fx={p.fx} low={low} />
+      : <WorldView shot={shot.name} t={t - shot.from} frame={frame} tod={p.tod} hour={p.hour} kit={kit} fx={p.fx} fxT={t} open={shot.open} low={low} />;
     scene = (
       <>
-        {FLOATING.has(s.kind) && <AbsoluteFill style={{ background: 'radial-gradient(ellipse 70% 48% at 50% 54%, rgba(11,12,14,0.5) 0%, rgba(11,12,14,0.25) 70%, rgba(11,12,14,0) 100%)', opacity: ease(t, p.lead, p.lead + 10) }} />}
-        {t >= p.lead && <Comp s={s} t={lt} ctx={props} />}
+        {FLOATING.has(s.kind) && <AbsoluteFill style={{ background: `radial-gradient(ellipse 70% 48% at 50% 54%, rgba(11,12,14,${shot.set ? 0.32 : 0.5}) 0%, rgba(11,12,14,${shot.set ? 0.14 : 0.25}) 70%, rgba(11,12,14,0) 100%)`, opacity: ease(t, p.lead, p.lead + 10) }} />}
+        {/* In front of a drawn set the card is a little smaller, so the picture keeps the screen. */}
+        {t >= p.lead && (shot.set
+          ? <AbsoluteFill style={{ transform: 'scale(0.86)', transformOrigin: '540px 1920px' }}><Comp s={s} t={lt} ctx={props} /></AbsoluteFill>
+          : <Comp s={s} t={lt} ctx={props} />)}
         <SceneBursts s={s} t={lt} />
       </>
     );
@@ -724,10 +736,10 @@ export const StoryExplainer = (props: StoryProps) => {
       <AbsoluteFill style={{ transform: `scale(${1 + 0.03 * punch})`, transformOrigin: '540px 1000px' }}>
         {world}
         {/* Frame the world in the middle of the screen, as the reference does: dark above and below. */}
-        <AbsoluteFill style={{ background: 'linear-gradient(rgba(11,12,14,0) 62%, rgba(11,12,14,0.55) 80%, rgba(11,12,14,0.85) 100%)' }} />
+        <AbsoluteFill style={{ background: 'linear-gradient(rgba(11,12,14,0) 66%, rgba(11,12,14,0.4) 82%, rgba(11,12,14,0.75) 100%)' }} />
         {scene}
       </AbsoluteFill>
-      <AbsoluteFill style={{ background: 'radial-gradient(ellipse 75% 60% at 50% 55%, rgba(13,14,16,0) 55%, rgba(13,14,16,0.6) 100%)' }} />
+      <AbsoluteFill style={{ background: 'radial-gradient(ellipse 80% 62% at 50% 55%, rgba(13,14,16,0) 60%, rgba(13,14,16,0.45) 100%)' }} />
       <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 560, background: 'linear-gradient(#0d0e10 0%, rgba(13,14,16,0.92) 45%, rgba(13,14,16,0) 100%)' }} />
       <Captions words={words} end={endAt} />
 
