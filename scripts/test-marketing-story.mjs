@@ -12,7 +12,9 @@ import { createRenderQueue } from '../lib/marketing/render-queue.js';
 import { hardCheck } from '../lib/marketing/agents.js';
 import { buildState } from '../lib/marketing/state.js';
 import { CARTOON, STORY, estimate, cleanPlan } from '../lib/marketing/styles.js';
-import { figuresCheck, brandPlacementCheck, storyFigures, spoken } from '../lib/marketing/story.js';
+import { figuresCheck, brandPlacementCheck, storyFigures, spoken, cleanScene } from '../lib/marketing/story.js';
+import { STORY_SETS, SET_IDS, pickSet, pickSets } from '../lib/marketing/story-sets.js';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const NOW = new Date('2026-12-01T15:00:00Z'); // 10:00 in Toronto
 const now = () => NOW;
@@ -543,6 +545,29 @@ async function runUntilMade(t, max = 12) {
   assert.equal((await budget.caps()).daily, 10_000_000, 'today allows $10');
   const tomorrow = createBudget({ store, now: () => new Date('2026-12-02T15:00:00Z') });
   assert.equal((await tomorrow.caps()).daily, normal, 'tomorrow goes back to the monthly share');
+}
+
+// ---------------------------------------------------------------- the drawn sets match the catalog
+{
+  const dir = new URL('../video/src/sets/', import.meta.url);
+  const drawn = readdirSync(dir).filter((f) => f.endsWith('.tsx')).flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/\{ id: '([a-z0-9_]+)'/g)].map((m) => m[1]));
+  const catalog = STORY_SETS.filter((x) => !x.id.startsWith('world_')).map((x) => x.id);
+  assert.deepEqual([...drawn].sort(), [...catalog].sort(), 'every catalog set is drawn, and every drawn set is in the catalog');
+  assert.equal(new Set(SET_IDS).size, SET_IDS.length, 'set ids are unique');
+  assert.ok(catalog.length >= 50, 'at least 50 drawn sets');
+  // The writer's pick is kept when it exists; older scripts get one from their words.
+  assert.equal(cleanScene({ kind: 'moment', voiceover: 'x', set: 'backyard_dig' }).set, 'backyard_dig');
+  assert.equal(cleanScene({ kind: 'moment', voiceover: 'x', set: 'made_up' }).set, '');
+  assert.equal(pickSet({ kind: 'moment', voiceover: "It's Tuesday. Your [backyard] is dug up for a retaining wall." }, 'Construction and contracting'), 'backyard_dig');
+  assert.equal(pickSet({ kind: 'street', voiceover: 'Main street at seven.' }), 'world_street');
+  assert.equal(pickSet({ kind: 'chat', voiceover: 'Nothing matches here.', set: 'restaurant_kitchen' }), 'restaurant_kitchen');
+  // A scene can cut between up to three sets: the writer's set and also, cleaned of repeats and unknown ids.
+  assert.deepEqual(cleanScene({ kind: 'moment', voiceover: 'x', set: 'truck_cab', also: ['crew_morning', 'truck_cab', 'made_up', 'job_site_framing', 'concrete_pour'] }).also, ['crew_morning', 'job_site_framing']);
+  assert.deepEqual(cleanScene({ kind: 'moment', voiceover: 'x' }).also, []);
+  assert.deepEqual(pickSets({ kind: 'texts', voiceover: 'x', set: 'truck_cab', also: ['crew_morning'] }), ['truck_cab', 'crew_morning']);
+  const several = pickSets({ kind: 'moment', voiceover: 'Your [backyard] is dug up, the excavator parked by the trench, the concrete truck pouring the footing.' }, 'Construction and contracting');
+  assert.ok(several.length >= 2 && several.length <= 3 && new Set(several).size === several.length, `a busy line cuts between several sets (${several})`);
+  assert.ok(several.every((id) => SET_IDS.includes(id)));
 }
 
 console.log('Story explainer tests passed.');
