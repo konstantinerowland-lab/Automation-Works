@@ -4,6 +4,9 @@ import { ServiceDemoV2, type DemoV2Props } from './ServiceDemoV2';
 import { CartoonEpisode, type CartoonProps } from './CartoonEpisode';
 import { StoryExplainer, type StoryProps, END_FRAMES, storyFrames } from './StoryExplainer';
 import { SetSheet } from './sets/SetSheet';
+import { StageStory } from './stage/Stage';
+import { planFrames, type VisualPlan } from './stage/plan';
+import { PLUMBER_PLAN } from './stage/samples/plumber';
 
 // The first story (curiosity first, the company only at the end). Without narration files the
 // scenes are timed by their words, which is enough to check the look and the timing.
@@ -54,6 +57,16 @@ const SAMPLE_V2: DemoV2Props = { ...SAMPLE, format: 'pov', music: null, scenes: 
 
 export const Root = () => (
   <>
+  <Composition
+    id="StageStory"
+    component={StageStory}
+    width={1080}
+    height={1920}
+    fps={FPS}
+    durationInFrames={300}
+    defaultProps={PLUMBER_PLAN}
+    calculateMetadata={({ props }: { props: VisualPlan }) => ({ durationInFrames: planFrames(props) })}
+  />
   <Composition
     id="SetSheet"
     component={SetSheet}
