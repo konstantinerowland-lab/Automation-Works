@@ -1,0 +1,239 @@
+{
+  "title": "The Quotes That Quietly Went Cold — the yes that flew away",
+  "sequence": "quote-goes-cold",
+  "treatment": {
+    "name": "The paper plane",
+    "metaphor": "The customer's yes is the quote itself, folded into a paper plane. It flies to the business and waits; whoever reaches for it gets the job.",
+    "opening": "Close on the $1,400 quote on a kitchen table at night; the yes lands on it as a tick and the sheet folds into a plane.",
+    "payoff": "The plane leaves the quiet van for the one that checked in, and becomes a booking. (Later in the full story it comes back to Sam once the follow-up text is in place.)",
+    "score": {
+      "clarity": 9,
+      "originality": 8,
+      "payoff": 9
+    }
+  },
+  "alternatives": [
+    {
+      "name": "The pile",
+      "metaphor": "Unanswered quotes slide off Sam's desk into a growing heap of forgotten yeses.",
+      "opening": "A quote slips off the desk.",
+      "payoff": "The heap shrinks as check-ins go out.",
+      "score": {
+        "clarity": 9,
+        "originality": 6,
+        "payoff": 7
+      }
+    },
+    {
+      "name": "The notification",
+      "metaphor": "Follow the customer's message into Sam's pocket while daylight changes around him.",
+      "opening": "A text bubble leaves the kitchen.",
+      "payoff": "Two days pass on screen; the pocket never lights.",
+      "score": {
+        "clarity": 7,
+        "originality": 7,
+        "payoff": 6
+      }
+    }
+  ],
+  "cast": {
+    "business": "Northside Plumbing",
+    "owner": "Sam",
+    "competitor": "Dave's Plumbing",
+    "competitorName": "Dave",
+    "partner": "Alex",
+    "ask": "So, the water heater. Go with Sam?",
+    "yes": "Yes. He'll probably call tomorrow.",
+    "checkIn": "Hi, just checking in on that quote",
+    "booked": "Friday · 9:00 AM",
+    "dayA": "Wednesday night",
+    "dayC": "Thursday"
+  },
+  "quote": {
+    "job": "Water heater swap",
+    "items": [
+      [
+        "New tank and parts",
+        900
+      ],
+      [
+        "Labour and removal",
+        500
+      ]
+    ]
+  },
+  "cues": {
+    "ask": "a:you",
+    "yes": "a:yes",
+    "wait": "a:wait",
+    "busy": "b:sink",
+    "unseen": "b:van",
+    "rival": "c:thursday",
+    "texts": "c:texts",
+    "check": "c:check",
+    "book": "c:book"
+  },
+  "audioUrl": "https://v3b.fal.media/files/b/0ab4e52d/BisYs332HqAeaEdPDiv4B_output.mp3",
+  "music": {
+    "url": "static:story/music-clock.mp3",
+    "volume": 0.12
+  },
+  "beats": [
+    {
+      "id": "a",
+      "narration": "By Wednesday, you and your partner agree. It's a [yes]. You wait for Sam's call.",
+      "audio": {
+        "from": 14.78,
+        "to": 19.85
+      },
+      "phrases": [
+        {
+          "text": "By Wednesday,",
+          "at": 0.07,
+          "end": 0.77
+        },
+        {
+          "text": "you and your partner agree.",
+          "at": 0.87,
+          "end": 2.07
+        },
+        {
+          "text": "It's a [yes].",
+          "at": 2.42,
+          "end": 2.97
+        },
+        {
+          "text": "You wait for Sam's call.",
+          "at": 3.67,
+          "end": 4.97
+        }
+      ],
+      "subject": "The couple at their kitchen table with Sam's quote between them",
+      "action": "Close on the quote; pull back to the table as the question and the answer arrive; the yes lands on the quote as a tick and the sheet folds into a paper plane that takes off.",
+      "assets": [
+        "cutaway house",
+        "kitchen table",
+        "two figures",
+        "two phones",
+        "quote sheet",
+        "pendant lamp",
+        "paper plane"
+      ],
+      "composition": "close",
+      "camera": {
+        "from": "sheet",
+        "to": "town"
+      },
+      "carry": [
+        "quote sheet (from the quote beat)"
+      ],
+      "transition": {
+        "move": "transform",
+        "how": "The quote folds into a plane; the camera follows it up out of the house until the whole town is in frame (scale change), and night turns to day while it flies."
+      },
+      "interest": "The answer they give becomes an object we can follow.",
+      "tag": "Wednesday night"
+    },
+    {
+      "id": "b",
+      "narration": "But Sam's [under a sink] across town, and his phone's out in the van.",
+      "audio": {
+        "from": 20.27,
+        "to": 23.95
+      },
+      "phrases": [
+        {
+          "text": "But Sam's [under a sink]",
+          "at": 0.08,
+          "end": 1.45
+        },
+        {
+          "text": "across town,",
+          "at": 1.45,
+          "end": 2.05
+        },
+        {
+          "text": "and his phone's out in the van.",
+          "at": 2.2,
+          "end": 3.58
+        }
+      ],
+      "subject": "Sam at work in another house; his van at the curb",
+      "action": "The plane glides past the house where Sam lies under a sink, then settles on his van's windshield, right over the phone on the dashboard. Nobody notices.",
+      "assets": [
+        "cutaway house",
+        "sink job",
+        "Northside van",
+        "dashboard phone",
+        "paper plane"
+      ],
+      "composition": "medium",
+      "camera": {
+        "from": "town",
+        "to": "van"
+      },
+      "carry": [
+        "paper plane"
+      ],
+      "transition": {
+        "move": "reveal",
+        "how": "Pull back from the windshield to the street, revealing a second van arriving."
+      },
+      "interest": "The yes is right there, a foot from his phone, and he can't see it."
+    },
+    {
+      "id": "c",
+      "narration": "Thursday, another plumber texts to [check in]. You book him that night.",
+      "audio": {
+        "from": 29.39,
+        "to": 33.75
+      },
+      "phrases": [
+        {
+          "text": "Thursday,",
+          "at": 0.16,
+          "end": 0.61
+        },
+        {
+          "text": "another plumber texts",
+          "at": 0.86,
+          "end": 1.95
+        },
+        {
+          "text": "to [check in].",
+          "at": 2.06,
+          "end": 2.71
+        },
+        {
+          "text": "You book him that night.",
+          "at": 3.11,
+          "end": 4.21
+        }
+      ],
+      "subject": "A second plumber's van pulls up beside Sam's",
+      "action": "His check-in text pops up; the plane lifts off Sam's windshield and flies into the other van, which turns it into a booking and drives away as night falls.",
+      "assets": [
+        "Dave's van",
+        "Northside van",
+        "check-in bubble",
+        "booking tile",
+        "paper plane"
+      ],
+      "composition": "medium",
+      "camera": {
+        "from": "street",
+        "to": "samAlone"
+      },
+      "carry": [
+        "paper plane",
+        "Northside van"
+      ],
+      "transition": {
+        "move": "follow",
+        "how": "Follow the plane from one van to the other; end on Sam's van alone, still quiet."
+      },
+      "interest": "The same yes, collected by the one who asked.",
+      "tag": "Thursday"
+    }
+  ]
+}
