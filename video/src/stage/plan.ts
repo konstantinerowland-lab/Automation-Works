@@ -25,6 +25,8 @@ export interface Beat {
   audio: { from: number; to: number };
   /** This beat's own recording, when lines were recorded one by one (else the plan's audioUrl). */
   audioUrl?: string;
+  /** Seconds the picture holds after the line ends (a readable beat before the next one), 0 to 1.5. */
+  hold?: number;
   /** Phrase timings in seconds from the beat's start (from the take's word timings). Optional: when
    *  missing, phrases are split at punctuation and spread over the beat by word length and pauses. */
   phrases?: Phrase[];
@@ -55,8 +57,10 @@ export interface VisualPlan extends Record<string, unknown> {
   /** Story content the sequence draws: names, messages, the quote. All fictional, all consistent. */
   cast: Record<string, string>;
   quote?: { job: string; items: [string, number][] };
-  /** An accumulating figure, e.g. 3 lost jobs × the average quote; the total must match what's said. */
-  tally?: { count: number; each: number };
+  /** An accumulating figure: lost jobs (each a quote that was a yes) adding up to what's said. `each` is their average. */
+  tally?: { count: number; each: number; cards?: { job: string; amount: number }[] };
+  /** Which opening the hook beat plays (a sequence may offer several); variants share the rest. */
+  opening?: string;
   /** Cue name → a word in a beat ("beatId:word"); sequences time object behaviour from these. */
   cues: Record<string, string>;
   audioUrl: string;
@@ -74,7 +78,7 @@ export interface Timed { start: number; frames: number }
 export function timeBeats(plan: Pick<VisualPlan, 'beats'>): Timed[] {
   let at = 0;
   return plan.beats.map((b) => {
-    const frames = Math.round((b.audio.to - b.audio.from) * FPS);
+    const frames = Math.round((b.audio.to - b.audio.from + Math.min(1.5, Math.max(0, b.hold || 0))) * FPS);
     const t = { start: at, frames };
     at += frames;
     return t;

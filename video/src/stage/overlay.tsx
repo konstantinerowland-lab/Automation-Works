@@ -142,8 +142,8 @@ export function StageCaptions({ words, frame, end }: { words: CapWord[]; frame: 
         if (!shown.length) return null;
         const inn = easeOut(lin(t, -2, 5));
         const live = p.words.includes(lastSaid as CapWord);
-        const color = live || p.key ? '#f6f2ea' : '#7d8288';
-        const style: React.CSSProperties = { display: 'inline-block', margin: '0 11px', opacity: inn, transform: `translateY(${(1 - inn) * 14}px)`, color, fontWeight: live || p.key ? 800 : 600, filter: `blur(${(1 - inn) * 6}px)` };
+        const color = live || p.key ? '#fbf8f2' : '#a7abb1';
+        const style: React.CSSProperties = { display: 'inline-block', margin: '0 11px', opacity: inn, transform: `translateY(${(1 - inn) * 14}px)`, color, fontWeight: live || p.key ? 800 : 600, filter: `blur(${(1 - inn) * 6}px)`, textShadow: '0 2px 14px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.6)' };
         if (!p.key) return <span key={i} style={style}>{p.words[0].text}</span>;
         const box = easeOut(lin(t, 0, 7));
         const h = settle(t, 3, 10);

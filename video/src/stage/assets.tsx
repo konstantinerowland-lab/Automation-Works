@@ -189,8 +189,20 @@ export function Van({ x, y, L, body = '#e6e3dc', brand, sub, phone = 0, headligh
       {/* roof rack */}
       <polyline points={pts([[x + 4, y + 5, H + 2.5], [x + B - 4, y + 5, H + 2.5]])} stroke={shade(body, 0.5)} strokeWidth={0.9} />
       <polyline points={pts([[x + 4, y + W - 5, H + 2.5], [x + B - 4, y + W - 5, H + 2.5]])} stroke={shade(body, 0.5)} strokeWidth={0.9} />
+      {/* contact shadows under the near wheels, so the van sits on the road */}
+      {[14, 60].map((u) => { const [ca, cb] = P(x + u, y + W, 0); return <ellipse key={u} cx={ca} cy={cb} rx={7} ry={2.2} fill="#000" opacity={0.35 + L.shadow * 0.4} />; })}
       {wheel(14)}
       {wheel(60)}
+      {/* front bumper and a step under the side door */}
+      <polygon points={pts([[x + F + 0.6, y + 1, base], [x + F + 0.6, y + W - 1, base], [x + F + 0.6, y + W - 1, base + 4], [x + F + 0.6, y + 1, base + 4]])} fill="#2b2e33" />
+      <polygon points={pts([[x + 22, y + W + 0.4, base], [x + 40, y + W + 0.4, base], [x + 40, y + W + 0.4, base + 2]])} fill="#2b2e33" />
+      {/* door handles: the cab door and the sliding side door */}
+      <polyline points={pts([[x + B + 4, y + W + 0.3, base + 12], [x + B + 7, y + W + 0.3, base + 12]])} stroke={shade(body, 0.35)} strokeWidth={0.9} strokeLinecap="round" />
+      <polyline points={pts([[x + 34, y + W + 0.3, base + 14], [x + 37, y + W + 0.3, base + 14]])} stroke={shade(body, 0.35)} strokeWidth={0.9} strokeLinecap="round" />
+      <polyline points={pts([[x + 22, y + W + 0.2, base + 1], [x + 22, y + W + 0.2, H - 1]])} stroke={shade(body, 0.62)} strokeWidth={0.45} />
+      {/* side mirror on its arm, by the windshield */}
+      <polyline points={pts([[x + B + 1, y + W, H - 7], [x + B + 1, y + W + 3.2, H - 7]])} stroke="#2b2e33" strokeWidth={0.8} />
+      <polygon points={pts([[x + B + 0.4, y + W + 2.6, H - 9.5], [x + B + 0.4, y + W + 4.6, H - 9.5], [x + B + 0.4, y + W + 4.6, H - 5], [x + B + 0.4, y + W + 2.6, H - 5]])} fill="#2b2e33" />
       {/* lettering on the side */}
       {brand && (
         <g transform={onLeft(x, y + W, H)} fontFamily="Bricolage Grotesque" fill={shade(body, 0.22)}>
@@ -361,6 +373,13 @@ export function WaterHeater({ x, y, r = 9, h = 46, L, leak = 0, t = 0 }: { x: nu
       <rect x={a + 3} y={b - h - 12} width={2} height={12} fill="#9aa0a6" />
       <rect x={a - 4} y={b - h * 0.55} width={7} height={5} rx={0.6} fill={shade(tank, 0.75)} />
       <circle cx={a + rx * 0.55} cy={b - 7} r={1.6} fill="#5d6166" />
+      {/* the relief valve near the top and its discharge pipe down the side */}
+      <rect x={a + rx - 1} y={b - h + 5} width={3.2} height={2.6} rx={0.5} fill="#a88a5a" />
+      <rect x={a + rx + 1.2} y={b - h + 6} width={1.2} height={h - 9} fill="#9aa0a6" />
+      {/* the gas control at the base and the ring the tank stands on */}
+      <rect x={a - rx * 0.5} y={b - 12} width={6} height={4.5} rx={0.8} fill="#3e4247" />
+      <circle cx={a - rx * 0.5 + 3} cy={b - 9.8} r={1.1} fill="#c9452a" />
+      <path d={`M ${a - rx} ${b - 2} A ${rx} ${ry} 0 0 0 ${a + rx} ${b - 2} L ${a + rx} ${b} A ${rx} ${ry} 0 0 1 ${a - rx} ${b} Z`} fill={shade(tank, 0.5)} />
       {leak > 0 && <circle cx={a + rx * 0.55} cy={b - 5 + drip * 6} r={0.9} fill="#a9cbe6" opacity={leak * (1 - drip * 0.5)} />}
     </g>
   );
@@ -378,7 +397,7 @@ export function Puddle({ x, y, z = 0.2, r }: { x: number; y: number; z?: number;
 }
 
 /** A standing figure looking down at a phone in hand (the business owner on their own). */
-export function Owner({ x, y, z = 0, s = 1.25, shirt = '#4b5d72', phone = 0 }: { x: number; y: number; z?: number; s?: number; shirt?: string; phone?: number }) {
+export function Owner({ x, y, z = 0, s = 1.25, shirt = '#4b5d72', phone = 0, alarm = 0 }: { x: number; y: number; z?: number; s?: number; shirt?: string; phone?: number; alarm?: number }) {
   const [a, b] = P(x, y, z);
   return (
     <g>
@@ -386,8 +405,11 @@ export function Owner({ x, y, z = 0, s = 1.25, shirt = '#4b5d72', phone = 0 }: {
       <path d={`M ${a - 2.4 * s} ${b} L ${a - 2 * s} ${b - 13 * s} M ${a + 2.4 * s} ${b} L ${a + 2 * s} ${b - 13 * s}`} stroke="#2f3a47" strokeWidth={3.4 * s} strokeLinecap="round" />
       <Figure x={x} y={y} z={z + 7.5 * s} s={s * 0.92} c={shirt} />
       {/* forearms raised to a phone at chest height */}
-      <path d={`M ${a - 6 * s} ${b - 30 * s} q 0 ${7 * s} ${4.5 * s} ${9 * s} M ${a + 6 * s} ${b - 30 * s} q 0 ${7 * s} ${-4.5 * s} ${9 * s}`} stroke={shade(shirt, 0.75)} strokeWidth={2.6 * s} strokeLinecap="round" fill="none" />
-      <rect x={a - 2 * s} y={b - 23 * s} width={3.6 * s} height={5.4 * s} rx={0.6 * s} fill={phone > 0 ? '#bcd3ef' : '#16181b'} opacity={0.6 + phone * 0.4} />
+      {alarm > 0
+        // hands thrown up: alarm at what they've just seen
+        ? <path d={`M ${a - 6 * s} ${b - 30 * s} l ${-4 * s} ${-9 * s * alarm} M ${a + 6 * s} ${b - 30 * s} l ${4 * s} ${-9 * s * alarm}`} stroke={shade(shirt, 0.75)} strokeWidth={2.6 * s} strokeLinecap="round" fill="none" />
+        : <path d={`M ${a - 6 * s} ${b - 30 * s} q 0 ${7 * s} ${4.5 * s} ${9 * s} M ${a + 6 * s} ${b - 30 * s} q 0 ${7 * s} ${-4.5 * s} ${9 * s}`} stroke={shade(shirt, 0.75)} strokeWidth={2.6 * s} strokeLinecap="round" fill="none" />}
+      {alarm <= 0 && <rect x={a - 2 * s} y={b - 23 * s} width={3.6 * s} height={5.4 * s} rx={0.6 * s} fill={phone > 0 ? '#bcd3ef' : '#16181b'} opacity={0.6 + phone * 0.4} />}
     </g>
   );
 }

@@ -50,9 +50,13 @@ export interface TownProps {
   owner?: { phone: number } | null;
   /** The owner at work under the sink across town (default true). */
   atJob?: boolean;
+  /** Houses (by seed) lifted out of a close-up so they don't block it, 0..1 (1 = gone). */
+  lift?: Record<number, number>;
 }
 
-export function Town({ t, L, table, home, vans, owner, atJob = true }: TownProps) {
+export function Town({ t, L, table, home, vans, owner, atJob = true, lift = {} }: TownProps) {
+  const house = (h: (typeof NORTH)[number]) => (lift[h.seed] ?? 0) >= 1 ? null
+    : <g key={h.seed} opacity={1 - (lift[h.seed] ?? 0)}><House {...h} L={L} /></g>;
   return (
     <g>
       <Ground L={L} />
@@ -62,7 +66,7 @@ export function Town({ t, L, table, home, vans, owner, atJob = true }: TownProps
         {home}
         <KitchenTable x={TABLE.x} y={TABLE.y} L={L} people={['#b9b2a6', '#8f979f']}>{table}</KitchenTable>
       </Cutaway>
-      {NORTH.filter((h) => h.x > HOME.x && h.x < JOB.x).map((h) => <House key={h.seed} {...h} L={L} />)}
+      {NORTH.filter((h) => h.x > HOME.x && h.x < JOB.x).map(house)}
       <Cutaway {...JOB} L={L} windowAt={0.25}>
         <SinkJob x={SINK.x} y={SINK.y} L={L} t={t} worker={atJob} />
       </Cutaway>

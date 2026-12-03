@@ -7,7 +7,7 @@ import { SetSheet } from './sets/SetSheet';
 import { StageStory } from './stage/Stage';
 import { planFrames, type VisualPlan } from './stage/plan';
 import { PLUMBER_PLAN } from './stage/samples/plumber';
-import { PLUMBER_FULL_PLAN } from './stage/samples/plumberFull';
+import { PLUMBER_FULL_PLAN, PLUMBER_VARIANTS } from './stage/samples/plumberFull';
 
 // The first story (curiosity first, the company only at the end). Without narration files the
 // scenes are timed by their words, which is enough to check the look and the timing.
@@ -78,6 +78,19 @@ export const Root = () => (
     defaultProps={PLUMBER_FULL_PLAN}
     calculateMetadata={({ props }: { props: VisualPlan }) => ({ durationInFrames: planFrames(props) })}
   />
+  {PLUMBER_VARIANTS.map((v, i) => (
+    <Composition
+      key={i}
+      id={`StageStoryV${i + 1}`}
+      component={StageStory}
+      width={1080}
+      height={1920}
+      fps={FPS}
+      durationInFrames={300}
+      defaultProps={v}
+      calculateMetadata={({ props }: { props: VisualPlan }) => ({ durationInFrames: planFrames(props) })}
+    />
+  ))}
   <Composition
     id="SetSheet"
     component={SetSheet}
