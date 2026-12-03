@@ -113,8 +113,22 @@ function Detail({ video, act, onClose, now, state }: { video: Video; act: ViewPr
         <div className="rounded-xl border border-orange/40 bg-brand-soft/40 p-4 text-[15px]">
           <p className="text-xs font-bold uppercase tracking-wider text-orange-deep">Review 1 · confirm the idea</p>
           <p className="mt-2"><strong>Hook:</strong> {video.hook}</p>
-          <p className="mt-1"><strong>Shows:</strong> {video.shows}</p>
-          <p className="mt-1"><strong>Format:</strong> {video.format}</p>
+          {video.thesis ? (
+            <>
+              {/* The story's spine: what the editor checked and what the script is written from. */}
+              <p className="mt-1"><strong>The hidden loss:</strong> {video.thesis}</p>
+              {video.beats && <p className="mt-1"><strong>The story, beat by beat:</strong> {video.beats}</p>}
+              {video.twist && <p className="mt-1"><strong>The twist:</strong> {video.twist}</p>}
+              {video.payoff && <p className="mt-1"><strong>The line people repeat:</strong> {video.payoff}</p>}
+              <p className="mt-1"><strong>About the fix:</strong> {video.shows}</p>
+              {typeof video.editorScore === 'number' && <p className="mt-2 text-sm text-muted">{video.editorScore >= 8 ? `The story editor scored it ${video.editorScore}/10 and kept it.` : `The story editor scored the first version ${video.editorScore}/10 and rewrote it.`}</p>}
+            </>
+          ) : (
+            <>
+              <p className="mt-1"><strong>Shows:</strong> {video.shows}</p>
+              <p className="mt-1"><strong>Format:</strong> {video.format}</p>
+            </>
+          )}
           {video.gag && <p className="mt-1"><strong>Gag:</strong> {video.gag}</p>}
         </div>
       )}
@@ -298,6 +312,7 @@ function InboxRow({ video, act, open }: { video: Video; act: ViewProps['act']; o
         </div>
         <p className="mt-1 font-semibold leading-snug">{video.title}</p>
         {idea && video.hook && <p className="mt-0.5 line-clamp-2 text-sm text-muted">Hook: {video.hook}</p>}
+        {idea && video.twist && <p className="mt-0.5 line-clamp-2 text-sm text-muted">Twist: {video.twist}</p>}
         {!idea && <p className="mt-0.5 text-sm text-muted">{video.durationSeconds ? `${video.durationSeconds} s video` : 'Finished video'} · passed the rules check{video.qc?.pass ? ' and shot check' : ''}</p>}
         {error && <p className="mt-1 text-sm text-danger" role="alert">{error}</p>}
       </div>
