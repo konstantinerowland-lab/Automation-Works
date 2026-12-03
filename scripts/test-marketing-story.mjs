@@ -450,6 +450,27 @@ async function runUntilMade(t, max = 12) {
   assert.equal(r.history.length, 1);
 }
 
+// ---------------------------------------------------------------- a rewrite that breaks a figure is set aside
+{
+  const { editStory } = await import('../lib/marketing/agents.js');
+  const store = createMemoryStore();
+  const budget = createBudget({ store, now });
+  const script = { business: 'Marigold Kitchen', ...STORY_SCRIPT() };
+  // The editor "makes the numbers concrete" with a big number nothing else in the story shows.
+  const broken = { ...STORY_SCRIPT(), scenes: [{ kind: 'number', voiceover: 'This takeout spot lost [$999] in one Friday night.', label: 'gone in one Friday night', lines: [], count: 0, amount: 999 }, ...STORY_SCRIPT().scenes.slice(1)] };
+  const strong = { hook: 9, immersion: 9, escalation: 9, hidden_loss: 9, twist: 9, reframe: 9, ending: 9, visuals: 9, voice: 9 };
+  const answer = async (params) => ({ model: params.model, stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 10 }, content: [{ type: 'text', text: JSON.stringify({ scores: { ...strong, hook: 6 }, notes: 'Make the number concrete.', rewrite: true, script: broken }) }] });
+  const client = { messages: { create: answer }, beta: { messages: { create: answer } } };
+  const video = { id: 'x', title: 'T', service: 'Operations automation', industry: 'Restaurants and takeout', code: 'VABCDE', data: { hook: 'h', shows: 's' } };
+  const { storyCodeProblems } = await import('../lib/marketing/agents.js');
+  assert.equal(storyCodeProblems(script.scenes).length, 0, 'the draft passes the figures check');
+  assert.ok(storyCodeProblems(broken.scenes).length > 0, 'the rewrite does not');
+  const r = await editStory({ budget, video, script, client, rounds: 1 });
+  assert.equal(r.script, script, 'the earlier version is kept');
+  assert.equal(r.history[0].kept, 'earlier');
+  assert.match(r.history[0].broke, /Scene 1: The big number must equal a figure shown elsewhere/);
+}
+
 // ---------------------------------------------------------------- a spending limit for today only
 {
   const store = createMemoryStore();
