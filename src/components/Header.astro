@@ -4,7 +4,7 @@
  * (ln-dev7/header-17): wordmark, centred nav, pill CTA, slide-in sheet on mobile.
  * Restyled for the ink/orange system; the Radix Sheet is a small inline script.
  */
-import { NAV_LINKS } from '../data/site';
+import { NAV_LINKS, SIGN_IN_URL } from '../data/site';
 interface Props { currentPath: string; dark?: boolean }
 const { currentPath } = Astro.props;
 const isActive = (href: string) => !href.includes('#') && currentPath.startsWith(href);
@@ -26,7 +26,8 @@ const isActive = (href: string) => !href.includes('#') && currentPath.startsWith
       ))}
     </nav>
 
-    <div class="hidden lg:flex">
+    <div class="hidden items-center gap-3 lg:flex">
+      <a href={SIGN_IN_URL} class="button button-ghost min-h-[46px] border-white/30 px-5 text-[15px] text-ivory hover:border-orange">Sign in</a>
       <a href="/consultation/" class="button min-h-[46px] px-5 text-[15px]">
         Book a consultation <span class="arrow" aria-hidden="true">→</span>
       </a>
@@ -54,6 +55,7 @@ const isActive = (href: string) => !href.includes('#') && currentPath.startsWith
       ))}
     </nav>
     <div class="mt-auto pt-8">
+      <a href={SIGN_IN_URL} class="button button-ghost mb-3 w-full border-white/30 text-ivory hover:border-orange">Sign in</a>
       <a href="/consultation/" class="button w-full">Book a consultation <span class="arrow" aria-hidden="true">→</span></a>
       <p class="mt-3 text-center text-sm text-fog">Free. 20 minutes. No obligation.</p>
     </div>
