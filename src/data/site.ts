@@ -10,4 +10,7 @@ export const NAV_LINKS = [
   { label: 'Process', href: '/#process' },
 ] as const;
 
+/** Where clients and the team sign in: the menu that leads to Clips and, for the team, the marketing dashboard. */
+export const SIGN_IN_URL = 'https://clips.automationworks.ca/#/menu';
+
 export const CONSULTATION_REASSURANCE = 'Free. 20 minutes. No payment details. No obligation.';

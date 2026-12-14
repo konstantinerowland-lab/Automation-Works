@@ -19,7 +19,7 @@ function createMemoryStore() {
 import { createBudget, CapReachedError, claudeCostMicros, claudeMaxMicros, usdToMicros } from '../lib/marketing/budget.js';
 import { createPipeline } from '../lib/marketing/pipeline.js';
 import * as agents from '../lib/marketing/agents.js';
-import { createLoginToken, createSessionToken, readToken, COOKIE } from '../lib/marketing/auth.js';
+import { createLoginToken, createSessionToken, createToken, readToken, COOKIE } from '../lib/marketing/auth.js';
 import { createMarketingHandler } from '../lib/marketing/handler.js';
 import { createHandler } from '../lib/consultation-handler.js';
 import { createRenderQueue } from '../lib/marketing/render-queue.js';
@@ -355,6 +355,27 @@ function call(handler, { method = 'GET', path, body, headers = {} }) {
   assert.match(r.headers['set-cookie'], new RegExp(`^${COOKIE}=.+HttpOnly; Secure; SameSite=Lax`));
   const cookie = r.headers['set-cookie'].split(';')[0];
   assert.equal((await call(handler, { path: '/api/marketing/verify/?t=bad' })).headers.location, '/dashboard/?signin=expired');
+
+  // A pass from the Clips menu signs a team member in; anything else goes back to the sign-in page.
+  {
+    const shared = 'x'.repeat(40);
+    const clipsHandler = createMarketingHandler({ env: { ...env, DASHBOARD_HANDOFF_SECRET: shared }, now, getStore: () => store, getBudget: (s) => createBudget({ store: s, now }), getPipeline: () => ({}) });
+    const pass = (email, secretUsed = shared, kind = 'handoff', ttl = 60_000) => createToken({ kind, email }, secretUsed, ttl, now().getTime());
+    const open = (t) => call(clipsHandler, { path: `/api/marketing/handoff/?t=${encodeURIComponent(t)}` });
+    r = await open(pass('sales@automationworks.ca'));
+    assert.equal(r.status, 302); assert.equal(r.headers.location, '/dashboard/');
+    assert.match(r.headers['set-cookie'], new RegExp(`^${COOKIE}=.+HttpOnly; Secure; SameSite=Lax`));
+    const passCookie = r.headers['set-cookie'].split(';')[0];
+    assert.equal((await call(clipsHandler, { path: '/api/marketing/state/', headers: { cookie: passCookie } })).status, 200);
+    for (const bad of [pass('client@example.com'), pass('sales@automationworks.ca', 'y'.repeat(40)), pass('sales@automationworks.ca', shared, 'login'), pass('sales@automationworks.ca', shared, 'handoff', -1), 'nonsense']) {
+      r = await open(bad);
+      assert.equal(r.headers.location, '/dashboard/?signin=expired');
+      assert.equal(r.headers['set-cookie'], undefined);
+    }
+    // Without the shared secret set, no pass works.
+    r = await call(handler, { path: `/api/marketing/handoff/?t=${encodeURIComponent(pass('sales@automationworks.ca'))}` });
+    assert.equal(r.headers.location, '/dashboard/?signin=expired');
+  }
 
   // The scheduler proposes ideas; the owner sees them and approves one.
   r = await call(handler, { path: '/api/marketing/tick/', headers: { authorization: 'Bearer cron' } });
