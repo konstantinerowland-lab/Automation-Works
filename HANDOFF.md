@@ -12,7 +12,12 @@ one comment it is not tried again; if the token, the permissions or Instagram it
 and the next one tries again. The dashboard's log says what was sent.
 
 - **Off until** `IG_USER_ID` and `IG_ACCESS_TOKEN` are set in Vercel (see `.env.example`). The token is a 60-day
-  one; the code refreshes it weekly and keeps the fresh one in the `ig_token` setting.
+  one; the agents' round refreshes it weekly and keeps the fresh one in the `ig_token` setting.
+- **The database stays asleep** (Neon's free plan: 100 compute-hours a month, counted while it is awake, and it
+  sleeps after about 5 idle minutes). A check reads Instagram only; the database is woken only for a comment that
+  looks unanswered. Answered comments carry our public "sent" reply, so later checks see they are done without it.
+  The 50-second gap, our username and the token are kept in the server's memory, failures pause checks for 10
+  minutes and are logged once an hour, and the open route's answer is cached by Vercel's CDN for 50 seconds.
 - **When it runs:** on every agents round (GitHub's schedule, often an hour or more apart) and on
   `GET /api/marketing/replies/`, which needs no key and does at most one run every 50 seconds, so anything can
   ping it once a minute (for example a cron line on a server: `* * * * * curl -fsS -m 60 https://www.automationworks.ca/api/marketing/replies/ >/dev/null`).
