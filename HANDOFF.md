@@ -1,5 +1,26 @@
 # AutomationWorks — project handoff
 
+## December 15, 2026: Instagram "Comment AUDIT" replies
+
+`lib/marketing/instagram-dm.js` answers keyword comments (AUDIT and FREE by default, `IG_DM_WORDS`) on every post
+and reel the account made in the last 30 days, however it was posted: one private reply with the free-audit link
+(the dashboard's own videos keep their tracked `?v=` link; anything posted by hand gets the plain link with
+`utm_campaign=aw-shorts`), then a short public "@name sent" under the comment (`IG_PUBLIC_REPLY=0` turns that off).
+Left alone: our own comments, comments we already replied to by hand, comments older than 7 days (Instagram's limit)
+and remarks longer than 80 characters. One private reply per comment, ever (`mk_dm_replies`). If Instagram refuses
+one comment it is not tried again; if the token, the permissions or Instagram itself is the problem, the run stops
+and the next one tries again. The dashboard's log says what was sent.
+
+- **Off until** `IG_USER_ID` and `IG_ACCESS_TOKEN` are set in Vercel (see `.env.example`). The token is a 60-day
+  one; the code refreshes it weekly and keeps the fresh one in the `ig_token` setting.
+- **When it runs:** on every agents round (GitHub's schedule, often an hour or more apart) and on
+  `GET /api/marketing/replies/`, which needs no key and does at most one run every 50 seconds, so anything can
+  ping it once a minute (for example a cron line on a server: `* * * * * curl -fsS -m 60 https://www.automationworks.ca/api/marketing/replies/ >/dev/null`).
+  With `Authorization: Bearer CRON_SECRET` it runs at once and returns the counts.
+- **Tests:** `node scripts/test-marketing-dm.mjs` (a fake Instagram; nothing is sent).
+- **Not checked against the live API yet:** whether Standard Access is enough to message commenters who have no
+  role on the Meta app (Meta's pages don't say outright). The first live run will show it in the dashboard's log.
+
 ## November 30, 2026 update: consultation model, departments, Astro
 
 This supersedes anything below that conflicts with it.
